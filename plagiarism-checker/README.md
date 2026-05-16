@@ -33,7 +33,7 @@ pip install flask xxhash
 Start the Flask application:
 
 ```bash
-python main.py
+python app.py
 ```
 
 Open your browser at `http://localhost:5000`. Upload:
