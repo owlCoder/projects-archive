@@ -211,47 +211,64 @@ def process_student(zip_path: Path, allowed_exts: Set[str], template_hashes: Set
 # ----------------------------------------------------------------------
 # Term Checking
 # ----------------------------------------------------------------------
+_TERM_PATTERN_CACHE: Dict[str, re.Pattern] = {}
+
+def _get_term_pattern(term: str) -> re.Pattern:
+    if term not in _TERM_PATTERN_CACHE:
+        _TERM_PATTERN_CACHE[term] = re.compile(rf'\b{re.escape(term)}\b', re.IGNORECASE)
+    return _TERM_PATTERN_CACHE[term]
+
 def check_terms(student: Student, term_list: List[str]) -> Dict[str, int]:
     counts = {t: 0 for t in term_list}
+    patterns = {t: _get_term_pattern(t) for t in term_list}
     for content in student.student_files.values():
-        lower = content.lower()
-        for term in term_list:
-            # Use word boundaries to avoid partial matches
-            pattern = re.compile(rf'\b{re.escape(term)}\b', re.IGNORECASE)
-            counts[term] += len(pattern.findall(lower))
+        for term, pattern in patterns.items():
+            counts[term] += len(pattern.findall(content))
     return counts
 
 # ----------------------------------------------------------------------
 # Optimized Pair Comparison with Inverted Index
 # ----------------------------------------------------------------------
-def build_file_shingle_index(student_files: Dict[str, str], ext_map: Dict[str, str],
-                             k: int) -> Dict[str, List[Tuple[str, Set[str]]]]:
-    """Build a mapping from shingle to list of (file_path, shingle_set)."""
-    index = defaultdict(list)
+def build_shingle_map(student_files: Dict[str, str], k: int) -> Dict[str, Set[str]]:
+    """Build path -> shingle_set mapping for all student files."""
+    result = {}
     for path, content in student_files.items():
-        ext = ext_map.get(path, path.split('.')[-1].lower())
+        ext = path.split('.')[-1].lower()
         tokens = tokenize_normalized(content, ext)
-        shingle_set = shingles(tokens, k)
+        result[path] = shingles(tokens, k)
+    return result
+
+def build_inverted_index(shingle_map: Dict[str, Set[str]]) -> Dict[str, List[str]]:
+    """Build shingle -> [file_paths] inverted index."""
+    index: Dict[str, List[str]] = defaultdict(list)
+    for path, shingle_set in shingle_map.items():
         for shingle in shingle_set:
-            index[shingle].append((path, shingle_set))
+            index[shingle].append(path)
     return index
 
 def compare_pair(students: Tuple[Student, Student], params: Dict[str, Any]) -> dict:
-    """Compare two students using an inverted index to reduce cross‑path work."""
+    """Compare two students using precomputed shingle maps."""
     stud_a, stud_b = students
     file_thresh = params['file_thresh']
     cross_thresh = params['cross_thresh']
     k = params['shingle_size']
 
     flagged = []
-    all_file_sims = []
+    # weighted: (sim, file_lines) to compute line-weighted overall similarity
+    weighted_sims: List[Tuple[float, int]] = []
+
+    shingle_map_a = build_shingle_map(stud_a.student_files, k)
+    shingle_map_b = build_shingle_map(stud_b.student_files, k)
+
+    ext_map_a = {p: p.split('.')[-1].lower() for p in stud_a.student_files}
+    ext_map_b = {p: p.split('.')[-1].lower() for p in stud_b.student_files}
 
     # Same‑path files
-    common = set(stud_a.student_files.keys()) & set(stud_b.student_files.keys())
+    common = set(shingle_map_a.keys()) & set(shingle_map_b.keys())
     for path in common:
-        ext = path.split('.')[-1].lower()
-        sim = file_similarity(stud_a.student_files[path], stud_b.student_files[path], ext, k)
-        all_file_sims.append(sim)
+        sim = jaccard(shingle_map_a[path], shingle_map_b[path])
+        lines = max(stud_a.student_files[path].count('\n'), stud_b.student_files[path].count('\n'), 1)
+        weighted_sims.append((sim, lines))
         if sim >= file_thresh:
             flagged.append({
                 'pathA': path, 'pathB': path,
@@ -260,41 +277,24 @@ def compare_pair(students: Tuple[Student, Student], params: Dict[str, Any]) -> d
                 'contentB': stud_b.student_files[path],
             })
 
-    # Cross‑path files using inverted index
-    # Build extension maps
-    ext_map_a = {p: p.split('.')[-1].lower() for p in stud_a.student_files}
-    ext_map_b = {p: p.split('.')[-1].lower() for p in stud_b.student_files}
+    # Cross‑path files: find candidates via shared shingles
+    index_b = build_inverted_index(shingle_map_b)
+    already_compared = {(p, p) for p in common}
 
-    # Build inverted indices: shingle -> list of (file_path, shingle_set)
-    index_a = build_file_shingle_index(stud_a.student_files, ext_map_a, k)
-    index_b = build_file_shingle_index(stud_b.student_files, ext_map_b, k)
+    candidate_pairs: set = set()
+    for path_a, shingle_set_a in shingle_map_a.items():
+        for shingle in shingle_set_a:
+            for path_b in index_b.get(shingle, []):
+                pair = (path_a, path_b)
+                if pair not in already_compared:
+                    candidate_pairs.add(pair)
 
-    # Create fast lookup: path -> shingle_set
-    path_to_shingle_a = {}
-    for entries in index_a.values():
-        for path, shingle_set in entries:
-            path_to_shingle_a[path] = shingle_set
-    path_to_shingle_b = {}
-    for entries in index_b.values():
-        for path, shingle_set in entries:
-            path_to_shingle_b[path] = shingle_set
-
-    # Find candidate file pairs that share at least one shingle
-    common_shingles = set(index_a.keys()) & set(index_b.keys())
-    candidate_pairs = set()
-    for shingle in common_shingles:
-        for path_a, _ in index_a[shingle]:
-            for path_b, _ in index_b[shingle]:
-                if path_a != path_b:
-                    candidate_pairs.add((path_a, path_b))
-
-    # Compute similarity only for candidate pairs
     for path_a, path_b in candidate_pairs:
-        ext = ext_map_a[path_a]
-        if ext != ext_map_b[path_b]:
+        if ext_map_a[path_a] != ext_map_b[path_b]:
             continue
-        sim = jaccard(path_to_shingle_a[path_a], path_to_shingle_b[path_b])
-        all_file_sims.append(sim)
+        sim = jaccard(shingle_map_a[path_a], shingle_map_b[path_b])
+        lines = max(stud_a.student_files[path_a].count('\n'), stud_b.student_files[path_b].count('\n'), 1)
+        weighted_sims.append((sim, lines))
         if sim >= cross_thresh:
             flagged.append({
                 'pathA': path_a, 'pathB': path_b,
@@ -305,10 +305,9 @@ def compare_pair(students: Tuple[Student, Student], params: Dict[str, Any]) -> d
 
     flagged.sort(key=lambda x: x['similarity'], reverse=True)
 
-    # Overall similarity = average of top 5 file similarities
-    if all_file_sims:
-        top = sorted(all_file_sims, reverse=True)[:5]
-        overall = sum(top) / len(top)
+    if weighted_sims:
+        total_lines = sum(w for _, w in weighted_sims)
+        overall = sum(s * w for s, w in weighted_sims) / total_lines
     else:
         overall = 0.0
 

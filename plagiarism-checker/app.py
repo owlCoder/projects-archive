@@ -1,3 +1,5 @@
+import os
+import shutil
 import tempfile
 import threading
 import uuid
@@ -9,17 +11,17 @@ from werkzeug.exceptions import RequestEntityTooLarge
 
 logging.basicConfig(level=logging.INFO)
 
-# Import the improved analyzer
 from plagiarism_analyzer import generate_html_report, run_analysis, EXCLUDED_DIRS
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'your-secret-key-here'
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', os.urandom(32))
 app.config['MAX_CONTENT_LENGTH'] = 500 * 1024 * 1024
 app.config['UPLOAD_FOLDER'] = tempfile.mkdtemp()
 app.config['RESULT_FOLDER'] = tempfile.mkdtemp()
 
 results = {}
 progress_store = {}
+_store_lock = threading.Lock()
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() == 'zip'
@@ -76,10 +78,10 @@ def analyze():
         'min_lines': min_lines,
     }
 
-    progress_store[session_id] = {'status': 'processing', 'progress': 0, 'message': 'Starting...'}
+    with _store_lock:
+        progress_store[session_id] = {'status': 'processing', 'progress': 0, 'message': 'Starting...'}
 
-    thread = threading.Thread(target=run_analysis_async, args=(analysis_params,))
-    thread.daemon = True
+    thread = threading.Thread(target=run_analysis_async, args=(analysis_params,), daemon=True)
     thread.start()
 
     return jsonify({'session_id': session_id, 'status': 'processing'})
@@ -98,10 +100,12 @@ def run_analysis_async(params):
     min_lines = params['min_lines']
 
     def update_progress(percent, message):
-        if session_id in progress_store:
-            progress_store[session_id]['progress'] = percent
-            progress_store[session_id]['message'] = message
+        with _store_lock:
+            if session_id in progress_store:
+                progress_store[session_id]['progress'] = percent
+                progress_store[session_id]['message'] = message
 
+    upload_dir = Path(app.config['UPLOAD_FOLDER']) / session_id
     try:
         update_progress(5, "Processing template...")
         students, pairs = run_analysis(
@@ -115,7 +119,7 @@ def run_analysis_async(params):
             exclude_dirs=exclude_dirs,
             min_lines=min_lines,
             shingle_size=shingle_size,
-            num_workers=None,          # let the analyzer decide (CPU count)
+            num_workers=None,
             progress_callback=update_progress
         )
         update_progress(85, "Generating HTML report...")
@@ -128,21 +132,27 @@ def run_analysis_async(params):
             file_thresh=file_thresh,
             overall_thresh=overall_thresh
         )
-        results[session_id] = str(report_path)
-        update_progress(100, "Done")
-        progress_store[session_id]['status'] = 'done'
+        with _store_lock:
+            results[session_id] = str(report_path)
+            progress_store[session_id]['progress'] = 100
+            progress_store[session_id]['message'] = 'Done'
+            progress_store[session_id]['status'] = 'done'
         logging.info(f"Analysis completed for session {session_id}")
     except Exception as e:
         logging.exception("Analysis failed")
-        results[session_id] = f"ERROR: {str(e)}"
-        progress_store[session_id]['status'] = 'error'
-        progress_store[session_id]['message'] = f"Error: {str(e)}"
+        with _store_lock:
+            results[session_id] = f"ERROR: {str(e)}"
+            progress_store[session_id]['status'] = 'error'
+            progress_store[session_id]['message'] = f"Error: {str(e)}"
+    finally:
+        shutil.rmtree(upload_dir, ignore_errors=True)
 
 @app.route('/status/<session_id>')
 def status(session_id):
-    if session_id not in progress_store:
+    with _store_lock:
+        progress = progress_store.get(session_id)
+    if progress is None:
         return jsonify({'status': 'processing', 'progress': 0, 'message': 'Initializing...'})
-    progress = progress_store[session_id]
     if progress['status'] == 'done':
         return jsonify({
             'status': 'done',

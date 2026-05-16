@@ -28,7 +28,7 @@
                 <div>
                     <label class="block text-gray-700 font-medium mb-2">Template ZIP</label>
                     <div class="dropzone p-6 text-center cursor-pointer" id="template-dropzone">
-                        <input type="file" name="template" id="template" accept=".zip" class="hidden" required>
+                        <input type="file" name="template" id="template" accept=".zip" class="hidden">
                         <div class="text-gray-500">
                             <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
@@ -63,21 +63,33 @@
                         <input type="text" name="extensions" value="py,js,ts,java,cpp,c,cs,sql" class="w-full border border-gray-300 rounded-lg p-2">
                     </div>
                     <div>
-                        <label class="block text-gray-700 text-sm font-medium mb-1">Overall similarity threshold (%)</label>
-                        <input type="number" name="threshold" step="0.01" min="0" max="1" value="0.4" class="w-full border border-gray-300 rounded-lg p-2">
+                        <label class="block text-gray-700 text-sm font-medium mb-1">Overall similarity threshold (0–1)</label>
+                        <input type="number" name="overall_threshold" step="0.01" min="0" max="1" value="0.4" class="w-full border border-gray-300 rounded-lg p-2">
                     </div>
                     <div>
-                        <label class="block text-gray-700 text-sm font-medium mb-1">Per‑file similarity threshold</label>
+                        <label class="block text-gray-700 text-sm font-medium mb-1">Per‑file similarity threshold (0–1)</label>
                         <input type="number" name="file_threshold" step="0.05" min="0" max="1" value="0.6" class="w-full border border-gray-300 rounded-lg p-2">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-1">Cross‑path similarity threshold (0–1)</label>
+                        <input type="number" name="cross_threshold" step="0.05" min="0" max="1" value="0.7" class="w-full border border-gray-300 rounded-lg p-2">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-1">Shingle size (tokens)</label>
+                        <input type="number" name="shingle_size" min="2" max="20" value="5" class="w-full border border-gray-300 rounded-lg p-2">
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 text-sm font-medium mb-1">Min file lines</label>
+                        <input type="number" name="min_lines" min="1" value="10" class="w-full border border-gray-300 rounded-lg p-2">
                     </div>
                     <div>
                         <label class="block text-gray-700 text-sm font-medium mb-1">Terms to check (comma-separated)</label>
                         <input type="text" name="terms" value="any,exception,todo" class="w-full border border-gray-300 rounded-lg p-2">
                     </div>
-                    <div class="md:col-span-2">
+                    <div>
                         <label class="block text-gray-700 text-sm font-medium mb-1">Excluded directories (comma-separated)</label>
                         <input type="text" name="exclude_dirs" value="dist-electron,dist,public,__pycache__,node_modules,.git,build,target,venv,env,.idea" class="w-full border border-gray-300 rounded-lg p-2">
-                        <p class="text-xs text-gray-500 mt-1">Paths containing these will be ignored (case-insensitive).</p>
+                        <p class="text-xs text-gray-500 mt-1">Paths sa ovim imenima se ignorišu.</p>
                     </div>
                 </div>
 
