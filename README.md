@@ -17,5 +17,6 @@ Svaki podfolder je nezavisan projekat sa svojim README-om.
 | [`shopy-ecommerce/`](shopy-ecommerce/) | Evidencija prodavnice / e-commerce | JavaScript |
 | [`crud-material/`](crud-material/) | Web alat za rad sa udaljenim bazama | PHP / CSS |
 | [`informacija-rs-android/`](informacija-rs-android/) | Nezvanična Android app za IT magazin | Java |
+| [`ftp-server/`](ftp-server/) | FTP server u PHP-u | PHP |
 
 > Build/dependency folderi (`node_modules`, `bin`, `obj`, …) su izostavljeni.
