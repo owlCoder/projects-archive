@@ -35,9 +35,7 @@ def render_right_panel(
 
     run_clicked = st.button("Pokreni simulaciju", type="primary", width="stretch")
     if dirty:
-        if st.button("Vrati aktivne parametre", width="stretch"):
-            apply_config(active_config)
-            st.rerun()
+        st.button("Vrati aktivne parametre", width="stretch", on_click=apply_config, args=(active_config,))
 
     if run_clicked:
         try:
