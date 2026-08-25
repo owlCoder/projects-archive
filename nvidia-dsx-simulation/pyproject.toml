@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["simulator*"]
+include = ["simulator*", "dashboard*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
