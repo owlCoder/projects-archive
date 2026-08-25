@@ -1,0 +1,7 @@
+DSX Flex Simulator validation
+Balansiran: cost=3.91% peak=7.02% grid=100.0% deadline=7.0%
+Grid dogadjaj: cost=5.01% peak=11.25% grid=100.0% deadline=9.2%
+Visoka cena: cost=2.61% peak=7.02% grid=100.0% deadline=7.0%
+Visoki obnovljivi izvori: cost=5.89% peak=3.31% grid=100.0% deadline=5.7%
+Trening intenzivan: cost=2.12% peak=13.13% grid=100.0% deadline=75.2%
+Status: OK
