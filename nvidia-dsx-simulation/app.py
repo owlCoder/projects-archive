@@ -13,7 +13,7 @@ from simulator.profiles import ExternalProfiles, generate_external_profiles
 from ui import apply_theme, notice, topbar
 
 
-st.set_page_config(page_title="DSX Flex Simulator", page_icon=None, layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="DSX Flex Lab", page_icon=None, layout="wide", initial_sidebar_state="expanded")
 apply_theme()
 
 initialize_state()
@@ -37,16 +37,23 @@ results: dict[str, SimulationResult] = st.session_state["results"]
 comparison = compare_summaries(results["Baseline"].summary, results["Full Flex"].summary)
 scenario_label = st.session_state.get("scenario_choice", "Balansiran")
 
-main_col, right_col = st.columns([5.15, 1.42], gap="large")
+main_col, right_col = st.columns([5.7, 1.55], gap="large")
 with right_col:
     render_right_panel(current_config, active_config, results)
 
 with main_col:
     topbar(
-        "Simulacija fleksibilnog AI data centra",
-        "Poredjenje standardnog rada, pomeranja AI poslova i kombinovanog Flex upravljanja snagom u istim energetskim uslovima.",
-        [scenario_label, f"{active_config.num_gpus} GPU", f"{active_config.days} dana", f"korak {active_config.step_minutes} min"],
+        "Eksperimentalna analiza fleksibilne potrosnje AI data centra",
+        "Diskretna simulacija poredi standardni rad, pomeranje poslova i kombinovano upravljanje workload-om i GPU snagom pri istim ulaznim uslovima.",
+        [
+            "MODEL DSX-FLEX/1",
+            f"SCN {scenario_label}",
+            f"N_GPU {active_config.num_gpus}",
+            f"T {active_config.days} d",
+            f"dt {active_config.step_minutes} min",
+            f"seed {active_config.seed}",
+        ],
     )
     if current_config != active_config:
-        notice("Parametri u levom panelu su promenjeni. Prikazani rezultati pripadaju poslednjoj pokrenutoj simulaciji.", "warning")
+        notice("Parametri modela su izmenjeni. Rezultati u radnom prostoru pripadaju poslednjem pokrenutom eksperimentu.", "warning")
     render_main_page(navigation, results, active_config, active_external, comparison, scenario_label)
