@@ -8,18 +8,18 @@ import streamlit as st
 
 
 PALETTE = {
-    "ink": "#0f172a",
-    "muted": "#475569",
-    "border": "#cbd5e1",
+    "ink": "#18221d",
+    "muted": "#4b5750",
+    "border": "#b9c0ba",
     "surface": "#ffffff",
-    "canvas": "#f5f7fb",
-    "accent": "#326b18",
-    "accent_soft": "#f2f8ee",
-    "blue": "#2563eb",
-    "green": "#2f7a19",
-    "red": "#b42318",
-    "amber": "#9a6700",
-    "gray": "#64748b",
+    "canvas": "#f2f3ef",
+    "accent": "#2f6b2f",
+    "accent_soft": "#edf4eb",
+    "blue": "#315f86",
+    "green": "#2f6b2f",
+    "red": "#a33d35",
+    "amber": "#8b641d",
+    "gray": "#737b76",
 }
 
 
@@ -30,22 +30,40 @@ def apply_theme() -> None:
 
 def section(title: str, copy: str = "") -> None:
     st.markdown(
-        f'<div class="section-head"><div class="section-title">{html.escape(title)}</div><div class="section-copy">{html.escape(copy)}</div></div>',
+        f"""
+        <div class="section-head">
+            <div class="section-marker"></div>
+            <div class="section-body">
+                <div class="section-title">{html.escape(title)}</div>
+                <div class="section-copy">{html.escape(copy)}</div>
+            </div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
 
 def topbar(title: str, subtitle: str, chips: list[str]) -> None:
-    rendered = "".join(f'<span class="meta-chip">{html.escape(item)}</span>' for item in chips)
+    rendered = "".join(
+        f'<span class="meta-chip"><span class="meta-chip-index">{index:02d}</span>{html.escape(item)}</span>'
+        for index, item in enumerate(chips, 1)
+    )
     st.markdown(
         f"""
-        <div class="app-topbar">
-            <div class="app-heading">
-                <div class="app-eyebrow">NVIDIA DSX FLEX · SIMULATION</div>
-                <div class="app-title">{html.escape(title)}</div>
-                <div class="app-subtitle">{html.escape(subtitle)}</div>
+        <div class="research-header">
+            <div class="research-ribbon">
+                <span class="research-code">DSX-FLEX</span>
+                <span>SIMULATION WORKBENCH</span>
+                <span>POWER · WORKLOAD · GRID</span>
             </div>
-            <div class="meta-strip">{rendered}</div>
+            <div class="app-topbar">
+                <div class="app-heading">
+                    <div class="app-eyebrow">Eksperimentalni simulacioni model</div>
+                    <div class="app-title">{html.escape(title)}</div>
+                    <div class="app-subtitle">{html.escape(subtitle)}</div>
+                </div>
+                <div class="meta-strip">{rendered}</div>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -53,19 +71,22 @@ def topbar(title: str, subtitle: str, chips: list[str]) -> None:
 
 
 def kpi_cards(items: list[tuple[str, str, str, str]]) -> None:
-    cards = []
-    for label, value, note, tone in items:
+    cells = []
+    for index, (label, value, note, tone) in enumerate(items, 1):
         tone_class = tone if tone in {"good", "bad", "warn"} else ""
-        cards.append(
+        cells.append(
             f"""
-            <div class="kpi-card">
-                <div class="kpi-label">{html.escape(label)}</div>
-                <div class="kpi-value">{html.escape(value)}</div>
-                <div class="kpi-note {tone_class}">{html.escape(note)}</div>
+            <div class="measure-cell">
+                <div class="measure-head">
+                    <span class="measure-id">M{index:02d}</span>
+                    <span class="measure-label">{html.escape(label)}</span>
+                </div>
+                <div class="measure-value">{html.escape(value)}</div>
+                <div class="measure-note {tone_class}">{html.escape(note)}</div>
             </div>
             """
         )
-    st.markdown(f'<div class="kpi-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="measure-strip">{"".join(cells)}</div>', unsafe_allow_html=True)
 
 
 def status_panel(title: str, copy: str, rows: list[tuple[str, str]]) -> None:
@@ -75,9 +96,14 @@ def status_panel(title: str, copy: str, rows: list[tuple[str, str]]) -> None:
     )
     st.markdown(
         f"""
-        <div class="panel">
-            <div class="panel-title">{html.escape(title)}</div>
-            <div class="panel-copy">{html.escape(copy)}</div>
+        <div class="data-panel">
+            <div class="data-panel-head">
+                <div>
+                    <div class="data-panel-title">{html.escape(title)}</div>
+                    <div class="data-panel-copy">{html.escape(copy)}</div>
+                </div>
+                <div class="data-panel-tag">TABLE</div>
+            </div>
             <div class="status-list">{content}</div>
         </div>
         """,
@@ -87,7 +113,10 @@ def status_panel(title: str, copy: str, rows: list[tuple[str, str]]) -> None:
 
 def notice(text: str, tone: str = "info") -> None:
     safe_tone = tone if tone in {"info", "warning", "success", "error"} else "info"
-    st.markdown(f'<div class="notice {safe_tone}">{html.escape(text)}</div>', unsafe_allow_html=True)
+    st.markdown(
+        f'<div class="notice {safe_tone}"><span class="notice-mark"></span><span>{html.escape(text)}</span></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def right_panel_anchor() -> None:
@@ -96,7 +125,13 @@ def right_panel_anchor() -> None:
 
 def right_heading(title: str, copy: str = "") -> None:
     st.markdown(
-        f'<div class="right-heading"><div class="right-heading-title">{html.escape(title)}</div><div class="right-heading-copy">{html.escape(copy)}</div></div>',
+        f"""
+        <div class="right-heading">
+            <div class="right-heading-code">CONTROL</div>
+            <div class="right-heading-title">{html.escape(title)}</div>
+            <div class="right-heading-copy">{html.escape(copy)}</div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
@@ -111,8 +146,8 @@ def run_state(title: str, value: str, tone: str = "neutral") -> None:
 
 def mini_metrics(items: list[tuple[str, str]]) -> None:
     cells = "".join(
-        f'<div class="mini-metric"><span>{html.escape(label)}</span><strong>{html.escape(value)}</strong></div>'
-        for label, value in items
+        f'<div class="mini-metric"><span>S{index:02d} · {html.escape(label)}</span><strong>{html.escape(value)}</strong></div>'
+        for index, (label, value) in enumerate(items, 1)
     )
     st.markdown(f'<div class="mini-metrics">{cells}</div>', unsafe_allow_html=True)
 
@@ -121,11 +156,12 @@ def style_figure(fig: go.Figure, height: int = 430, legend: bool = True) -> go.F
     fig.update_layout(
         template="plotly_white",
         height=height,
-        margin=dict(l=12, r=12, t=56, b=14),
+        margin=dict(l=18, r=18, t=58, b=20),
         paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
-        font=dict(family='Inter, "Segoe UI", sans-serif', size=13, color="#334155"),
-        title_font=dict(size=15, color="#0f172a"),
+        font=dict(family='"Segoe UI", Arial, sans-serif', size=13, color="#34413a"),
+        title_font=dict(size=15, color="#18221d", family='"Segoe UI Semibold", "Segoe UI", Arial, sans-serif'),
+        title_x=0.01,
         legend=dict(
             orientation="h",
             yanchor="bottom",
@@ -133,13 +169,29 @@ def style_figure(fig: go.Figure, height: int = 430, legend: bool = True) -> go.F
             xanchor="right",
             x=1,
             bgcolor="rgba(255,255,255,0)",
-            font=dict(size=12, color="#334155"),
+            font=dict(size=12, color="#34413a"),
         ),
         showlegend=legend,
-        hoverlabel=dict(bgcolor="#0f172a", font_color="#ffffff", bordercolor="#0f172a"),
+        hoverlabel=dict(bgcolor="#18221d", font_color="#ffffff", bordercolor="#18221d"),
     )
-    fig.update_xaxes(showgrid=False, zeroline=False, linecolor="#cbd5e1", tickfont=dict(color="#475569"))
-    fig.update_yaxes(gridcolor="#e7ebf0", zeroline=False, linecolor="#cbd5e1", tickfont=dict(color="#475569"))
+    fig.update_xaxes(
+        showgrid=False,
+        zeroline=False,
+        showline=True,
+        linewidth=1,
+        linecolor="#aeb6b0",
+        tickfont=dict(color="#4b5750"),
+        title_font=dict(color="#34413a"),
+    )
+    fig.update_yaxes(
+        gridcolor="#e1e5e1",
+        zeroline=False,
+        showline=True,
+        linewidth=1,
+        linecolor="#aeb6b0",
+        tickfont=dict(color="#4b5750"),
+        title_font=dict(color="#34413a"),
+    )
     return fig
 
 
@@ -148,5 +200,5 @@ PLOT_CONFIG = {
     "responsive": True,
     "scrollZoom": False,
     "modeBarButtonsToRemove": ["lasso2d", "select2d"],
-    "toImageButtonOptions": {"format": "png", "scale": 2},
+    "toImageButtonOptions": {"format": "png", "scale": 3},
 }
