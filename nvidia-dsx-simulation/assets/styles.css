@@ -332,6 +332,14 @@ section[data-testid="stSidebar"] hr {
     background: rgba(255, 255, 255, 0.66);
 }
 
+[data-testid="stTabs"] [role="tabpanel"] {
+    padding: 1.35rem 1.35rem 0.8rem !important;
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-radius: 0 0 0.9rem 0.9rem;
+    background: rgba(255, 255, 255, 0.66);
+}
+
 [data-testid="stTabs"] [data-baseweb="tab-highlight"] {
     display: none;
 }
@@ -451,6 +459,15 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] [data-testid="stMarkdow
     color: var(--text);
     font-size: 0.79rem;
     font-weight: 600;
+}
+
+[data-testid="stForm"] h3 {
+    margin: 0.25rem 0 0.75rem;
+    color: var(--ink);
+    font-size: 0.78rem !important;
+    font-weight: 780 !important;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
 }
 
 [data-testid="stForm"] {
@@ -662,7 +679,7 @@ hr {
     margin-bottom: 1.35rem;
     border: 1px solid var(--border);
     border-radius: 1.15rem;
-    background: rgba(255, 255, 255, 0.9);
+    background: linear-gradient(135deg, rgba(255,255,255,0.97), rgba(239,250,248,0.86));
     box-shadow: 0 12px 32px rgba(16, 32, 51, 0.08);
     overflow: hidden;
 }
@@ -697,7 +714,7 @@ hr {
     grid-template-columns: minmax(0, 1fr) minmax(290px, auto);
     gap: 1.5rem;
     align-items: end;
-    padding: 1.45rem 1.5rem 1.4rem;
+    padding: 1.7rem 1.7rem 1.65rem;
 }
 
 .app-heading {
@@ -705,6 +722,9 @@ hr {
 }
 
 .app-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.42rem;
     margin-bottom: 0.65rem;
     color: var(--accent);
     font-family: var(--mono);
@@ -712,6 +732,15 @@ hr {
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+}
+
+.eyebrow-dot {
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
 }
 
 .app-title {

@@ -55,14 +55,9 @@ def topbar(title: str, subtitle: str, chips: list[str]) -> None:
     html_block(
         f"""
         <div class="research-header">
-            <div class="research-ribbon">
-                <span class="research-code">DSX-FLEX</span>
-                <span>SIMULACIONA RADNA POVRŠINA</span>
-                <span>SNAGA · OPTEREĆENJE · MREŽA</span>
-            </div>
             <div class="app-topbar">
                 <div class="app-heading">
-                    <div class="app-eyebrow">Eksperimentalni simulacioni model</div>
+                    <div class="app-eyebrow"><span class="eyebrow-dot"></span> Eksperimentalni simulacioni model</div>
                     <div class="app-title">{html.escape(title)}</div>
                     <div class="app-subtitle">{html.escape(subtitle)}</div>
                 </div>
