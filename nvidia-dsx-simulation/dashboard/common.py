@@ -172,7 +172,20 @@ def config_table(cfg: SimulationConfig) -> pd.DataFrame:
 
 def initialize_state() -> None:
     if "scenario_initialized" in st.session_state:
-        navigation_aliases = {"Poredjenje": "Poređenje", "Izvestaj": "Izveštaj"}
+        # The thesis UI uses one fixed 15-minute resolution so all scenarios
+        # remain directly comparable and the sidebar stays compact.
+        st.session_state["step_minutes"] = 15
+        if st.session_state.pop("redirect_to_results", False):
+            st.session_state["navigation"] = "Rezultati"
+        navigation_aliases = {
+            "Pregled": "Rezultati",
+            "Poredjenje": "Rezultati",
+            "Poređenje": "Rezultati",
+            "Inspektor": "Rezultati",
+            "Energetika": "Rezultati",
+            "Analiza": "Rezultati",
+            "Izveštaj": "Rezultati",
+        }
         scenario_aliases = {"Grid dogadjaj": "Grid događaj"}
         widget_aliases = {
             "Snaga mreze": "Snaga mreže",
@@ -186,12 +199,19 @@ def initialize_state() -> None:
             st.session_state["navigation"] = navigation_aliases[st.session_state["navigation"]]
         if st.session_state.get("scenario_choice") in scenario_aliases:
             st.session_state["scenario_choice"] = scenario_aliases[st.session_state["scenario_choice"]]
+        if st.session_state.get("data_source") == "Generisani profili":
+            st.session_state["data_source"] = "Generisani profil"
+        if st.session_state.get("scenario_choice") not in {"Balansiran", "Grid događaj", "Visoka cena", "Visoki obnovljivi izvori"}:
+            st.session_state["scenario_choice"] = "Balansiran"
+        st.session_state.setdefault("scenario_profile", st.session_state.get("scenario_choice", "Balansiran"))
         for key in ("overview_metric", "energy_view", "compare_metric"):
             if st.session_state.get(key) in widget_aliases:
                 st.session_state[key] = widget_aliases[st.session_state[key]]
         return
     apply_scenario("Balansiran")
+    st.session_state["step_minutes"] = 15
     st.session_state["scenario_initialized"] = True
     st.session_state["scenario_choice"] = "Balansiran"
-    st.session_state["data_source"] = "Generisani profili"
-    st.session_state["navigation"] = "Pregled"
+    st.session_state["data_source"] = "Generisani profil"
+    st.session_state["scenario_profile"] = "Balansiran"
+    st.session_state["navigation"] = "Eksperiment"

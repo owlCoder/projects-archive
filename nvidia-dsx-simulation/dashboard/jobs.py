@@ -13,15 +13,9 @@ def render_jobs(full: SimulationResult) -> None:
     jobs = full.jobs.copy()
     jobs["status"] = jobs["completed"].map({True: "Završen", False: "Nije završen"})
 
-    section("Filter uzorka", "Filtriranje ne menja simulaciju, već samo skup poslova prikazan u analizi.")
-    f1, f2, f3 = st.columns([1.2, 1.1, 1.2])
-    with f1:
-        priorities = st.multiselect("Prioritet", ["HIGH", "MEDIUM", "LOW"], default=["HIGH", "MEDIUM", "LOW"], key="jobs_priority")
-    with f2:
-        flexible_filter = st.selectbox("Fleksibilnost", ["Svi", "Fleksibilni", "Nefleksibilni"], key="jobs_flex")
-    with f3:
-        status_filter = st.multiselect("Status izvršenja", ["Završen", "Nije završen"], default=["Završen", "Nije završen"], key="jobs_status")
-    filtered = jobs[jobs["priority"].isin(priorities) & jobs["status"].isin(status_filter)].copy()
+    section("Prikaz uzorka", "Filter menja samo prikaz, ne i rezultat simulacije.")
+    flexible_filter = st.selectbox("Fleksibilnost poslova", ["Svi", "Fleksibilni", "Nefleksibilni"], key="jobs_flex")
+    filtered = jobs.copy()
     if flexible_filter == "Fleksibilni":
         filtered = filtered[filtered["flexible"]]
     elif flexible_filter == "Nefleksibilni":
@@ -69,6 +63,6 @@ def render_jobs(full: SimulationResult) -> None:
         else:
             notice("Nema završenih poslova za prikaz kašnjenja.", "warning")
 
-    section("Registar poslova", "Tabelarni zapis svih atributa i ishoda za trenutno filtrirani skup poslova.")
+    section("Registar poslova", "Atributi i ishodi poslova za trenutno izabrani uzorak.")
     columns = ["job_id", "arrival_h", "gpus", "duration_h", "priority", "flexible", "deadline_h", "started_h", "completed_h", "start_delay_h", "performance_loss_pct", "deadline_violation", "status"]
     st.dataframe(filtered[columns], width="stretch", hide_index=True, height=520)

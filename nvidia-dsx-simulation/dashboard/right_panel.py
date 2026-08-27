@@ -4,7 +4,7 @@ import streamlit as st
 
 from simulator.config import SimulationConfig
 from simulator.engine import SimulationResult
-from simulator.profiles import generate_external_profiles, read_external_csv
+from simulator.profiles import generate_external_profiles
 from ui import mini_metrics, right_heading, right_panel_anchor, run_state
 from .common import apply_config, hours, kw, money, pct, run_all_timed
 
@@ -18,23 +18,13 @@ def render_right_panel(
     dirty = current_config != active_config
     right_panel_anchor()
 
-    right_heading("Kontrola eksperimenta", "Izvor ulaznih vremenskih serija i pokretanje novog proračuna.")
+    right_heading("Kontrola eksperimenta", "Pokretanje novog proračuna nad izabranim scenarijem.")
     run_state("Parametri", "IZMENJENI" if dirty else "AKTIVNI", "warn" if dirty else "good")
     run_state("Horizont", f"{active_config.days} d / {active_config.step_minutes} min")
     run_state("GPU klaster", f"N = {active_config.num_gpus}")
     run_state("Nasumično seme", str(active_config.seed))
 
-    st.selectbox("Ulazni profil", ["Generisani profili", "CSV"], key="data_source")
-    uploaded = None
-    if st.session_state.data_source == "CSV":
-        uploaded = st.file_uploader(
-            "CSV ulazni profil",
-            type="csv",
-            max_upload_size=8,
-            key="profile_upload",
-            help="Obavezno: price_eur_mwh, renewable_kw, grid_limit_kw. Opciono: timestamp, grid_event.",
-        )
-        st.caption("Obavezno: price_eur_mwh, renewable_kw, grid_limit_kw. Opciono: timestamp, grid_event.")
+    st.caption("Cena, OIE i mrežni događaj generišu se automatski za svaki scenario.")
 
     run_clicked = st.button("Izvrši simulaciju", type="primary", width="stretch")
     if dirty:
@@ -42,12 +32,7 @@ def render_right_panel(
 
     if run_clicked:
         try:
-            if st.session_state.data_source == "CSV":
-                if uploaded is None:
-                    raise ValueError("Izabran je CSV izvor, ali fajl nije ucitan.")
-                external = read_external_csv(uploaded.getvalue(), current_config)
-            else:
-                external = generate_external_profiles(current_config)
+            external = generate_external_profiles(current_config)
             with st.spinner("Izvršavanje simulacije"):
                 results, run_summary = run_all_timed(current_config, external)
                 st.session_state["results"] = results

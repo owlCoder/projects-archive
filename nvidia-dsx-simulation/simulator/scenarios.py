@@ -22,13 +22,6 @@ SCENARIOS = {
         "flexible_share": 0.5,
         "peak_shaving_target_ratio": 0.7,
     },
-    "Trening intenzivan": {
-        "jobs_per_day": 65,
-        "avg_gpus_per_job": 18,
-        "avg_duration_hours": 3.5,
-        "flexible_share": 0.6,
-        "high_priority_share": 0.15,
-    },
 }
 
 

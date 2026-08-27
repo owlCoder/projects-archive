@@ -23,11 +23,10 @@ Model je inspirisan konceptima NVIDIA DSX Flex, ali ne predstavlja implementacij
 - KPI: trosak, energija, peak, obnovljivi udeo, kasnjenje, usporavanje, prekrseni rokovi, grid uskladjenost i zavrsenost poslova
 - CSV ulaz za spoljne vremenske serije, uz test primer `data/example_timeseries_7d.csv`
 - CSV uvoz spoljnog energetskog profila za cenu, OIE snagu, limit mreže i grid događaje
-- analiza osetljivosti po udelu fleksibilnih poslova i maksimalnom odlaganju
-- predefinisani scenariji za grid događaj, visoku cenu, visok udeo OIE i trening intenzivan workload
-- Inspektor toka simulacije sa korak-po-korak snapshotom, poređenjem režima, event logom i lokalnim grafikom
-- podesivi peak shaving cilj i minimalni GPU power cap
-- light interfejs sa levim panelom za parametre, centralnim radnim prostorom i desnim panelom za CSV ulaz, pokretanje i status
+- četiri predefinisana scenarija za balansiran rad, grid događaj, visoku cenu i visok udeo OIE
+- fokusirani prikazi za pregled rezultata, poređenje režima, AI poslove i metodologiju
+- kompaktan interfejs sa tri glavna taba: Eksperiment, Rezultati i Metod
+- pregled ulaznog skupa u tabelarnom dijalogu, ugrađeni referentni CSV i učitavanje sopstvenog CSV-a
 - poseban prikaz za stampu sa automatskim uklanjanjem kontrola pri Print operaciji
 - custom CSS tema sa jacim kontrastom, vecim kontrolama i rasporedom prilagodjenim radu na desktop monitoru
 - GitHub Actions provera kompilacije, testova i validacionih scenarija
@@ -111,7 +110,7 @@ Dockerfile
 validate.py
 ```
 
-`app.py` sadrzi stranice, kontrole i orkestraciju. `ui.py` sadrzi UI pomocne funkcije, a `assets/styles.css` light temu, levi i desni panel i pravila za stampu. Simulaciona logika je izdvojena u `simulator` paket, pa moze da se testira i koristi bez Streamlit interfejsa.
+`app.py` sadrži stranice, kontrole i orkestraciju. Glavni interfejs ima tri prikaza: Eksperiment, Rezultati i Metod. Na stranici Eksperiment nalaze se četiri profil-tabulatora, parametri, izbor ulaznog skupa i pokretanje simulacije. Rezultati objedinjuju metrike, grafikone i AI poslove. `ui.py` sadrži UI pomoćne funkcije, a `assets/styles.css` light temu i responsivnu navigaciju. Simulaciona logika je izdvojena u `simulator` paket, pa može da se testira i koristi bez Streamlit interfejsa.
 
 ## Podrazumevani balansirani scenario
 
@@ -145,7 +144,7 @@ timestamp,grid_event
 
 Broj redova mora da bude najmanje jednak broju koraka simulacije.
 
-Za podrazumevani scenario koristi se primer `data/example_timeseries_7d.csv` (7 dana, 15 minuta po redu), koji može direktno da se učita kroz desni panel izborom izvora `CSV`.
+Za referentni scenario koristi se primer `data/example_timeseries_7d.csv` (7 dana, 15 minuta po redu), koji se može pregledati i učitati na stranici Eksperiment izborom izvora `Referentni CSV`.
 
 ## Model snage
 

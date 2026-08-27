@@ -7,7 +7,7 @@ from plotly.subplots import make_subplots
 from simulator.config import SimulationConfig
 from simulator.engine import SimulationResult
 from simulator.profiles import ExternalProfiles
-from ui import PALETTE, PLOT_CONFIG, kpi_cards, section, status_panel, style_figure
+from ui import PALETTE, PLOT_CONFIG, kpi_cards, section, style_figure
 from .common import MODES, hours, kw, money, pct, windowed
 
 
@@ -29,7 +29,6 @@ def render_overview(
             ("Vršna snaga mreže", kw(full.summary["peak_grid_kw"]), f"{comparison['peak_grid_reduction_pct']:.1f}% smanjenje", "good" if comparison["peak_grid_reduction_pct"] >= 0 else "bad"),
             ("Udeo OIE", pct(full.summary["renewable_share_pct"]), f"{comparison['renewable_share_gain_pp']:+.1f} pp prema baseline", "good" if comparison["renewable_share_gain_pp"] >= 0 else "bad"),
             ("Kašnjenje posla", hours(full.summary["avg_start_delay_h"]), f"rok prekoračen kod {full.summary['deadline_violation_pct']:.1f}% poslova", "warn" if full.summary["deadline_violation_pct"] > 0 else ""),
-            ("Usklađenost sa mrežom", pct(full.summary["grid_event_compliance_pct"]), f"ograničenje GPU snage, prosek {full.summary['avg_power_cap_pct']:.1f}%", "good" if full.summary["grid_event_compliance_pct"] >= 99.9 else "bad"),
         ]
     )
 
@@ -58,35 +57,6 @@ def render_overview(
         fig.add_trace(go.Scatter(x=frame["timestamp"], y=frame["grid_limit_kw"], name="Limit mreže", line=dict(width=1.3, dash="dash", color=PALETTE["red"])))
     fig.update_layout(title=f"Odgovor sistema / {metric}", yaxis_title=unit, hovermode="x unified")
     st.plotly_chart(style_figure(fig, 520), width="stretch", config=PLOT_CONFIG)
-
-    section("Stanje modela", "Parametri kontrolera i rezultat izvršenja koji pripadaju poslednjem aktivnom proračunu.")
-    state_a, state_b = st.columns(2)
-    with state_a:
-        status_panel(
-            "Kontrolna konfiguracija",
-            "Aktivne logičke funkcije Full Flex modela.",
-            [
-                ("Pomeranje opterećenja", "UKLJUČENO" if active_config.enable_workload_shifting else "ISKLJUČENO"),
-                ("Ograničenje GPU snage", "UKLJUČENO" if active_config.enable_power_capping else "ISKLJUČENO"),
-                ("Raspoređivanje prema OIE", "UKLJUČENO" if active_config.renewable_aware else "ISKLJUČENO"),
-                ("Reakcija na mrežu", "UKLJUČENO" if active_config.grid_response else "ISKLJUČENO"),
-                ("Maksimalno odlaganje", f"{active_config.max_delay_hours:.1f} h"),
-                ("Minimalno ograničenje snage", pct(active_config.min_power_cap_ratio * 100)),
-            ],
-        )
-    with state_b:
-        status_panel(
-            "Izvršenje AI opterećenja",
-            "Agregirani pokazatelji Full Flex simulacije.",
-            [
-                ("Završeni poslovi", f"{int(full.summary['completed_jobs'])} / {int(full.summary['total_jobs'])}"),
-                ("Stopa završetka", pct(full.summary["completion_pct"])),
-                ("Iskorišćenje GPU-a", pct(full.summary["avg_gpu_utilization_pct"])),
-                ("Gubitak performansi", pct(full.summary["avg_performance_loss_pct"])),
-                ("Energija iz mreže", f"{full.summary['grid_energy_kwh']:,.0f} kWh"),
-                ("Iskorišćenje OIE", pct(full.summary["renewable_utilization_pct"])),
-            ],
-        )
 
     section("Ulazni energetski uslovi", "Cena električne energije i raspoloživa obnovljiva snaga tokom aktivnog eksperimentalnog horizonta.")
     profile = active_external.frame.copy()

@@ -98,6 +98,12 @@ section[data-testid="stSidebar"] {
     border-right: 1px solid var(--border-dark);
 }
 
+/* The app controls are part of the Eksperiment page; no persistent side rail. */
+section[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"] {
+    display: none !important;
+}
+
 section[data-testid="stSidebar"] > div:first-child {
     width: 366px !important;
     padding: 0.85rem 1.1rem 1.6rem;
@@ -144,48 +150,99 @@ section[data-testid="stSidebar"] hr {
 }
 
 [data-testid="stRadio"] {
-    margin: 0 0 0.72rem;
+    margin: 0 0 1rem;
+    padding: 0.3rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 0.8rem;
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 5px 18px rgba(24, 34, 29, 0.06);
 }
 
 [data-testid="stRadio"] > div {
-    gap: 0 !important;
+    gap: 0.25rem !important;
     align-items: stretch;
     overflow-x: auto;
-    border-bottom: 1px solid var(--border-dark);
+    border: 0;
 }
 
 [data-testid="stRadio"] label {
-    min-height: 2.45rem;
-    padding: 0.55rem 0.82rem;
-    border: 1px solid var(--border);
-    border-bottom: 0;
-    border-radius: 0;
-    background: #eef0eb;
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 2.6rem;
+    padding: 0.58rem 1rem;
+    border: 1px solid transparent;
+    border-radius: 0.55rem;
+    background: transparent;
     color: var(--muted);
-    font-size: 0.78rem;
+    font-size: 0.82rem;
     font-weight: 700;
     white-space: nowrap;
+    transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 
 [data-testid="stRadio"] label + label {
-    border-left: 0;
+    border-left: 1px solid transparent;
 }
 
 [data-testid="stRadio"] label:hover {
-    background: var(--accent-soft);
+    background: #f1f5ef;
     color: var(--accent-dark);
 }
 
 [data-testid="stRadio"] label:has(input:checked) {
     position: relative;
     z-index: 1;
-    border-top: 2px solid var(--accent);
-    background: var(--surface);
-    color: var(--accent-dark);
+    border-color: #c8dbc5;
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: 0 3px 8px rgba(47, 107, 47, 0.2);
+}
+
+[data-testid="stRadio"] label input {
+    display: none;
 }
 
 [data-testid="stRadio"] [data-testid="stMarkdownContainer"] p {
     color: inherit;
+}
+
+/* Scenario tabs on the experiment page. */
+[data-testid="stTabs"] [role="tablist"] {
+    gap: 0.35rem;
+    padding: 0.3rem;
+    border: 1px solid var(--border-soft);
+    border-radius: 0.8rem;
+    background: rgba(255, 255, 255, 0.78);
+}
+
+[data-testid="stTabs"] button[role="tab"] {
+    min-height: 2.45rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 0.55rem;
+    color: var(--muted);
+    font-weight: 700;
+}
+
+[data-testid="stTabs"] button[role="tab"]:hover {
+    color: var(--accent-dark);
+    background: #f1f5ef;
+}
+
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+    color: #ffffff;
+    background: var(--accent);
+}
+
+[data-testid="stTabs"] [data-baseweb="tab-highlight"] {
+    display: none;
+}
+
+@media (max-width: 760px) {
+    [data-testid="stRadio"] label {
+        flex: 0 0 auto;
+        padding-left: 0.85rem;
+        padding-right: 0.85rem;
+    }
 }
 
 .side-brand {
