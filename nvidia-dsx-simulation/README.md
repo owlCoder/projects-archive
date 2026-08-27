@@ -1,136 +1,66 @@
-# DSX Flex Simulator
+# DSX-Flex simulacioni laboratorijum
 
-DSX Flex Simulator je interaktivni simulacioni model fleksibilne potrosnje AI data centra. Aplikacija poredi tri rezima rada nad istim workload-om i energetskim profilima:
+DSX-Flex je istraživački simulacioni alat za analizu fleksibilne potrošnje GPU data centra. Model omogućava kontrolisano poređenje tri režima rada nad istim generisanim workload-om i istim energetskim vremenskim nizovima:
 
-- Baseline
-- Workload Flex
-- Full Flex
+- **Baseline** — izvršavanje bez energetskog upravljanja;
+- **Workload Flex** — vremensko pomeranje fleksibilnih poslova na osnovu prioriteta, rokova i energetskih uslova;
+- **Full Flex** — Workload Flex uz dodatno ograničavanje GPU snage kada je potrebno smanjiti opterećenje mreže.
 
-Full Flex kombinuje pomeranje fleksibilnih AI poslova, reakciju na cenu elektricne energije, raspolozive obnovljive izvore, mrezni limit i GPU power capping.
+Aplikacija je namenjena akademskoj analizi i demonstraciji simulacionog modela. Ne predstavlja implementaciju NVIDIA internog softvera i nije kontroler za stvarni elektroenergetski ili GPU sistem.
 
-Model je inspirisan konceptima NVIDIA DSX Flex, ali ne predstavlja implementaciju NVIDIA internog softvera niti produkcioni kontroler za stvarni data centar.
+## Istraživački cilj
 
-## Funkcionalnosti
+Osnovni cilj modela je da se za istu realizaciju workload-a ispita kompromis između:
 
-- individualni AI poslovi sa dolaskom, brojem GPU, trajanjem, prioritetom, rokom i fleksibilnoscu
-- vremenski korak od 5, 10, 15, 30 ili 60 minuta
-- Time-of-use, synthetic market i konstantni cenovni profil
-- solarni, vetro i kombinovani profil obnovljivih izvora
-- programabilni grid dogadjaj sa redukcijom dozvoljene snage
-- workload shifting
-- GPU power capping sa modelom uticaja na trajanje izvrsavanja
-- Baseline, Workload Flex i Full Flex poredjenje
-- KPI: trosak, energija, peak, obnovljivi udeo, kasnjenje, usporavanje, prekrseni rokovi, grid uskladjenost i zavrsenost poslova
-- CSV ulaz za spoljne vremenske serije, uz test primer `data/example_timeseries_7d.csv`
-- CSV uvoz spoljnog energetskog profila za cenu, OIE snagu, limit mreže i grid događaje
-- četiri predefinisana scenarija za balansiran rad, grid događaj, visoku cenu i visok udeo OIE
-- fokusirani prikazi za pregled rezultata, poređenje režima, AI poslove i metodologiju
-- kompaktan workflow interfejs: početni Eksperiment i automatski Rezultati
-- pregled ulaznog skupa u tabelarnom dijalogu, ugrađeni referentni CSV i učitavanje sopstvenog CSV-a
-- poseban prikaz za stampu sa automatskim uklanjanjem kontrola pri Print operaciji
-- custom CSS tema sa jacim kontrastom, vecim kontrolama i rasporedom prilagodjenim radu na desktop monitoru
-- GitHub Actions provera kompilacije, testova i validacionih scenarija
+- troška električne energije;
+- vršne snage preuzete iz mreže;
+- korišćenja raspoložive obnovljive energije;
+- kašnjenja i poštovanja rokova poslova;
+- gubitka performansi usled GPU power capping-a;
+- usklađenosti sa privremenim mrežnim ograničenjima.
 
-## Pokretanje
+Poređenje je determinističko za zadatu konfiguraciju i `seed`. Sva tri režima dobijaju isti skup poslova i isti spoljašnji energetski profil, tako da razlike u rezultatima potiču iz kontrolne politike.
 
-Potrebni su Python 3.12 i pip.
+## Model
 
-```bash
-python -m venv .venv
-```
+Simulacija je diskretna u vremenu. Konfiguracija definiše horizont, vremenski korak, GPU klaster, workload distribucije, PUE, cenu energije, obnovljive izvore i mrežna ograničenja.
 
-Windows:
+Za aktivni GPU koristi se idle komponenta i dinamička komponenta skalirana odnosom power cap-a. Snaga data centra dobija se primenom PUE faktora. Raspoloživa obnovljiva snaga najpre pokriva potrošnju data centra, a ostatak se preuzima iz mreže.
 
-```bash
-.venv\Scripts\activate
-```
+Power cap utiče na efektivnu brzinu izvršavanja nelinearnom funkcijom. Time se energetski efekat ne posmatra odvojeno od posledica po vreme završetka poslova.
 
-Linux i macOS:
+## Workload
 
-```bash
-source .venv/bin/activate
-```
+Svaki simulirani posao ima:
 
-Instalacija:
+- vreme dolaska;
+- zahtevani broj GPU uređaja;
+- nominalno trajanje;
+- prioritet;
+- rok;
+- oznaku fleksibilnosti;
+- prosečnu GPU iskorišćenost.
 
-```bash
-pip install -r requirements.txt
-```
+Generator poslova koristi zasebne determinističke tokove slučajnih brojeva za osnovne karakteristike, fleksibilnost i dozvoljeno odlaganje.
 
-Pokretanje:
+## Energetski profili
 
-```bash
-streamlit run app.py
-```
+Podržani su:
 
-Na Windows racunaru moze da se pokrene i dvoklikom na `start_windows.bat`. Prvi start automatski pravi `.venv` i instalira zavisnosti.
+- vremenska tarifa (`Time-of-use`);
+- sintetički tržišni profil;
+- konstantna cena;
+- solarni profil;
+- vetro profil;
+- kombinovani solarni i vetro profil;
+- vremenski promenljiv mrežni limit;
+- programski mrežni događaj sa redukcijom raspoložive snage.
 
-Aplikacija je zatim dostupna na `http://localhost:8501`.
-
-## Docker
-
-```bash
-docker build -t dsx-flex-simulator .
-docker run --rm -p 8501:8501 dsx-flex-simulator
-```
-
-## Testovi i validacija
-
-```bash
-pip install -r requirements-dev.txt
-pytest
-python validate.py
-```
-
-`validate.py` pokrece sve predefinisane scenarije i proverava granice GPU kapaciteta, power cap, numericke rezultate i grid uskladjenost. Poslednji rezultat validacije je sacuvan u `VALIDATION.txt`.
-
-
-## Struktura projekta
-
-```text
-app.py
-ui.py
-dashboard/
-  inspector.py
-assets/
-  styles.css
-simulator/
-  config.py
-  models.py
-  profiles.py
-  schedulers.py
-  engine.py
-  metrics.py
-  scenarios.py
-  io.py
-tests/
-data/
-.streamlit/
-Dockerfile
-validate.py
-```
-
-`app.py` sadrži stranice, kontrole i orkestraciju. Početni prikaz je Eksperiment, a nakon pokretanja aplikacija automatski prelazi na Rezultate sa povratkom na Eksperiment. Na stranici Eksperiment nalaze se četiri široka profil-tabulatora, parametri, izbor ulaznog skupa i pokretanje simulacije. Rezultati objedinjuju metrike, grafikone i AI poslove. `ui.py` sadrži UI pomoćne funkcije, a `assets/styles.css` modernu blur navigaciju i responsivnu temu. Simulaciona logika je izdvojena u `simulator` paket, pa može da se testira i koristi bez Streamlit interfejsa.
-
-## Podrazumevani balansirani scenario
-
-- 7 dana
-- korak od 15 minuta
-- 128 GPU uredjaja
-- 700 W maksimalne i 80 W idle snage po GPU
-- PUE 1.20
-- 45 AI poslova dnevno
-- 50% fleksibilnih poslova
-- maksimalno odlaganje 6 sati
-- solarni kapacitet 35 kW
-- grid dogadjaj od 17h u trajanju od 2 sata
-- redukcija grid limita 25%
-- peak shaving cilj 78% osnovnog limita
-- minimalni GPU power cap 60%
+Energetski profil može biti generisan u aplikaciji, učitan iz ugrađenog referentnog CSV-a ili dostavljen kao sopstvena CSV datoteka.
 
 ## CSV format
 
-Aplikacija prihvata CSV sa spoljnim energetskim profilom. Obavezne kolone su:
+Obavezne kolone su:
 
 ```text
 price_eur_mwh,renewable_kw,grid_limit_kw
@@ -142,36 +72,129 @@ Opcione kolone su:
 timestamp,grid_event
 ```
 
-Broj redova mora da bude najmanje jednak broju koraka simulacije.
+Ako je `timestamp` prisutan, razmak između redova mora odgovarati izabranom vremenskom koraku simulacije. Broj redova mora biti najmanje jednak broju simulacionih koraka.
 
-Za referentni scenario koristi se primer `data/example_timeseries_7d.csv` (7 dana, 15 minuta po redu), koji se može pregledati i učitati na stranici Eksperiment izborom izvora `Referentni CSV`.
+Referentni skup `data/example_timeseries_7d.csv` pokriva sedam dana pri rezoluciji od 15 minuta.
 
-## Model snage
+## Reproduktivnost
 
-Za aktivni GPU koristi se idle komponenta i dinamicka komponenta ogranicena power cap odnosom. IT snaga se mnozi PUE faktorom. Obnovljiva energija prvo pokriva potrosnju data centra, a ostatak se povlaci iz mreze.
+Interfejs uz svaki eksperiment prikazuje:
 
-GPU power cap smanjuje efektivnu brzinu izvrsavanja preko nelinearne funkcije. Time se u rezultatima vide i energetska korist i uticaj na performanse.
+- scenario;
+- izvor ulaznog profila;
+- `seed`;
+- vremenski korak;
+- konfiguracioni ID izveden iz kompletne konfiguracije;
+- broj generisanih poslova;
+- trajanje izvršavanja.
 
-## Scheduler
+Rezultati, vremenske serije i tabela poslova mogu se izvesti u CSV formatu. Konfiguracioni ID služi kao kratka oznaka za proveru da li dva izvršavanja koriste istu postavku.
 
-Baseline pokrece dostupne poslove bez energetskog upravljanja.
+## Korisnički interfejs
 
-Workload Flex koristi prioritet, rok, cenu, obnovljive izvore i stanje mreze za izbor poslova, ali ne menja GPU power cap.
+UI je organizovan kao istraživački radni tok sa dva koraka:
 
-Full Flex koristi isti scheduler i dodatno prilagodjava GPU power cap kada je potrebno da se smanji povlacenje snage iz mreze.
+1. **Eksperiment** — izbor scenarija, izvora podataka i parametara modela;
+2. **Rezultati** — sažetak, vremenske serije, workload analiza, konfiguracija, događaji kontrolera i izvoz podataka.
 
-## Reference koncepta
+Vizuelni sloj koristi neutralan akademski stil bez dekorativnih dashboard efekata. Grafikoni su prilagođeni čitanju, izvozu u PNG i štampi.
 
-NVIDIA DSX dokumentacija opisuje DSX Flex kao sloj za orkestraciju utility, on-site renewable i storage signala, sa prijemom grid signala kao sto su load shedding, demand response i pricing events, nakon cega se AI workload dinamicki prilagodjava.
+## Struktura projekta
 
-- https://docs.nvidia.com/dsx
-- https://docs.nvidia.com/dsx-exchange/architecture
-- https://docs.nvidia.com/datacenter/dps/versions/latest/guides/concepts/nvgrid/index.html
+```text
+app.py                  # ulazna tačka Streamlit aplikacije
+ui.py                   # zajedničke prezentacione komponente i Plotly stil
+assets/styles.css       # vizuelni sistem aplikacije
 
-## Napomena
+dashboard/
+  common.py             # state, konfiguracija, formatiranje i orkestracija eksperimenta
+  experiment.py         # postavka i pokretanje eksperimenta
+  results.py            # analiza i izvoz rezultata
+  router.py             # izbor glavnog prikaza
+  sidebar.py            # kontekst toka rada
 
-Ovaj projekat je simulacioni alat za akademsku analizu. Nije namenjen upravljanju realnom elektroenergetskom opremom, GPU klasterom ili produkcionim data centrom.
+simulator/
+  config.py             # konfiguracioni model i validacija
+  models.py             # domenski modeli
+  profiles.py           # workload i energetski profili
+  schedulers.py         # kontrolne politike
+  engine.py             # diskretna simulacija
+  metrics.py            # agregirani pokazatelji
+  scenarios.py          # predefinisani scenariji
+  io.py                 # izlazne tabele
 
-## Autor
+tests/                  # automatski testovi
+data/                   # referentni CSV skup
+validate.py             # validacioni scenariji
+```
 
-owlCoder
+Simulaciona logika je odvojena od Streamlit sloja i može se testirati ili pozivati bez pokretanja web interfejsa.
+
+## Instalacija
+
+Potrebni su Python 3.12 i `pip`.
+
+```bash
+python -m venv .venv
+```
+
+Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+Linux/macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+Instalacija zavisnosti:
+
+```bash
+pip install -r requirements.txt
+```
+
+Pokretanje:
+
+```bash
+streamlit run app.py
+```
+
+Aplikacija je podrazumevano dostupna na `http://localhost:8501`.
+
+## Testiranje i validacija
+
+Razvojne zavisnosti i testovi:
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+python validate.py
+```
+
+`validate.py` izvršava predefinisane scenarije i proverava granice GPU kapaciteta, power cap, numeričke rezultate i ponašanje pri mrežnim ograničenjima. GitHub Actions pokreće kompilaciju i testove pri promenama koda.
+
+## Docker
+
+```bash
+docker build -t dsx-flex-simulator .
+docker run --rm -p 8501:8501 dsx-flex-simulator
+```
+
+## Ograničenja modela
+
+Rezultate treba tumačiti u okviru simulacionih pretpostavki. Model ne uključuje detaljnu termalnu dinamiku, mrežnu topologiju data centra, realni GPU DVFS kontroler, baterijsko skladište, kvarove hardvera niti empirijski kalibrisan model performansi konkretnog AI treninga. Sintetički cenovni, OIE i workload profili služe za kontrolisane eksperimente, a ne za prognozu stvarnog sistema.
+
+## Konceptualne reference
+
+Model je inspirisan javno dostupnim konceptima NVIDIA DSX/DSX Flex arhitekture i upravljanja energetskom fleksibilnošću data centra:
+
+- NVIDIA DSX Documentation — https://docs.nvidia.com/dsx
+- NVIDIA DSX Exchange Architecture — https://docs.nvidia.com/dsx-exchange/architecture
+- NVIDIA Data Center Power and Sustainability — https://docs.nvidia.com/datacenter/dps/versions/latest/guides/concepts/nvgrid/index.html
+
+## Namena
+
+Projekat je simulacioni i istraživački alat. Nije namenjen upravljanju realnom elektroenergetskom opremom, produkcionim GPU klasterom ili data centrom.
