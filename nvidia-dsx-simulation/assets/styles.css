@@ -281,6 +281,7 @@ section[data-testid="stSidebar"] hr {
 
 [data-baseweb="tab-list"] {
     display: flex;
+    width: 100%;
     gap: 0.35rem;
     padding: 0.35rem;
     border: 1px solid var(--border);
@@ -309,6 +310,7 @@ section[data-testid="stSidebar"] hr {
 
 [data-baseweb="tab"] {
     flex: 1 1 0;
+    justify-content: center;
     min-height: 2.55rem;
     padding: 0.55rem 0.95rem !important;
     border-radius: 0.6rem !important;

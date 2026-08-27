@@ -8,7 +8,7 @@ from ui import html_block
 def render_navigation_tabs() -> str:
     """Render a compact status navbar; page changes happen through the workflow."""
     current = st.session_state.get("navigation", "Eksperiment")
-    status = "REZULTATI EKSPERIMENTA" if current == "Rezultati" else "NOVI EKSPERIMENT"
+    status = "REZULTATI" if current == "Rezultati" else "READY"
     html_block(
         f'''
         <div class="app-nav">

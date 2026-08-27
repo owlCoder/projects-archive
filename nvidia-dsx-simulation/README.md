@@ -25,7 +25,7 @@ Model je inspirisan konceptima NVIDIA DSX Flex, ali ne predstavlja implementacij
 - CSV uvoz spoljnog energetskog profila za cenu, OIE snagu, limit mreže i grid događaje
 - četiri predefinisana scenarija za balansiran rad, grid događaj, visoku cenu i visok udeo OIE
 - fokusirani prikazi za pregled rezultata, poređenje režima, AI poslove i metodologiju
-- kompaktan interfejs sa tri glavna taba: Eksperiment, Rezultati i Metod
+- kompaktan workflow interfejs: početni Eksperiment i automatski Rezultati
 - pregled ulaznog skupa u tabelarnom dijalogu, ugrađeni referentni CSV i učitavanje sopstvenog CSV-a
 - poseban prikaz za stampu sa automatskim uklanjanjem kontrola pri Print operaciji
 - custom CSS tema sa jacim kontrastom, vecim kontrolama i rasporedom prilagodjenim radu na desktop monitoru
@@ -110,7 +110,7 @@ Dockerfile
 validate.py
 ```
 
-`app.py` sadrži stranice, kontrole i orkestraciju. Glavni interfejs ima tri prikaza: Eksperiment, Rezultati i Metod. Na stranici Eksperiment nalaze se četiri profil-tabulatora, parametri, izbor ulaznog skupa i pokretanje simulacije. Rezultati objedinjuju metrike, grafikone i AI poslove. `ui.py` sadrži UI pomoćne funkcije, a `assets/styles.css` light temu i responsivnu navigaciju. Simulaciona logika je izdvojena u `simulator` paket, pa može da se testira i koristi bez Streamlit interfejsa.
+`app.py` sadrži stranice, kontrole i orkestraciju. Početni prikaz je Eksperiment, a nakon pokretanja aplikacija automatski prelazi na Rezultate sa povratkom na Eksperiment. Na stranici Eksperiment nalaze se četiri široka profil-tabulatora, parametri, izbor ulaznog skupa i pokretanje simulacije. Rezultati objedinjuju metrike, grafikone i AI poslove. `ui.py` sadrži UI pomoćne funkcije, a `assets/styles.css` modernu blur navigaciju i responsivnu temu. Simulaciona logika je izdvojena u `simulator` paket, pa može da se testira i koristi bez Streamlit interfejsa.
 
 ## Podrazumevani balansirani scenario
 
