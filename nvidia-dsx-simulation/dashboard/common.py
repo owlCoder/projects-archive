@@ -188,6 +188,7 @@ def initialize_state() -> None:
             "Energetika": "Rezultati",
             "Analiza": "Rezultati",
             "Izveštaj": "Rezultati",
+            "Metod": "Eksperiment",
         }
         scenario_aliases = {"Grid dogadjaj": "Grid događaj"}
         widget_aliases = {

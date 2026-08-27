@@ -24,6 +24,10 @@ def render_results(
     active_external: ExternalProfiles | None,
     comparison: dict[str, float] | None,
 ) -> None:
+    if st.button("← Nazad na eksperiment", key="back_to_experiment"):
+        st.session_state["navigation"] = "Eksperiment"
+        st.rerun()
+
     if not results or comparison is None:
         _no_results()
         return

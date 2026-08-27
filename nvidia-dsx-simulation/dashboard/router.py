@@ -4,7 +4,6 @@ from simulator.config import SimulationConfig
 from simulator.engine import SimulationResult
 from simulator.profiles import ExternalProfiles
 from .experiment import render_experiment
-from .method import render_method
 from .results import render_results
 
 def render_main_page(
@@ -15,9 +14,7 @@ def render_main_page(
     comparison: dict[str, float] | None,
     scenario_label: str,
 ) -> None:
-    if navigation == "Eksperiment":
-        render_experiment(active_config, active_config if results else None)
-    elif navigation == "Rezultati":
+    if navigation == "Rezultati":
         render_results(results, active_external, comparison)
     else:
-        render_method()
+        render_experiment(active_config, active_config if results else None)

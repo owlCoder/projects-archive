@@ -5,19 +5,20 @@ import streamlit as st
 from ui import html_block
 
 
-NAVIGATION = ["Eksperiment", "Rezultati", "Metod"]
-
-
 def render_navigation_tabs() -> str:
-    """Top-level application navigation."""
-    html_block('<div class="main-tabs-anchor"></div>')
-    return st.radio(
-        "Glavni prikaz",
-        NAVIGATION,
-        key="navigation",
-        horizontal=True,
-        label_visibility="collapsed",
+    """Render a compact status navbar; page changes happen through the workflow."""
+    current = st.session_state.get("navigation", "Eksperiment")
+    status = "REZULTATI EKSPERIMENTA" if current == "Rezultati" else "NOVI EKSPERIMENT"
+    html_block(
+        f'''
+        <div class="app-nav">
+            <div class="app-nav-brand"><span class="app-nav-dot"></span><span>DSX Flex Lab</span></div>
+            <div class="app-nav-context">AI DATA CENTER · FLEXIBLE ENERGY CONTROL</div>
+            <div class="app-nav-status">{status}</div>
+        </div>
+        ''',
     )
+    return current
 
 
 def render_sidebar() -> None:
