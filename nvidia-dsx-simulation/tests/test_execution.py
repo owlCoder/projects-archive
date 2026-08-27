@@ -1,5 +1,4 @@
-from dashboard.common import run_all_timed
-from dashboard.inspector import snapshot_at_step
+from dashboard.common import config_fingerprint, run_all_timed
 from simulator.config import SimulationConfig
 from simulator.engine import run_simulation
 from simulator.profiles import generate_external_profiles
@@ -27,17 +26,6 @@ def test_power_cap_events_stay_within_configured_bounds():
     assert cap_events["value"].between(config.min_power_cap_ratio, 1.0).all()
 
 
-def test_inspector_snapshot_handles_first_and_last_step():
-    config = SimulationConfig(days=1, jobs_per_day=20)
-    result = run_simulation(config, "Full Flex", generate_external_profiles(config))
-    first = snapshot_at_step(result, config, 0)
-    last = snapshot_at_step(result, config, config.steps - 1)
-    assert first["step"] == 0
-    assert last["step"] == config.steps - 1
-    assert first["energy_step_kwh"] >= 0
-    assert last["cost_step_eur"] >= 0
-
-
 def test_run_summary_matches_default_simulation():
     config = SimulationConfig()
     results, summary = run_all_timed(config, generate_external_profiles(config))
@@ -46,3 +34,20 @@ def test_run_summary_matches_default_simulation():
     assert summary["modes"] == len(results) == 3
     assert summary["scheduler_decisions"] == config.steps * 3
     assert summary["execution_seconds"] >= 0
+
+
+def test_control_modes_receive_the_same_workload_realization():
+    config = SimulationConfig(days=1, jobs_per_day=30, seed=19)
+    results, _ = run_all_timed(config, generate_external_profiles(config))
+    identity_columns = ["job_id", "arrival_h", "gpus", "duration_h", "priority", "flexible", "deadline_h"]
+    baseline = results["Baseline"].jobs[identity_columns]
+    for mode in ("Workload Flex", "Full Flex"):
+        assert baseline.equals(results[mode].jobs[identity_columns])
+
+
+def test_configuration_fingerprint_changes_with_model_parameters():
+    base = SimulationConfig(seed=42)
+    same = SimulationConfig(seed=42)
+    changed = SimulationConfig(seed=43)
+    assert config_fingerprint(base) == config_fingerprint(same)
+    assert config_fingerprint(base) != config_fingerprint(changed)

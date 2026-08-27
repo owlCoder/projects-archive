@@ -19,6 +19,6 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: pip install -e . --no-deps
       - run: python -m compileall -q app.py ui.py dashboard simulator tests validate.py
-      - run: python -c "import dashboard.common, dashboard.sidebar, dashboard.router, dashboard.right_panel, ui"
+      - run: python -c "import dashboard.common, dashboard.sidebar, dashboard.router, ui"
       - run: pytest
       - run: python validate.py
