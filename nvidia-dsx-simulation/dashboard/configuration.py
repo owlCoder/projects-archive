@@ -8,26 +8,26 @@ from ui import section, status_panel
 from .common import config_table, kw, pct
 
 def render_configuration(active_config: SimulationConfig, active_external: ExternalProfiles) -> None:
-    section("Aktivna konfiguracija", "Vrednosti pripadaju poslednjoj pokrenutoj simulaciji. Nova podesavanja se menjaju u levom panelu i pokrecu iz desnog panela.")
+    section("Aktivna konfiguracija", "Vrednosti pripadaju poslednjoj pokrenutoj simulaciji. Nova podešavanja se menjaju u levom panelu i pokreću iz desnog panela.")
     left, right = st.columns([1.35, 1])
     with left:
         st.dataframe(config_table(active_config), width="stretch", hide_index=True, height=700)
     with right:
         status_panel(
-            "Opterecenje",
+            "Opterećenje",
             "Osnovni parametri generisanja AI poslova.",
             [
                 ("Poslova dnevno", str(active_config.jobs_per_day)),
                 ("GPU po poslu", str(active_config.avg_gpus_per_job)),
-                ("Prosecno trajanje", f"{active_config.avg_duration_hours:.2f} h"),
+                ("Prosečno trajanje", f"{active_config.avg_duration_hours:.2f} h"),
                 ("Fleksibilni poslovi", pct(active_config.flexible_share * 100)),
-                ("High priority", pct(active_config.high_priority_share * 100)),
+                ("Visok prioritet", pct(active_config.high_priority_share * 100)),
             ],
         )
         st.write("")
         status_panel(
-            "Scheduler scoring",
-            "Tezine heuristickog rangiranja poslova.",
+            "Bodovanje raspoređivača",
+            "Težine heurističkog rangiranja poslova.",
             [
                 ("Prioritet", f"{active_config.priority_weight:.0f}"),
                 ("Rok", f"{active_config.deadline_weight:.0f}"),
@@ -45,6 +45,6 @@ def render_configuration(active_config: SimulationConfig, active_external: Exter
                 ("Cena min / max", f"{profile['price_eur_mwh'].min():.0f} / {profile['price_eur_mwh'].max():.0f} EUR/MWh"),
                 ("OIE maksimum", kw(profile["renewable_kw"].max())),
                 ("Limit min / max", f"{profile['grid_limit_kw'].min():.0f} / {profile['grid_limit_kw'].max():.0f} kW"),
-                ("Grid event intervali", str(int(profile["grid_event"].sum()))),
+                ("Intervali grid događaja", str(int(profile["grid_event"].sum()))),
             ],
         )

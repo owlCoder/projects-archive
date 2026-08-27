@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from time import perf_counter
+
 import pandas as pd
 import streamlit as st
 
@@ -106,6 +108,23 @@ def make_config() -> SimulationConfig:
 def run_all(config: SimulationConfig, external: ExternalProfiles) -> dict[str, SimulationResult]:
     return {mode: run_simulation(config, mode, external) for mode in MODES}
 
+def run_all_timed(config: SimulationConfig, external: ExternalProfiles) -> tuple[dict[str, SimulationResult], dict[str, float | int | str]]:
+    started = perf_counter()
+    results = run_all(config, external)
+    elapsed = perf_counter() - started
+    first = next(iter(results.values()))
+    return results, {
+        "horizon_hours": config.days * 24,
+        "horizon_days": config.days,
+        "step_minutes": config.step_minutes,
+        "steps": config.steps,
+        "generated_jobs": len(first.jobs),
+        "modes": len(results),
+        "scheduler_decisions": sum(len(result.timeseries) for result in results.values()),
+        "execution_seconds": elapsed,
+        "status": "COMPLETED",
+    }
+
 def windowed(frame: pd.DataFrame, selected: str) -> pd.DataFrame:
     if selected == "Ceo period":
         return frame
@@ -114,25 +133,36 @@ def windowed(frame: pd.DataFrame, selected: str) -> pd.DataFrame:
     return frame[frame["timestamp"] < start + pd.Timedelta(hours=requested)]
 
 def config_table(cfg: SimulationConfig) -> pd.DataFrame:
+    source_labels = {
+        "None": "Bez izvora",
+        "Solar": "Sunce",
+        "Wind": "Vetar",
+        "Solar + Wind": "Sunce + vetar",
+    }
+    price_labels = {
+        "Time-of-use": "Vremenski tarifni profil",
+        "Synthetic market": "Sintetičko tržište",
+        "Constant": "Konstantna cena",
+    }
     return pd.DataFrame(
         [
             ["Trajanje simulacije", f"{cfg.days} dana"],
             ["Vremenski korak", f"{cfg.step_minutes} min"],
-            ["Broj GPU uredjaja", cfg.num_gpus],
+            ["Broj GPU uređaja", cfg.num_gpus],
             ["GPU maksimalna snaga", f"{cfg.gpu_max_power_kw:.2f} kW"],
             ["GPU idle snaga", f"{cfg.gpu_idle_power_kw:.2f} kW"],
             ["PUE", f"{cfg.pue:.2f}"],
             ["Poslova dnevno", cfg.jobs_per_day],
-            ["Prosecan broj GPU po poslu", cfg.avg_gpus_per_job],
-            ["Prosecno trajanje", f"{cfg.avg_duration_hours:.2f} h"],
+            ["Prosečan broj GPU po poslu", cfg.avg_gpus_per_job],
+            ["Prosečno trajanje", f"{cfg.avg_duration_hours:.2f} h"],
             ["Fleksibilni poslovi", pct(cfg.flexible_share * 100)],
-            ["High priority poslovi", pct(cfg.high_priority_share * 100)],
+            ["Poslovi visokog prioriteta", pct(cfg.high_priority_share * 100)],
             ["Maksimalno odlaganje", f"{cfg.max_delay_hours:.1f} h"],
-            ["Osnovni limit mreze", kw(cfg.base_grid_limit_kw)],
-            ["Grid dogadjaj", "Ukljucen" if cfg.grid_event_enabled else "Iskljucen"],
-            ["Obnovljivi izvor", cfg.renewable_source],
+            ["Osnovni limit mreže", kw(cfg.base_grid_limit_kw)],
+            ["Grid događaj", "Uključen" if cfg.grid_event_enabled else "Isključen"],
+            ["Obnovljivi izvor", source_labels.get(cfg.renewable_source, cfg.renewable_source)],
             ["Kapacitet OIE", kw(cfg.renewable_capacity_kw)],
-            ["Profil cene", cfg.price_profile],
+            ["Profil cene", price_labels.get(cfg.price_profile, cfg.price_profile)],
             ["Prag visoke cene", f"{cfg.high_price_threshold_eur_mwh:.0f} EUR/MWh"],
             ["Ciljani peak", pct(cfg.peak_shaving_target_ratio * 100)],
             ["Minimalni power cap", pct(cfg.min_power_cap_ratio * 100)],
@@ -142,6 +172,23 @@ def config_table(cfg: SimulationConfig) -> pd.DataFrame:
 
 def initialize_state() -> None:
     if "scenario_initialized" in st.session_state:
+        navigation_aliases = {"Poredjenje": "Poređenje", "Izvestaj": "Izveštaj"}
+        scenario_aliases = {"Grid dogadjaj": "Grid događaj"}
+        widget_aliases = {
+            "Snaga mreze": "Snaga mreže",
+            "GPU iskoriscenje": "GPU iskorišćenje",
+            "Mreza": "Mreža",
+            "Peak mreze [kW]": "Peak mreže [kW]",
+            "Energija mreze [kWh]": "Energija mreže [kWh]",
+            "Prosecno kasnjenje [h]": "Prosečno kašnjenje [h]",
+        }
+        if st.session_state.get("navigation") in navigation_aliases:
+            st.session_state["navigation"] = navigation_aliases[st.session_state["navigation"]]
+        if st.session_state.get("scenario_choice") in scenario_aliases:
+            st.session_state["scenario_choice"] = scenario_aliases[st.session_state["scenario_choice"]]
+        for key in ("overview_metric", "energy_view", "compare_metric"):
+            if st.session_state.get(key) in widget_aliases:
+                st.session_state[key] = widget_aliases[st.session_state[key]]
         return
     apply_scenario("Balansiran")
     st.session_state["scenario_initialized"] = True

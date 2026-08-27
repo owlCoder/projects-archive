@@ -21,12 +21,13 @@ Model je inspirisan konceptima NVIDIA DSX Flex, ali ne predstavlja implementacij
 - GPU power capping sa modelom uticaja na trajanje izvrsavanja
 - Baseline, Workload Flex i Full Flex poredjenje
 - KPI: trosak, energija, peak, obnovljivi udeo, kasnjenje, usporavanje, prekrseni rokovi, grid uskladjenost i zavrsenost poslova
-- CSV ulaz za spoljne vremenske serije
-- CSV i JSON izvoz rezultata
+- CSV ulaz za spoljne vremenske serije, uz test primer `data/example_timeseries_7d.csv`
+- CSV uvoz spoljnog energetskog profila za cenu, OIE snagu, limit mreže i grid događaje
 - analiza osetljivosti po udelu fleksibilnih poslova i maksimalnom odlaganju
-- predefinisani scenariji za grid dogadjaj, visoku cenu, visok udeo OIE i trening intenzivan workload
+- predefinisani scenariji za grid događaj, visoku cenu, visok udeo OIE i trening intenzivan workload
+- Inspektor toka simulacije sa korak-po-korak snapshotom, poređenjem režima, event logom i lokalnim grafikom
 - podesivi peak shaving cilj i minimalni GPU power cap
-- light interfejs sa levim panelom za parametre, centralnim radnim prostorom i desnim panelom za pokretanje, status i izvoz
+- light interfejs sa levim panelom za parametre, centralnim radnim prostorom i desnim panelom za CSV ulaz, pokretanje i status
 - poseban prikaz za stampu sa automatskim uklanjanjem kontrola pri Print operaciji
 - custom CSS tema sa jacim kontrastom, vecim kontrolama i rasporedom prilagodjenim radu na desktop monitoru
 - GitHub Actions provera kompilacije, testova i validacionih scenarija
@@ -90,6 +91,8 @@ python validate.py
 ```text
 app.py
 ui.py
+dashboard/
+  inspector.py
 assets/
   styles.css
 simulator/
@@ -128,7 +131,7 @@ validate.py
 
 ## CSV format
 
-Aplikacija moze sama da generise CSV sablon. Obavezne kolone su:
+Aplikacija prihvata CSV sa spoljnim energetskim profilom. Obavezne kolone su:
 
 ```text
 price_eur_mwh,renewable_kw,grid_limit_kw
@@ -141,6 +144,8 @@ timestamp,grid_event
 ```
 
 Broj redova mora da bude najmanje jednak broju koraka simulacije.
+
+Za podrazumevani scenario koristi se primer `data/example_timeseries_7d.csv` (7 dana, 15 minuta po redu), koji može direktno da se učita kroz desni panel izborom izvora `CSV`.
 
 ## Model snage
 

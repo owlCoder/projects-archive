@@ -5,7 +5,7 @@ import streamlit as st
 from ui import section
 
 def render_method() -> None:
-    section("Metodologija", "Matematicki model, odluke schedulera i ogranicenja simulacije.")
+    section("Metodologija", "Matematički model, odluke schedulera i ograničenja simulacije.")
     left, right = st.columns(2)
     with left:
         st.subheader("Model snage")
@@ -14,12 +14,12 @@ def render_method() -> None:
         st.latex(r"P_{grid}=\max(0,P_{DC}-P_{renewable})")
         st.subheader("Cena energije")
         st.latex(r"C=\sum_t \frac{P_{grid,t}\Delta t}{1000}c_t")
-        st.subheader("Power cap i performanse")
+        st.subheader("Ograničenje GPU snage i performanse")
         st.latex(r"f(r)=\max(0.1,1-\alpha(1-r)^2)")
     with right:
-        st.subheader("Flex scheduler")
-        st.markdown("Poslovi se rangiraju prema prioritetu, blizini roka, ceni energije i raspolozivosti obnovljivih izvora. Fleksibilni poslovi mogu da ostanu u redu ako je energetski signal nepovoljan i ako rok dozvoljava odlaganje.")
-        st.markdown("Kod Full Flex rezima kontroler moze dodatno da smanji GPU power cap kada bi planirano izvrsavanje prekoracilo ciljani peak ili mrezni limit. Power cap smanjuje trenutnu snagu, ali produzava potrebno vreme izvrsavanja kroz faktor performansi.")
+        st.subheader("Raspoređivač fleksibilnosti")
+        st.markdown("Poslovi se rangiraju prema prioritetu, blizini roka, ceni energije i raspoloživosti obnovljivih izvora. Fleksibilni poslovi mogu da ostanu u redu ako je energetski signal nepovoljan i ako rok dozvoljava odlaganje.")
+        st.markdown("Kod Full Flex režima kontroler može dodatno da smanji GPU power cap kada bi planirano izvršavanje prekoračilo ciljani peak ili mrežni limit. Power cap smanjuje trenutnu snagu, ali produžava potrebno vreme izvršavanja kroz faktor performansi.")
         st.subheader("Granice modela")
         st.markdown("Model ne predstavlja kopiju internog NVIDIA DSX Flex softvera. Simulira njegove javno opisane koncepte na nivou AI workload-a, energetskih signala i kontrole snage. Ne modeluju se termalna dinamika, UPS, baterijski sistemi, topologija rack-ova ni stvarni CUDA workload profili.")
         st.subheader("Reference koncepta")

@@ -18,6 +18,7 @@ class SimulationResult:
     mode: str
     timeseries: pd.DataFrame
     jobs: pd.DataFrame
+    events: pd.DataFrame
     summary: dict[str, float]
 
 
@@ -96,8 +97,27 @@ def run_simulation(
     grid_events = frame["grid_event"].to_numpy(dtype=bool)
     forecast_steps = int(config.max_delay_hours / config.dt_hours)
     records: list[dict[str, float | int | bool | pd.Timestamp]] = []
+    events: list[dict[str, object]] = []
     pending: list[Job] = []
     arrival_index = 0
+    previous_grid_event = False
+    previous_grid_violation = False
+    previous_high_price = False
+    previous_renewable_surplus = False
+    previous_deferred_flexible = False
+    previous_cap_ratio: float | None = None
+
+    def add_event(step: int, category: str, message: str, value: float | None = None) -> None:
+        events.append(
+            {
+                "step": step,
+                "timestamp": timestamps[step],
+                "category": category,
+                "message": message,
+                "value": value,
+            }
+        )
+
     for step in range(config.steps):
         while arrival_index < len(jobs) and jobs[arrival_index].arrival_step <= step:
             pending.append(jobs[arrival_index])
@@ -136,7 +156,33 @@ def run_simulation(
         renewable_used = min(env.renewable_kw, dc_power)
         grid_power = max(0.0, dc_power - renewable_used)
         waiting_jobs = sum(1 for job in available if job.id not in selected_ids)
+        deferred_flexible_jobs = sum(1 for job in available if job.id not in selected_ids and job.flexible)
         backlog_gpu_hours = sum(job.gpu_count * max(0.0, job.remaining_work) * config.dt_hours for job in available if job.id not in selected_ids)
+        grid_violation = grid_power > env.grid_limit_kw + 1e-6
+        high_price = env.price_eur_mwh > config.high_price_threshold_eur_mwh
+        renewable_surplus = env.renewable_kw > dc_power + 1e-6
+        controller_reaction = decision.cap_ratio < 1.0 - 1e-6 or deferred_flexible_jobs > 0
+
+        if env.grid_event and not previous_grid_event:
+            add_event(step, "GRID_EVENT_START", "Mrežni događaj je aktiviran.", env.grid_limit_kw)
+        if previous_grid_event and not env.grid_event:
+            add_event(step, "GRID_EVENT_END", "Mrežni događaj je završen.", env.grid_limit_kw)
+        if high_price and not previous_high_price:
+            add_event(step, "HIGH_PRICE", "Cena energije je iznad praga visoke cene.", env.price_eur_mwh)
+        if renewable_surplus and not previous_renewable_surplus:
+            add_event(step, "RENEWABLE_SURPLUS", "Raspoloživa OIE snaga prelazi snagu data centra.", env.renewable_kw)
+        if decision.cap_ratio < 1.0 - 1e-6 and (previous_cap_ratio is None or abs(decision.cap_ratio - previous_cap_ratio) >= 0.01):
+            add_event(step, "POWER_CAP_CHANGE", f"Ograničenje GPU snage je {decision.cap_ratio * 100:.1f}%.", decision.cap_ratio)
+        if previous_cap_ratio is not None and previous_cap_ratio < 1.0 - 1e-6 and decision.cap_ratio >= 1.0 - 1e-6:
+            add_event(step, "POWER_CAP_CHANGE", "Ograničenje GPU snage je vraćeno na 100%.", decision.cap_ratio)
+        if deferred_flexible_jobs > 0 and not previous_deferred_flexible:
+            add_event(step, "JOB_DELAY", f"Odloženo fleksibilnih poslova: {deferred_flexible_jobs}.", float(deferred_flexible_jobs))
+        if previous_deferred_flexible and deferred_flexible_jobs == 0:
+            add_event(step, "JOB_DELAY", "Nema više odloženih fleksibilnih poslova.", 0.0)
+        if grid_violation and not previous_grid_violation:
+            add_event(step, "GRID_LIMIT_EXCEEDED", "Snaga iz mreže prelazi trenutni mrežni limit.", grid_power)
+        if previous_grid_violation and not grid_violation:
+            add_event(step, "GRID_COMPLIANCE_RESTORED", "Snaga iz mreže je vraćena ispod trenutnog limita.", grid_power)
         records.append(
             {
                 "timestamp": timestamps[step],
@@ -153,11 +199,22 @@ def run_simulation(
                 "performance_factor": perf,
                 "running_jobs": len(selected),
                 "waiting_jobs": waiting_jobs,
+                "deferred_flexible_jobs": deferred_flexible_jobs,
                 "backlog_gpu_hours": backlog_gpu_hours,
+                "controller_reaction": controller_reaction,
             }
         )
+        previous_grid_event = env.grid_event
+        previous_grid_violation = grid_violation
+        previous_high_price = high_price
+        previous_renewable_surplus = renewable_surplus
+        previous_deferred_flexible = deferred_flexible_jobs > 0
+        previous_cap_ratio = decision.cap_ratio
         pending = [job for job in pending if not job.completed]
+    if previous_grid_event:
+        add_event(config.steps - 1, "GRID_EVENT_END", "Mrežni događaj se završava na kraju simulacionog horizonta.", grid_limits[-1])
+    events_frame = pd.DataFrame(events, columns=["step", "timestamp", "category", "message", "value"])
     timeseries = pd.DataFrame(records)
     jobs_frame = _jobs_frame(jobs, config)
     summary = build_summary(timeseries, jobs_frame, config)
-    return SimulationResult(mode=mode, timeseries=timeseries, jobs=jobs_frame, summary=summary)
+    return SimulationResult(mode=mode, timeseries=timeseries, jobs=jobs_frame, events=events_frame, summary=summary)

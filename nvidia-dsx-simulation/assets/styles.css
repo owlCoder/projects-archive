@@ -34,20 +34,22 @@ body {
     color: var(--ink);
 }
 
-[data-testid="stHeader"] {
-    height: 3rem;
-    background: rgba(242, 243, 239, 0.96);
-    border-bottom: 1px solid var(--border);
-    backdrop-filter: blur(8px);
+[data-testid="stHeader"],
+[data-testid="stToolbar"],
+[data-testid="stDecoration"],
+[data-testid="stStatusWidget"],
+#MainMenu,
+footer {
+    display: none !important;
 }
 
-[data-testid="stToolbar"] {
-    right: 1.15rem;
+[data-testid="stAppViewContainer"] > .main {
+    padding-top: 0 !important;
 }
 
 .block-container {
     max-width: 1980px;
-    padding: 1.35rem 1.8rem 4rem;
+    padding: 0.9rem 1.4rem 2.2rem;
 }
 
 h1, h2, h3, h4 {
@@ -81,11 +83,11 @@ p, label, [data-testid="stCaptionContainer"] {
 }
 
 [data-testid="stVerticalBlock"] {
-    gap: 0.78rem;
+    gap: 0.42rem;
 }
 
 [data-testid="stHorizontalBlock"] {
-    gap: 1.1rem;
+    gap: 0.8rem;
 }
 
 section[data-testid="stSidebar"] {
@@ -98,7 +100,34 @@ section[data-testid="stSidebar"] {
 
 section[data-testid="stSidebar"] > div:first-child {
     width: 366px !important;
-    padding: 1.2rem 1.2rem 2.5rem;
+    padding: 0.85rem 1.1rem 1.6rem;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] {
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarHeader"] button {
+    position: absolute !important;
+    top: 0.55rem !important;
+    right: 0.65rem !important;
+    z-index: 5;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
+    padding-top: 0 !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
+    padding-top: 0.35rem !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] > div:first-child {
+    padding-top: 0 !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
@@ -106,12 +135,62 @@ section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {
 }
 
 section[data-testid="stSidebar"] hr {
-    margin: 0.7rem 0;
+    margin: 0.45rem 0;
+}
+
+.main-tabs-anchor {
+    height: 0;
+    overflow: hidden;
+}
+
+[data-testid="stRadio"] {
+    margin: 0 0 0.72rem;
+}
+
+[data-testid="stRadio"] > div {
+    gap: 0 !important;
+    align-items: stretch;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border-dark);
+}
+
+[data-testid="stRadio"] label {
+    min-height: 2.45rem;
+    padding: 0.55rem 0.82rem;
+    border: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 0;
+    background: #eef0eb;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+[data-testid="stRadio"] label + label {
+    border-left: 0;
+}
+
+[data-testid="stRadio"] label:hover {
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+}
+
+[data-testid="stRadio"] label:has(input:checked) {
+    position: relative;
+    z-index: 1;
+    border-top: 2px solid var(--accent);
+    background: var(--surface);
+    color: var(--accent-dark);
+}
+
+[data-testid="stRadio"] [data-testid="stMarkdownContainer"] p {
+    color: inherit;
 }
 
 .side-brand {
-    padding: 0.1rem 0 1rem;
-    margin-bottom: 0.82rem;
+    padding: 0.1rem 0 0.78rem;
+    margin-bottom: 0.58rem;
     border-bottom: 2px solid var(--ink);
 }
 
@@ -151,7 +230,7 @@ section[data-testid="stSidebar"] hr {
 }
 
 .side-section {
-    margin: 1.05rem 0 0.38rem;
+    margin: 0.72rem 0 0.24rem;
     color: var(--quiet);
     font-size: 0.66rem;
     font-family: var(--mono);
@@ -189,15 +268,16 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] [data-testid="stMarkdow
 }
 
 [data-testid="stExpander"] {
-    border: 1px solid var(--border);
-    border-radius: 2px;
-    background: var(--surface);
+    border: 0;
+    border-bottom: 1px solid var(--border-soft);
+    border-radius: 0;
+    background: transparent;
     box-shadow: none;
 }
 
 [data-testid="stExpander"] details summary {
-    min-height: 2.75rem;
-    padding: 0 0.2rem;
+    min-height: 2.45rem;
+    padding: 0 0.35rem;
     color: var(--ink);
     font-size: 0.84rem;
     font-weight: 680;
@@ -208,7 +288,7 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] [data-testid="stMarkdow
 }
 
 [data-testid="stExpander"] details > div {
-    padding-top: 0.25rem;
+    padding: 0.18rem 0.35rem 0.42rem;
 }
 
 [data-testid="stWidgetLabel"] p {
@@ -309,17 +389,56 @@ div[data-testid="stFormSubmitButton"] > button:focus-visible {
 }
 
 button[kind="primary"],
-div[data-testid="stFormSubmitButton"] button[kind="primary"] {
+button[data-testid="stBaseButton-primary"],
+[data-testid="stBaseButton-primary"] button,
+div[data-testid="stFormSubmitButton"] button[kind="primary"],
+div[data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-primary"] {
     background: var(--accent) !important;
     border-color: var(--accent-dark) !important;
     color: #ffffff !important;
     font-weight: 720 !important;
 }
 
+button[kind="primary"] > *,
+button[data-testid="stBaseButton-primary"] > *,
+[data-testid="stBaseButton-primary"] button > *,
+div[data-testid="stFormSubmitButton"] button[kind="primary"] > *,
+div[data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-primary"] > * {
+    color: #ffffff !important;
+}
+
+button[kind="primary"] p,
+button[kind="primary"] span,
+button[data-testid="stBaseButton-primary"] p,
+button[data-testid="stBaseButton-primary"] span,
+[data-testid="stBaseButton-primary"] button p,
+[data-testid="stBaseButton-primary"] button span,
+div[data-testid="stFormSubmitButton"] button[kind="primary"] p,
+div[data-testid="stFormSubmitButton"] button[kind="primary"] span,
+div[data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-primary"] p,
+div[data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-primary"] span {
+    color: #ffffff !important;
+    opacity: 1 !important;
+}
+
+button[kind="primary"] *,
+button[data-testid="stBaseButton-primary"] *,
+[data-testid="stBaseButton-primary"] *,
+div[data-testid="stFormSubmitButton"] button[kind="primary"] *,
+div[data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-primary"] * {
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+    opacity: 1 !important;
+}
+
 button[kind="primary"]:hover,
-div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
+button[data-testid="stBaseButton-primary"]:hover,
+[data-testid="stBaseButton-primary"] button:hover,
+div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover,
+div[data-testid="stFormSubmitButton"] button[data-testid="stBaseButton-primary"]:hover {
     background: var(--accent-dark) !important;
     border-color: #1b451e !important;
+    color: #ffffff !important;
 }
 
 [data-testid="stSegmentedControl"] {
@@ -373,7 +492,7 @@ hr {
 }
 
 .research-header {
-    margin-bottom: 1.55rem;
+    margin-bottom: 0.78rem;
     border: 1px solid var(--border-dark);
     background: var(--surface);
 }
@@ -382,7 +501,7 @@ hr {
     display: flex;
     align-items: center;
     gap: 0;
-    min-height: 2.05rem;
+    min-height: 1.8rem;
     border-bottom: 1px solid var(--border-dark);
     background: #eef0eb;
     color: #58635d;
@@ -394,7 +513,7 @@ hr {
 }
 
 .research-ribbon span {
-    padding: 0.45rem 0.78rem;
+    padding: 0.35rem 0.68rem;
     border-right: 1px solid var(--border);
 }
 
@@ -406,9 +525,9 @@ hr {
 .app-topbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(290px, auto);
-    gap: 2rem;
+    gap: 1.25rem;
     align-items: end;
-    padding: 1.35rem 1.4rem 1.3rem;
+    padding: 1rem 1.2rem 0.95rem;
 }
 
 .app-heading {
@@ -473,9 +592,9 @@ hr {
 .section-head {
     display: grid;
     grid-template-columns: 5px minmax(0, 1fr);
-    gap: 0.8rem;
-    margin: 1.6rem 0 0.85rem;
-    padding-bottom: 0.62rem;
+    gap: 0.65rem;
+    margin: 0.9rem 0 0.55rem;
+    padding-bottom: 0.45rem;
     border-bottom: 1px solid var(--border);
 }
 
@@ -641,8 +760,8 @@ hr {
     display: flex;
     gap: 0.7rem;
     align-items: flex-start;
-    margin: 0.55rem 0 1rem;
-    padding: 0.75rem 0.85rem;
+    margin: 0.35rem 0 0.65rem;
+    padding: 0.6rem 0.75rem;
     border: 1px solid #aab7a8;
     border-left: 4px solid var(--blue);
     border-radius: 0;
@@ -708,11 +827,11 @@ hr {
 
 [data-testid="stColumn"]:has(.right-panel-anchor) {
     position: sticky;
-    top: 3.8rem;
+    top: 0.9rem;
     align-self: flex-start;
-    max-height: calc(100vh - 4.6rem);
+    max-height: calc(100vh - 1.8rem);
     overflow-y: auto;
-    padding: 0.95rem 0.95rem 1.1rem;
+    padding: 0.78rem 0.82rem 0.9rem;
     border: 1px solid var(--border-dark);
     border-top: 3px solid var(--ink);
     background: #fafbf8;
@@ -725,8 +844,8 @@ hr {
 }
 
 .right-heading {
-    margin: 0.1rem 0 0.78rem;
-    padding-bottom: 0.65rem;
+    margin: 0 0 0.6rem;
+    padding-bottom: 0.52rem;
     border-bottom: 1px solid var(--border-dark);
 }
 
@@ -757,8 +876,8 @@ hr {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.75rem;
     align-items: center;
-    min-height: 2.05rem;
-    padding: 0.43rem 0;
+    min-height: 1.82rem;
+    padding: 0.3rem 0;
     border-bottom: 1px solid var(--border-soft);
     color: var(--muted);
     font-size: 0.75rem;

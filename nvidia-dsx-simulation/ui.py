@@ -25,11 +25,16 @@ PALETTE = {
 
 def apply_theme() -> None:
     css = (Path(__file__).parent / "assets" / "styles.css").read_text(encoding="utf-8")
-    st.markdown(f"<style>{css}</style>", unsafe_allow_html=True)
+    st.html(f"<style>{css}</style>")
+
+
+def html_block(content: str) -> None:
+    """Render trusted layout markup without passing it through Markdown."""
+    st.html(content)
 
 
 def section(title: str, copy: str = "") -> None:
-    st.markdown(
+    html_block(
         f"""
         <div class="section-head">
             <div class="section-marker"></div>
@@ -39,7 +44,6 @@ def section(title: str, copy: str = "") -> None:
             </div>
         </div>
         """,
-        unsafe_allow_html=True,
     )
 
 
@@ -48,13 +52,13 @@ def topbar(title: str, subtitle: str, chips: list[str]) -> None:
         f'<span class="meta-chip"><span class="meta-chip-index">{index:02d}</span>{html.escape(item)}</span>'
         for index, item in enumerate(chips, 1)
     )
-    st.markdown(
+    html_block(
         f"""
         <div class="research-header">
             <div class="research-ribbon">
                 <span class="research-code">DSX-FLEX</span>
-                <span>SIMULATION WORKBENCH</span>
-                <span>POWER · WORKLOAD · GRID</span>
+                <span>SIMULACIONA RADNA POVRŠINA</span>
+                <span>SNAGA · OPTEREĆENJE · MREŽA</span>
             </div>
             <div class="app-topbar">
                 <div class="app-heading">
@@ -66,7 +70,6 @@ def topbar(title: str, subtitle: str, chips: list[str]) -> None:
             </div>
         </div>
         """,
-        unsafe_allow_html=True,
     )
 
 
@@ -86,7 +89,7 @@ def kpi_cards(items: list[tuple[str, str, str, str]]) -> None:
             </div>
             """
         )
-    st.markdown(f'<div class="measure-strip">{"".join(cells)}</div>', unsafe_allow_html=True)
+    html_block(f'<div class="measure-strip">{"".join(cells)}</div>')
 
 
 def status_panel(title: str, copy: str, rows: list[tuple[str, str]]) -> None:
@@ -94,7 +97,7 @@ def status_panel(title: str, copy: str, rows: list[tuple[str, str]]) -> None:
         f'<div class="status-row"><div class="status-key">{html.escape(key)}</div><div class="status-value">{html.escape(value)}</div></div>'
         for key, value in rows
     )
-    st.markdown(
+    html_block(
         f"""
         <div class="data-panel">
             <div class="data-panel-head">
@@ -102,45 +105,41 @@ def status_panel(title: str, copy: str, rows: list[tuple[str, str]]) -> None:
                     <div class="data-panel-title">{html.escape(title)}</div>
                     <div class="data-panel-copy">{html.escape(copy)}</div>
                 </div>
-                <div class="data-panel-tag">TABLE</div>
+                <div class="data-panel-tag">TABELA</div>
             </div>
             <div class="status-list">{content}</div>
         </div>
         """,
-        unsafe_allow_html=True,
     )
 
 
 def notice(text: str, tone: str = "info") -> None:
     safe_tone = tone if tone in {"info", "warning", "success", "error"} else "info"
-    st.markdown(
+    html_block(
         f'<div class="notice {safe_tone}"><span class="notice-mark"></span><span>{html.escape(text)}</span></div>',
-        unsafe_allow_html=True,
     )
 
 
 def right_panel_anchor() -> None:
-    st.markdown('<div class="right-panel-anchor"></div>', unsafe_allow_html=True)
+    html_block('<div class="right-panel-anchor"></div>')
 
 
 def right_heading(title: str, copy: str = "") -> None:
-    st.markdown(
+    html_block(
         f"""
         <div class="right-heading">
-            <div class="right-heading-code">CONTROL</div>
+            <div class="right-heading-code">KONTROLA</div>
             <div class="right-heading-title">{html.escape(title)}</div>
             <div class="right-heading-copy">{html.escape(copy)}</div>
         </div>
         """,
-        unsafe_allow_html=True,
     )
 
 
 def run_state(title: str, value: str, tone: str = "neutral") -> None:
     safe_tone = tone if tone in {"neutral", "good", "warn", "bad"} else "neutral"
-    st.markdown(
+    html_block(
         f'<div class="run-state"><span>{html.escape(title)}</span><strong class="{safe_tone}">{html.escape(value)}</strong></div>',
-        unsafe_allow_html=True,
     )
 
 
@@ -149,7 +148,26 @@ def mini_metrics(items: list[tuple[str, str]]) -> None:
         f'<div class="mini-metric"><span>S{index:02d} · {html.escape(label)}</span><strong>{html.escape(value)}</strong></div>'
         for index, (label, value) in enumerate(items, 1)
     )
-    st.markdown(f'<div class="mini-metrics">{cells}</div>', unsafe_allow_html=True)
+    html_block(f'<div class="mini-metrics">{cells}</div>')
+
+
+def run_summary_panel(summary: dict[str, float | int | str] | None) -> None:
+    if not summary:
+        return
+    status_panel(
+        "SIMULATION RUN",
+        "Sažetak poslednjeg uspešnog izvršavanja diskretnog simulacionog modela.",
+        [
+            ("Horizont", f"{summary['horizon_hours']} h / {summary['horizon_days']} d"),
+            ("Vremenski korak", f"{summary['step_minutes']} min"),
+            ("Broj simulacionih koraka", str(summary["steps"])),
+            ("Generisani AI poslovi", str(summary["generated_jobs"])),
+            ("Izračunati režimi", str(summary["modes"])),
+            ("Scheduler odluke", str(summary["scheduler_decisions"])),
+            ("Vreme izvršavanja", f"{float(summary['execution_seconds']):.3f} s"),
+            ("Status", str(summary["status"])),
+        ],
+    )
 
 
 def style_figure(fig: go.Figure, height: int = 430, legend: bool = True) -> go.Figure:

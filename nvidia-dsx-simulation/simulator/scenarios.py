@@ -5,7 +5,7 @@ from .config import SimulationConfig
 
 SCENARIOS = {
     "Balansiran": {},
-    "Grid dogadjaj": {
+    "Grid događaj": {
         "grid_event_enabled": True,
         "grid_event_reduction_pct": 35.0,
         "grid_event_duration_hours": 3.0,

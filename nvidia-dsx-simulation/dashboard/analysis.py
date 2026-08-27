@@ -21,7 +21,7 @@ def render_analysis(active_config: SimulationConfig, active_external: ExternalPr
             max_share = st.slider("Gornja granica fleksibilnosti [%]", 30, 80, 60, step=10)
         with c:
             max_delay = st.slider("Gornja granica odlaganja [h]", 2, 12, 8, step=2)
-        sensitivity_clicked = st.form_submit_button("Izvrsi parametarsku analizu", type="primary", width="stretch")
+        sensitivity_clicked = st.form_submit_button("Izvrši parametarsku analizu", type="primary", width="stretch")
 
     if sensitivity_clicked:
         rows = []
@@ -42,10 +42,10 @@ def render_analysis(active_config: SimulationConfig, active_external: ExternalPr
                     {
                         "Fleksibilni poslovi [%]": int(share * 100),
                         "Max odlaganje [h]": delay,
-                        "Usteda cene [%]": comp["cost_saving_pct"],
+                        "Ušteda cene [%]": comp["cost_saving_pct"],
                         "Smanjenje peak-a [%]": comp["peak_grid_reduction_pct"],
-                        "Prosecno kasnjenje [h]": candidate.summary["avg_start_delay_h"],
-                        "Prekrseni rokovi [%]": candidate.summary["deadline_violation_pct"],
+                        "Prosečno kašnjenje [h]": candidate.summary["avg_start_delay_h"],
+                        "Prekršeni rokovi [%]": candidate.summary["deadline_violation_pct"],
                     }
                 )
                 done += 1
@@ -54,25 +54,31 @@ def render_analysis(active_config: SimulationConfig, active_external: ExternalPr
         progress.empty()
 
     if "sensitivity" not in st.session_state:
-        notice("Za aktivnu konfiguraciju jos nije izvrsena parametarska analiza.")
+        notice("Za aktivnu konfiguraciju još nije izvršena parametarska analiza.")
         return
 
-    sensitivity = st.session_state["sensitivity"]
-    section("Matrice odziva", "Svaka celija predstavlja zaseban Full Flex eksperiment u odnosu na isti baseline proracun.")
+    sensitivity = st.session_state["sensitivity"].rename(
+        columns={
+            "Usteda cene [%]": "Ušteda cene [%]",
+            "Prosecno kasnjenje [h]": "Prosečno kašnjenje [h]",
+            "Prekrseni rokovi [%]": "Prekršeni rokovi [%]",
+        }
+    )
+    st.session_state["sensitivity"] = sensitivity
+    section("Matrice odziva", "Svaka ćelija predstavlja zaseban Full Flex eksperiment u odnosu na isti baseline proračun.")
     left, right = st.columns(2)
     with left:
-        pivot = sensitivity.pivot(index="Max odlaganje [h]", columns="Fleksibilni poslovi [%]", values="Usteda cene [%]")
-        heat = px.imshow(pivot, text_auto=".1f", aspect="auto", title="Odziv / usteda cene [%]", color_continuous_scale=[[0, "#f4f5f1"], [1, PALETTE["green"]]])
+        pivot = sensitivity.pivot(index="Max odlaganje [h]", columns="Fleksibilni poslovi [%]", values="Ušteda cene [%]")
+        heat = px.imshow(pivot, text_auto=".1f", aspect="auto", title="Odziv / ušteda cene [%]", color_continuous_scale=[[0, "#f4f5f1"], [1, PALETTE["green"]]])
         heat.update_xaxes(title="Fleksibilni poslovi [%]")
         heat.update_yaxes(title="Max odlaganje [h]")
         st.plotly_chart(style_figure(heat, 450, legend=False), width="stretch", config=PLOT_CONFIG)
     with right:
-        deadline_pivot = sensitivity.pivot(index="Max odlaganje [h]", columns="Fleksibilni poslovi [%]", values="Prekrseni rokovi [%]")
-        deadline_heat = px.imshow(deadline_pivot, text_auto=".1f", aspect="auto", title="Odziv / prekrseni rokovi [%]", color_continuous_scale=[[0, "#f4f5f1"], [1, PALETTE["red"]]])
+        deadline_pivot = sensitivity.pivot(index="Max odlaganje [h]", columns="Fleksibilni poslovi [%]", values="Prekršeni rokovi [%]")
+        deadline_heat = px.imshow(deadline_pivot, text_auto=".1f", aspect="auto", title="Odziv / prekršeni rokovi [%]", color_continuous_scale=[[0, "#f4f5f1"], [1, PALETTE["red"]]])
         deadline_heat.update_xaxes(title="Fleksibilni poslovi [%]")
         deadline_heat.update_yaxes(title="Max odlaganje [h]")
         st.plotly_chart(style_figure(deadline_heat, 450, legend=False), width="stretch", config=PLOT_CONFIG)
 
-    section("Eksperimentalna tabela", "Numericki rezultati svih kombinacija parametara iz prikazanih matrica odziva.")
+    section("Eksperimentalna tabela", "Numerički rezultati svih kombinacija parametara iz prikazanih matrica odziva.")
     st.dataframe(sensitivity.style.format(precision=2), width="stretch", hide_index=True)
-    st.download_button("Analiza osetljivosti / CSV", sensitivity.to_csv(index=False).encode("utf-8"), "sensitivity_analysis.csv", "text/csv")
