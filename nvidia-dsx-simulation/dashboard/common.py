@@ -171,7 +171,10 @@ def config_table(cfg: SimulationConfig) -> pd.DataFrame:
     )
 
 def initialize_state() -> None:
-    if "scenario_initialized" in st.session_state:
+    # A code reload can preserve the marker while Streamlit discards widget
+    # keys (for example after removing the sidebar). Rebuild defaults whenever
+    # a required model key is missing instead of letting make_config fail.
+    if "scenario_initialized" in st.session_state and "days" in st.session_state:
         # The thesis UI uses one fixed 15-minute resolution so all scenarios
         # remain directly comparable and the sidebar stays compact.
         st.session_state["step_minutes"] = 15
