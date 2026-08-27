@@ -10,10 +10,15 @@ from simulator.metrics import compare_summaries
 from ui import apply_theme, run_summary_panel, topbar
 
 
-st.set_page_config(page_title="DSX Flex Lab", page_icon=None, layout="wide", initial_sidebar_state="collapsed")
+st.set_page_config(
+    page_title="DSX-Flex | Simulacioni laboratorijum",
+    page_icon=None,
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 apply_theme()
-
 initialize_state()
+
 navigation = render_navigation_tabs()
 current_config = make_config()
 try:
@@ -25,21 +30,35 @@ except ValueError as exc:
 active_config: SimulationConfig = st.session_state.get("last_config", current_config)
 active_external = st.session_state.get("last_external")
 results = st.session_state.get("results")
-comparison = compare_summaries(results["Baseline"].summary, results["Full Flex"].summary) if results else None
+comparison = (
+    compare_summaries(results["Baseline"].summary, results["Full Flex"].summary)
+    if results
+    else None
+)
 scenario_label = st.session_state.get("scenario_choice", "Balansiran")
 
 topbar(
-    "Eksperimentalna analiza fleksibilne potrošnje AI data centra",
-    "Podesi eksperiment, izaberi ulazni profil i analiziraj odgovor tri kontrolna režima.",
+    "DSX-Flex simulacioni laboratorijum",
+    "Reproduktivna analiza fleksibilne potrošnje GPU data centra kroz tri kontrolna režima.",
     [
         "MODEL DSX-FLEX/1",
-        f"SCN {scenario_label}",
-        f"N_GPU {active_config.num_gpus}",
-        f"T {active_config.days} d",
-        f"dt {active_config.step_minutes} min",
-        f"seed {active_config.seed}",
+        f"SCENARIO {scenario_label}",
+        f"GPU {active_config.num_gpus}",
+        f"HORIZONT {active_config.days} d",
+        f"KORAK {active_config.step_minutes} min",
+        f"SEED {active_config.seed}",
     ],
 )
+
 if navigation == "Rezultati" and st.session_state.get("run_summary"):
     run_summary_panel(st.session_state["run_summary"])
-render_main_page(navigation, results, active_config, active_external, comparison, scenario_label)
+
+render_main_page(
+    navigation,
+    results,
+    current_config,
+    active_config,
+    active_external,
+    comparison,
+    scenario_label,
+)

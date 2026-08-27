@@ -6,40 +6,41 @@ from ui import html_block
 
 
 def render_navigation_tabs() -> str:
-    """Render a compact status navbar; page changes happen through the workflow."""
+    """Render workflow context without introducing a second control surface."""
     current = st.session_state.get("navigation", "Eksperiment")
-    status = "REZULTATI" if current == "Rezultati" else "READY"
+    experiment_state = "active" if current == "Eksperiment" else "complete"
+    results_state = "active" if current == "Rezultati" else "pending"
     html_block(
-        f'''
-        <div class="app-nav">
-            <div class="app-nav-brand"><span class="app-nav-dot"></span><span>DSX Flex Lab</span></div>
-            <div class="app-nav-context">AI DATA CENTER · FLEXIBLE ENERGY CONTROL</div>
-            <div class="app-nav-status">{status}</div>
-        </div>
-        ''',
+        f"""
+        <nav class="workflow-nav" aria-label="Tok eksperimenta">
+            <div class="workflow-brand">DSX-FLEX / RESEARCH TOOL</div>
+            <div class="workflow-steps">
+                <span class="workflow-step {experiment_state}"><b>01</b> Eksperiment</span>
+                <span class="workflow-divider">→</span>
+                <span class="workflow-step {results_state}"><b>02</b> Rezultati</span>
+            </div>
+            <div class="workflow-state">{current.upper()}</div>
+        </nav>
+        """,
     )
     return current
 
 
 def render_sidebar() -> None:
-    """Keep the sidebar as a quiet project identity rail; controls live on Eksperiment."""
+    """Optional compact project information for deployments that enable the sidebar."""
     with st.sidebar:
         html_block(
             """
             <div class="side-brand">
-                <div class="side-brand-mark">Simulaciona radna površina</div>
-                <div class="side-brand-title">DSX Flex Lab</div>
-                <div class="side-brand-subtitle">Eksperimentalni model fleksibilne potrošnje AI data centra</div>
+                <div class="side-brand-mark">SIMULACIONI MODEL</div>
+                <div class="side-brand-title">DSX-Flex</div>
+                <div class="side-brand-subtitle">Akademska analiza fleksibilne potrošnje GPU data centra.</div>
             </div>
             """,
         )
-        html_block('<div class="side-section">Tok rada</div>')
         st.markdown(
-            "1. Izaberi eksperimentalni profil\n"
-            "2. Podesi ulazne parametre\n"
-            "3. Pregledaj ili učitaj ulazni skup\n"
-            "4. Pokreni simulaciju\n"
-            "5. Analiziraj rezultate",
+            "1. Definiši scenario i ulaze\n"
+            "2. Podesi konfiguraciju modela\n"
+            "3. Izvrši tri kontrolna režima\n"
+            "4. Analiziraj i izvezi rezultate"
         )
-        st.divider()
-        st.caption("Kontrole simulacije nalaze se u tabu Eksperiment. Desni kontrolni panel je uklonjen da radna površina ostane pregledna.")
