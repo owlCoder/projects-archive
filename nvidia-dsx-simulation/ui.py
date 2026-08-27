@@ -177,8 +177,8 @@ def style_figure(fig: go.Figure, height: int = 430, legend: bool = True) -> go.F
         margin=dict(l=18, r=18, t=58, b=20),
         paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
-        font=dict(family='"Segoe UI", Arial, sans-serif', size=13, color="#34413a"),
-        title_font=dict(size=15, color="#18221d", family='"Segoe UI Semibold", "Segoe UI", Arial, sans-serif'),
+        font=dict(family='Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif', size=13, color="#425466"),
+        title_font=dict(size=15, color="#102033", family='Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'),
         title_x=0.01,
         legend=dict(
             orientation="h",
@@ -187,28 +187,28 @@ def style_figure(fig: go.Figure, height: int = 430, legend: bool = True) -> go.F
             xanchor="right",
             x=1,
             bgcolor="rgba(255,255,255,0)",
-            font=dict(size=12, color="#34413a"),
+            font=dict(size=12, color="#425466"),
         ),
         showlegend=legend,
-        hoverlabel=dict(bgcolor="#18221d", font_color="#ffffff", bordercolor="#18221d"),
+        hoverlabel=dict(bgcolor="#102033", font_color="#ffffff", bordercolor="#102033"),
     )
     fig.update_xaxes(
         showgrid=False,
         zeroline=False,
         showline=True,
         linewidth=1,
-        linecolor="#aeb6b0",
-        tickfont=dict(color="#4b5750"),
-        title_font=dict(color="#34413a"),
+        linecolor="#d8e2ec",
+        tickfont=dict(color="#64748b"),
+        title_font=dict(color="#425466"),
     )
     fig.update_yaxes(
-        gridcolor="#e1e5e1",
+        gridcolor="#e8eef4",
         zeroline=False,
         showline=True,
         linewidth=1,
-        linecolor="#aeb6b0",
-        tickfont=dict(color="#4b5750"),
-        title_font=dict(color="#34413a"),
+        linecolor="#d8e2ec",
+        tickfont=dict(color="#64748b"),
+        title_font=dict(color="#425466"),
     )
     return fig
 
