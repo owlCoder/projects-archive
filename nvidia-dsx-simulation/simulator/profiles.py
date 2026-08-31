@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -13,6 +14,12 @@ from .models import Job, Priority
 @dataclass(frozen=True)
 class ExternalProfiles:
     frame: pd.DataFrame
+
+
+PUBLIC_PROFILE_LABEL = "Javni istorijski profil (OPSD)"
+PUBLIC_PROFILE_FILENAME = "public_profile_at_2018-06-04_7d.csv"
+PUBLIC_PROFILE_DAYS = 7
+PUBLIC_PROFILE_STEP_MINUTES = 15
 
 
 def _timestamps(config: SimulationConfig) -> pd.DatetimeIndex:
@@ -95,6 +102,106 @@ def generate_external_profiles(config: SimulationConfig) -> ExternalProfiles:
         }
     )
     return ExternalProfiles(frame)
+
+
+def _public_profile_path() -> Path:
+    return Path(__file__).resolve().parents[1] / "data" / PUBLIC_PROFILE_FILENAME
+
+
+def _read_public_profile() -> pd.DataFrame:
+    path = _public_profile_path()
+    if not path.exists():
+        raise ValueError(f"Javni profil nije pronađen: {path.name}.")
+    frame = pd.read_csv(path, parse_dates=["timestamp"])
+    required = {
+        "timestamp",
+        "price_eur_mwh",
+        "solar_generation_mw",
+        "wind_onshore_generation_mw",
+    }
+    missing = required.difference(frame.columns)
+    if missing:
+        raise ValueError(f"Javni profil nema obavezne kolone: {', '.join(sorted(missing))}.")
+    if len(frame) != PUBLIC_PROFILE_DAYS * 24 * 60 // PUBLIC_PROFILE_STEP_MINUTES:
+        raise ValueError("Javni profil nema očekivanih sedam dana podataka.")
+    if not frame[sorted(required - {"timestamp"})].notna().all().all():
+        raise ValueError("Javni profil sadrži prazne vrednosti.")
+    if not frame["timestamp"].is_monotonic_increasing:
+        raise ValueError("Vremenske oznake javnog profila nisu rastuće.")
+    return frame
+
+
+def _resample_public_profile(frame: pd.DataFrame, config: SimulationConfig) -> pd.DataFrame:
+    if config.days > PUBLIC_PROFILE_DAYS:
+        raise ValueError(
+            "Javni OPSD profil pokriva sedam dana. Za dužu simulaciju koristi generisani profil "
+            "ili učitaj sopstveni CSV."
+        )
+
+    base = frame.set_index("timestamp").sort_index()
+    target_index = pd.date_range(
+        base.index[0],
+        periods=config.steps,
+        freq=f"{config.step_minutes}min",
+    )
+    if target_index[-1] > base.index[-1]:
+        raise ValueError("Javni profil nema dovoljno podataka za izabrani horizont.")
+
+    numeric = [
+        "price_eur_mwh",
+        "solar_generation_mw",
+        "wind_onshore_generation_mw",
+    ]
+    if config.step_minutes >= PUBLIC_PROFILE_STEP_MINUTES:
+        sampled = base[numeric].resample(f"{config.step_minutes}min").mean()
+    else:
+        expanded = base[numeric].reindex(base.index.union(target_index)).sort_index()
+        sampled = expanded.interpolate(method="time").reindex(target_index)
+    sampled = sampled.reindex(target_index)
+    sampled.index.name = "timestamp"
+    return sampled.reset_index()
+
+
+def _scale_to_capacity(values: np.ndarray, capacity_kw: float) -> np.ndarray:
+    peak = float(np.nanmax(values))
+    if capacity_kw <= 0 or peak <= 0:
+        return np.zeros(len(values), dtype=float)
+    return np.clip(values / peak * capacity_kw, 0, capacity_kw)
+
+
+def generate_public_external_profiles(config: SimulationConfig) -> ExternalProfiles:
+    """Build an external profile from the bundled public OPSD/ENTSO-E sample."""
+    config.validate()
+    source = _resample_public_profile(_read_public_profile(), config)
+    solar = _scale_to_capacity(
+        source["solar_generation_mw"].to_numpy(dtype=float),
+        config.renewable_capacity_kw,
+    )
+    wind = _scale_to_capacity(
+        source["wind_onshore_generation_mw"].to_numpy(dtype=float),
+        config.renewable_capacity_kw,
+    )
+    if config.renewable_source == "None" or config.renewable_capacity_kw == 0:
+        renewable = np.zeros(config.steps, dtype=float)
+    elif config.renewable_source == "Solar":
+        renewable = solar
+    elif config.renewable_source == "Wind":
+        renewable = wind
+    else:
+        renewable = 0.55 * solar + 0.45 * wind
+
+    grid_limit, grid_event = generate_grid_profile(config)
+    return ExternalProfiles(
+        pd.DataFrame(
+            {
+                "timestamp": source["timestamp"],
+                "price_eur_mwh": source["price_eur_mwh"].to_numpy(dtype=float),
+                "renewable_kw": renewable,
+                "grid_limit_kw": grid_limit,
+                "grid_event": grid_event,
+            }
+        )
+    )
 
 
 def generate_jobs(config: SimulationConfig) -> list[Job]:

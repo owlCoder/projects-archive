@@ -37,34 +37,13 @@ def html_block(content: str) -> None:
 def section(title: str, copy: str = "") -> None:
     html_block(
         f"""
-        <div class="section-head">
+        <section class="section-head">
             <div class="section-rule"></div>
             <div>
                 <div class="section-title">{html.escape(title)}</div>
                 <div class="section-copy">{html.escape(copy)}</div>
             </div>
-        </div>
-        """,
-    )
-
-
-def topbar(title: str, subtitle: str, chips: list[str]) -> None:
-    metadata = "".join(
-        f'<div class="metadata-item"><span>{index:02d}</span>{html.escape(item)}</div>'
-        for index, item in enumerate(chips, 1)
-    )
-    html_block(
-        f"""
-        <header class="research-header">
-            <div class="research-kicker">SIMULACIONI MODEL · AKADEMSKA ANALIZA</div>
-            <div class="research-header-grid">
-                <div>
-                    <h1>{html.escape(title)}</h1>
-                    <p>{html.escape(subtitle)}</p>
-                </div>
-                <div class="metadata-grid">{metadata}</div>
-            </div>
-        </header>
+        </section>
         """,
     )
 
@@ -85,12 +64,12 @@ def parameter_grid(items: list[tuple[str, str]], title: str | None = None) -> No
 
 def kpi_cards(items: list[tuple[str, str, str, str]]) -> None:
     cells: list[str] = []
-    for index, (label, value, note, tone) in enumerate(items, 1):
+    for label, value, note, tone in items:
         tone_class = tone if tone in {"good", "bad", "warn"} else "neutral"
         cells.append(
             f"""
             <div class="metric-card">
-                <div class="metric-card-head"><span>M{index:02d}</span><span>{html.escape(label)}</span></div>
+                <div class="metric-card-head"><span>{html.escape(label)}</span></div>
                 <div class="metric-value">{html.escape(value)}</div>
                 <div class="metric-note {tone_class}">{html.escape(note)}</div>
             </div>
@@ -112,7 +91,7 @@ def status_panel(title: str, copy: str, rows: list[tuple[str, str]]) -> None:
                     <div class="status-panel-title">{html.escape(title)}</div>
                     <div class="status-panel-copy">{html.escape(copy)}</div>
                 </div>
-                <div class="status-panel-label">ZAPIS</div>
+                <div class="status-panel-label">EVIDENCIJA</div>
             </div>
             <div class="status-list">{content}</div>
         </section>
@@ -174,17 +153,17 @@ def run_summary_panel(summary: dict[str, float | int | str] | None) -> None:
     if not summary:
         return
     status_panel(
-        "Poslednje izvršavanje",
-        "Operativni podaci poslednjeg uspešnog pokretanja modela.",
+        "Sažetak izvršavanja",
+        "",
         [
             ("Horizont", f"{summary['horizon_hours']} h / {summary['horizon_days']} d"),
             ("Vremenski korak", f"{summary['step_minutes']} min"),
             ("Koraci po režimu", str(summary["steps"])),
             ("Generisani poslovi", str(summary["generated_jobs"])),
-            ("Kontrolni režimi", str(summary["modes"])),
-            ("Scheduler evaluacije", str(summary["scheduler_decisions"])),
+            ("Upravljački režimi", str(summary["modes"])),
+            ("Evaluacije raspoređivača", str(summary["scheduler_decisions"])),
             ("Vreme izvršavanja", f"{float(summary['execution_seconds']):.3f} s"),
-            ("Status", str(summary["status"])),
+            ("Status", "ZAVRŠENO" if summary["status"] == "COMPLETED" else str(summary["status"])),
         ],
     )
 
@@ -193,7 +172,7 @@ def style_figure(fig: go.Figure, height: int = 430, legend: bool = True) -> go.F
     fig.update_layout(
         template="plotly_white",
         height=height,
-        margin=dict(l=20, r=20, t=58, b=24),
+        margin=dict(l=56, r=28, t=50, b=42),
         paper_bgcolor="#ffffff",
         plot_bgcolor="#ffffff",
         font=dict(
@@ -215,6 +194,8 @@ def style_figure(fig: go.Figure, height: int = 430, legend: bool = True) -> go.F
             x=1,
             bgcolor="rgba(255,255,255,0)",
             font=dict(size=11, color="#4e5b53"),
+            bordercolor="#d7e0d9",
+            borderwidth=0,
         ),
         showlegend=legend,
         hoverlabel=dict(bgcolor="#17211b", font_color="#ffffff", bordercolor="#17211b"),
@@ -229,13 +210,14 @@ def style_figure(fig: go.Figure, height: int = 430, legend: bool = True) -> go.F
         title_font=dict(color="#4e5b53"),
     )
     fig.update_yaxes(
-        gridcolor="#edf0ee",
+        gridcolor="#e5ebe6",
         zeroline=False,
         showline=True,
         linewidth=1,
         linecolor="#d9dfdb",
         tickfont=dict(color="#667169"),
         title_font=dict(color="#4e5b53"),
+        tickformat=".2f",
     )
     return fig
 

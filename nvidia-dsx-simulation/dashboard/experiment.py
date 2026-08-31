@@ -5,16 +5,23 @@ from pathlib import Path
 import streamlit as st
 
 from simulator.config import SimulationConfig
-from simulator.profiles import ExternalProfiles, csv_template, generate_external_profiles, read_external_csv
+from simulator.profiles import (
+    PUBLIC_PROFILE_LABEL,
+    ExternalProfiles,
+    csv_template,
+    generate_external_profiles,
+    generate_public_external_profiles,
+    read_external_csv,
+)
 from ui import method_note, notice, parameter_grid, section
 from .common import apply_scenario, config_fingerprint, make_config, run_all_timed
 
 
 SCENARIO_INFO = {
     "Balansiran": "Referentni uslovi sa vremenskom tarifom, solarnim profilom i umerenim opterećenjem.",
-    "Grid događaj": "Period smanjenog mrežnog limita za ispitivanje odziva kontrolera.",
-    "Visoka cena": "Sintetički tržišni profil sa izraženim periodima skupe energije.",
-    "Visoki obnovljivi izvori": "Veći raspoloživi OIE kapacitet za analizu vremenskog pomeranja poslova.",
+    "Grid događaj": "Interval sniženog mrežnog limita za procenu odziva upravljačke politike.",
+    "Visoka cena": "Sintetički tržišni profil sa izraženim intervalima visoke cene električne energije.",
+    "Visoki obnovljivi izvori": "Povećan raspoloživi kapacitet obnovljivih izvora za procenu vremenskog pomeranja poslova.",
 }
 
 
@@ -27,7 +34,9 @@ def _show_input_preview(frame, source: str) -> None:
 
 
 def _load_external(config: SimulationConfig) -> ExternalProfiles:
-    source = st.session_state.get("data_source", "Generisani profil")
+    source = st.session_state.get("data_source", PUBLIC_PROFILE_LABEL)
+    if source == PUBLIC_PROFILE_LABEL:
+        return generate_public_external_profiles(config)
     if source == "Referentni CSV":
         path = Path(__file__).parents[1] / "data" / "example_timeseries_7d.csv"
         return read_external_csv(path.read_bytes(), config)
@@ -41,11 +50,11 @@ def _load_external(config: SimulationConfig) -> ExternalProfiles:
 
 def _scenario_selector() -> None:
     section(
-        "Eksperimentalni scenario",
-        "Scenario postavlja početne vrednosti modela; svaki parametar zatim može pojedinačno da se izmeni.",
+        "Ispitivani scenario",
+        "Odaberite početnu konfiguraciju eksperimenta.",
     )
     selected = st.radio(
-        "Scenario",
+        "Izbor scenarija",
         list(SCENARIO_INFO),
         key="scenario_choice",
         horizontal=True,
@@ -62,18 +71,28 @@ def _scenario_selector() -> None:
 def _data_source_controls(current_config: SimulationConfig) -> None:
     section(
         "Ulazni energetski profil",
-        "Cena električne energije, raspoloživa OIE snaga i mrežni limit koriste se kao egzogeni vremenski nizovi.",
+        "Javni istorijski ili kontrolisani vremenski nizovi cene, OIE snage i mrežnog limita.",
     )
     st.radio(
         "Izvor podataka",
-        ["Generisani profil", "Referentni CSV", "Moj CSV"],
+        [PUBLIC_PROFILE_LABEL, "Generisani profil", "Referentni CSV", "Moj CSV"],
         key="data_source",
         horizontal=True,
     )
 
-    if st.session_state.data_source == "Moj CSV":
+    if st.session_state.data_source == PUBLIC_PROFILE_LABEL:
+        notice(
+            "OPSD/ENTSO-E javni profil: Austrija, 4–10. jun 2018, 15-minutni podaci. "
+            "Cena i proizvodnja su istorijske; OIE je skaliran na kapacitet simulacije, "
+            "a mrežni limit je parametar data-centra.",
+            "info",
+        )
+        if current_config.days > 7:
+            notice("Javni profil pokriva najviše 7 dana. Za duži horizont koristi generisani ili sopstveni profil.", "warning")
+        st.caption("Izvor: data/public_profile_at_2018-06-04_7d.csv · primarni izvor ENTSO-E Transparency")
+    elif st.session_state.data_source == "Moj CSV":
         st.file_uploader(
-            "CSV sa kolonama price_eur_mwh, renewable_kw i grid_limit_kw",
+            "CSV datoteka sa kolonama price_eur_mwh, renewable_kw i grid_limit_kw",
             type="csv",
             key="profile_upload",
             help="Opcione kolone: timestamp i grid_event.",
@@ -95,12 +114,14 @@ def _data_source_controls(current_config: SimulationConfig) -> None:
                 "text/csv",
                 width="stretch",
             )
+        elif st.session_state.data_source == PUBLIC_PROFILE_LABEL:
+            st.caption("Javni profil: Austrija / OPSD / ENTSO-E")
         elif st.session_state.data_source == "Referentni CSV":
             st.caption("Datoteka: data/example_timeseries_7d.csv")
         else:
             st.caption("Broj redova mora biti najmanje jednak broju koraka simulacije.")
     with preview_col:
-        if st.button("Pregledaj ulazni skup", width="stretch"):
+        if st.button("Prikaži ulazni skup", width="stretch"):
             try:
                 external = _load_external(current_config)
                 _show_input_preview(external.frame, st.session_state.data_source)
@@ -109,29 +130,29 @@ def _data_source_controls(current_config: SimulationConfig) -> None:
 
 
 def _advanced_controls() -> None:
-    with st.expander("Napredni parametri modela i kontrolera", expanded=False):
+    with st.expander("Napredni parametri modela i upravljača", expanded=False):
         a, b, c = st.columns(3)
         with a:
-            st.markdown("**Workload i hardver**")
-            st.number_input("GPU idle snaga [kW]", 0.01, 0.50, step=0.01, key="gpu_idle_power_kw")
+            st.markdown("**Radno opterećenje i hardver**")
+            st.number_input("GPU snaga u stanju mirovanja [kW]", 0.01, 0.50, step=0.01, key="gpu_idle_power_kw")
             st.slider("Poslovi visokog prioriteta [%]", 0, 80, step=5, key="high_priority_share_pct")
-            st.number_input("Seed", 0, 1_000_000, step=1, key="seed")
+            st.number_input("Početno stanje generatora", 0, 1_000_000, step=1, key="seed")
         with b:
-            st.markdown("**Mrežni događaj**")
+            st.markdown("**Mrežni uslovi**")
             st.slider("Početak događaja [h]", 0, 23, key="grid_event_start_hour")
             st.slider("Trajanje događaja [h]", 0.5, 12.0, step=0.5, key="grid_event_duration_hours")
-            st.slider("Redukcija limita [%]", 0.0, 80.0, step=5.0, key="grid_event_reduction_pct")
+            st.slider("Smanjenje mrežnog limita [%]", 0.0, 80.0, step=5.0, key="grid_event_reduction_pct")
             st.number_input("Prag visoke cene [EUR/MWh]", 10.0, 500.0, step=5.0, key="high_price_threshold_eur_mwh")
         with c:
-            st.markdown("**Kontrolna politika**")
-            st.toggle("Workload shifting", key="enable_workload_shifting")
-            st.toggle("GPU power capping", key="enable_power_capping")
-            st.toggle("Renewable-aware scheduler", key="renewable_aware")
-            st.toggle("Grid response", key="grid_response")
-            st.slider("Peak shaving cilj [%]", 50, 100, key="peak_shaving_target_pct")
-            st.slider("Minimalni power cap [%]", 30, 100, key="min_power_cap_pct")
+            st.markdown("**Upravljačka politika**")
+            st.toggle("Vremensko pomeranje poslova", key="enable_workload_shifting")
+            st.toggle("Ograničavanje GPU snage", key="enable_power_capping")
+            st.toggle("Raspoređivanje prema OIE", key="renewable_aware")
+            st.toggle("Odziv na mrežna ograničenja", key="grid_response")
+            st.slider("Cilj smanjenja vršne snage [%]", 50, 100, key="peak_shaving_target_pct")
+            st.slider("Minimalno ograničenje snage [%]", 30, 100, key="min_power_cap_pct")
 
-        st.markdown("**Težine scheduler funkcije**")
+        st.markdown("**Težine funkcije raspoređivanja**")
         w1, w2, w3, w4, w5 = st.columns(5)
         with w1:
             st.number_input("Prioritet", 0.0, 200.0, step=5.0, key="priority_weight")
@@ -143,7 +164,7 @@ def _advanced_controls() -> None:
             st.number_input("Cena", 0.0, 200.0, step=5.0, key="price_weight")
         with w5:
             st.number_input(
-                "Penalty α",
+                "Koeficijent penalizacije α",
                 0.0,
                 5.0,
                 step=0.1,
@@ -153,13 +174,13 @@ def _advanced_controls() -> None:
 
 def render_experiment(current_config: SimulationConfig, active_config: SimulationConfig | None) -> None:
     section(
-        "Eksperimentalna postavka",
-        "Definiši ulaze i parametre, zatim izvrši Baseline, Workload Flex i Full Flex nad istim workload uzorkom.",
+        "Postavka eksperimenta",
+        "",
     )
     parameter_grid(
         [
-            ("Kontrolni režimi", "3"),
-            ("Determinističnost", f"seed = {current_config.seed}"),
+            ("Upravljački režimi", "3"),
+            ("Ponovljivost", f"početno stanje = {current_config.seed}"),
             ("Vremenski korak", f"{current_config.step_minutes} min"),
             ("Konfiguracioni ID", config_fingerprint(current_config)),
         ],
@@ -167,7 +188,7 @@ def render_experiment(current_config: SimulationConfig, active_config: Simulatio
     )
     method_note(
         "Kontrolisano poređenje",
-        "Sva tri režima koriste isti generisani skup poslova i isti energetski profil. Razlika u rezultatu zato potiče iz kontrolne politike, a ne iz različitih slučajnih ulaza.",
+        "Sva tri režima koriste isti skup poslova i isti energetski profil. Razlike u rezultatima posledica su upravljačke politike, a ne promena slučajnih ulaza.",
     )
 
     _scenario_selector()
@@ -175,7 +196,7 @@ def render_experiment(current_config: SimulationConfig, active_config: Simulatio
 
     section(
         "Parametri modela",
-        "Osnovni parametri su prikazani direktno; kompletna kontrolna postavka dostupna je u naprednoj grupi.",
+        "",
     )
     with st.form("experiment_form", clear_on_submit=False):
         a, b, c = st.columns(3)
@@ -187,10 +208,10 @@ def render_experiment(current_config: SimulationConfig, active_config: Simulatio
             st.number_input("Maksimalna GPU snaga [kW]", 0.25, 1.20, step=0.05, key="gpu_max_power_kw")
             st.number_input("PUE", 1.0, 1.8, step=0.05, key="pue")
         with b:
-            st.subheader("Workload model")
+            st.subheader("Model radnog opterećenja")
             st.slider("Poslova dnevno", 5, 100, key="jobs_per_day")
-            st.slider("GPU po poslu, prosek", 1, 48, key="avg_gpus_per_job")
-            st.slider("Trajanje posla, prosek [h]", 0.5, 6.0, step=0.25, key="avg_duration_hours")
+            st.slider("Prosečan broj GPU po poslu", 1, 48, key="avg_gpus_per_job")
+            st.slider("Prosečno trajanje posla [h]", 0.5, 6.0, step=0.25, key="avg_duration_hours")
             st.slider("Fleksibilni poslovi [%]", 0, 80, step=5, key="flexible_share_pct")
             st.slider("Maksimalno odlaganje [h]", 0.0, 12.0, step=0.5, key="max_delay_hours")
         with c:
@@ -219,18 +240,18 @@ def render_experiment(current_config: SimulationConfig, active_config: Simulatio
             )
             st.slider("Kapacitet OIE [kW]", 0.0, 200.0, step=5.0, key="renewable_capacity_kw")
             st.slider("Osnovni limit mreže [kW]", 40.0, 350.0, step=5.0, key="base_grid_limit_kw")
-            st.toggle("Aktivan grid događaj", key="grid_event_enabled")
+            st.toggle("Aktivan mrežni događaj", key="grid_event_enabled")
 
         _advanced_controls()
         st.divider()
-        submitted = st.form_submit_button("Izvrši eksperiment", type="primary", width="stretch")
+        submitted = st.form_submit_button("Pokreni simulaciju", type="primary", width="stretch")
 
     if submitted:
         try:
             config = make_config()
             config.validate()
             external = _load_external(config)
-            with st.spinner("Izvršavanje tri kontrolna režima nad identičnim ulazima..."):
+            with st.spinner("Izvršavanje tri upravljačka režima nad identičnim ulazima..."):
                 results, run_summary = run_all_timed(config, external)
             st.session_state["results"] = results
             st.session_state["run_summary"] = run_summary
@@ -238,7 +259,7 @@ def render_experiment(current_config: SimulationConfig, active_config: Simulatio
             st.session_state["last_external"] = external
             st.session_state["run_metadata"] = {
                 "scenario": st.session_state.get("scenario_choice", "Balansiran"),
-                "data_source": st.session_state.get("data_source", "Generisani profil"),
+                "data_source": st.session_state.get("data_source", PUBLIC_PROFILE_LABEL),
                 "config_id": config_fingerprint(config),
                 "seed": config.seed,
             }
@@ -247,12 +268,12 @@ def render_experiment(current_config: SimulationConfig, active_config: Simulatio
         except ValueError as exc:
             st.error(str(exc))
         except Exception as exc:
-            st.error("Simulacija nije završena. Proveri parametre i format ulaznog skupa.")
-            with st.expander("Tehnički detalji greške"):
+            st.error("Simulacija nije završena. Proverite parametre i format ulazne datoteke.")
+            with st.expander("Tehnički detalji"):
                 st.exception(exc)
 
     if active_config is not None and current_config != active_config:
         notice(
-            "Trenutni parametri se razlikuju od konfiguracije poslednjeg izvršavanja. Rezultati ostaju vezani za prethodnu konfiguraciju dok se eksperiment ponovo ne pokrene.",
+            "Trenutni parametri razlikuju se od konfiguracije poslednjeg izvršavanja. Rezultati ostaju vezani za prethodnu konfiguraciju dok se simulacija ponovo ne pokrene.",
             "warning",
         )

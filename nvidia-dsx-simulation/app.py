@@ -4,14 +4,13 @@ import streamlit as st
 
 from dashboard.common import initialize_state, make_config
 from dashboard.router import render_main_page
-from dashboard.sidebar import render_navigation_tabs
 from simulator.config import SimulationConfig
 from simulator.metrics import compare_summaries
-from ui import apply_theme, run_summary_panel, topbar
+from ui import apply_theme, run_summary_panel
 
 
 st.set_page_config(
-    page_title="DSX-Flex | Simulacioni laboratorijum",
+    page_title="DSX-Flex | Simulacija potrošnje GPU klastera",
     page_icon=None,
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -19,7 +18,7 @@ st.set_page_config(
 apply_theme()
 initialize_state()
 
-navigation = render_navigation_tabs()
+navigation = st.session_state.get("navigation", "Eksperiment")
 current_config = make_config()
 try:
     current_config.validate()
@@ -36,19 +35,6 @@ comparison = (
     else None
 )
 scenario_label = st.session_state.get("scenario_choice", "Balansiran")
-
-topbar(
-    "DSX-Flex simulacioni laboratorijum",
-    "Reproduktivna analiza fleksibilne potrošnje GPU data centra kroz tri kontrolna režima.",
-    [
-        "MODEL DSX-FLEX/1",
-        f"SCENARIO {scenario_label}",
-        f"GPU {active_config.num_gpus}",
-        f"HORIZONT {active_config.days} d",
-        f"KORAK {active_config.step_minutes} min",
-        f"SEED {active_config.seed}",
-    ],
-)
 
 if navigation == "Rezultati" and st.session_state.get("run_summary"):
     run_summary_panel(st.session_state["run_summary"])

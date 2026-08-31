@@ -10,7 +10,7 @@ import streamlit as st
 
 from simulator.config import SimulationConfig
 from simulator.engine import SimulationResult, run_simulation
-from simulator.profiles import ExternalProfiles, generate_jobs
+from simulator.profiles import ExternalProfiles, PUBLIC_PROFILE_LABEL, generate_jobs
 from simulator.scenarios import scenario_config
 
 
@@ -179,7 +179,7 @@ def config_table(config: SimulationConfig) -> pd.DataFrame:
             ["Vremenski korak", f"{config.step_minutes} min"],
             ["Broj GPU uređaja", config.num_gpus],
             ["GPU maksimalna snaga", f"{config.gpu_max_power_kw:.2f} kW"],
-            ["GPU idle snaga", f"{config.gpu_idle_power_kw:.2f} kW"],
+            ["GPU snaga u stanju mirovanja", f"{config.gpu_idle_power_kw:.2f} kW"],
             ["PUE", f"{config.pue:.2f}"],
             ["Poslova dnevno", config.jobs_per_day],
             ["Prosečan broj GPU po poslu", config.avg_gpus_per_job],
@@ -188,14 +188,14 @@ def config_table(config: SimulationConfig) -> pd.DataFrame:
             ["Poslovi visokog prioriteta", pct(config.high_priority_share * 100)],
             ["Maksimalno odlaganje", f"{config.max_delay_hours:.1f} h"],
             ["Osnovni limit mreže", kw(config.base_grid_limit_kw)],
-            ["Grid događaj", "Uključen" if config.grid_event_enabled else "Isključen"],
+            ["Mrežni događaj", "Uključen" if config.grid_event_enabled else "Isključen"],
             ["Obnovljivi izvor", source_labels.get(config.renewable_source, config.renewable_source)],
             ["Kapacitet OIE", kw(config.renewable_capacity_kw)],
             ["Profil cene", price_labels.get(config.price_profile, config.price_profile)],
             ["Prag visoke cene", f"{config.high_price_threshold_eur_mwh:.0f} EUR/MWh"],
-            ["Ciljani peak", pct(config.peak_shaving_target_ratio * 100)],
-            ["Minimalni power cap", pct(config.min_power_cap_ratio * 100)],
-            ["Seed", config.seed],
+            ["Cilj smanjenja vršne snage", pct(config.peak_shaving_target_ratio * 100)],
+            ["Minimalno ograničenje snage", pct(config.min_power_cap_ratio * 100)],
+            ["Početno stanje generatora", config.seed],
         ],
         columns=["Parametar", "Vrednost"],
     )
@@ -253,7 +253,7 @@ def initialize_state() -> None:
         state["scenario_initialized"] = True
         state["scenario_choice"] = "Balansiran"
         state["scenario_profile"] = "Balansiran"
-        state["data_source"] = "Generisani profil"
+        state["data_source"] = PUBLIC_PROFILE_LABEL
         state["navigation"] = "Eksperiment"
     else:
         _migrate_legacy_state()

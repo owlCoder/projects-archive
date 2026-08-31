@@ -56,7 +56,16 @@ Podržani su:
 - vremenski promenljiv mrežni limit;
 - programski mrežni događaj sa redukcijom raspoložive snage.
 
-Energetski profil može biti generisan u aplikaciji, učitan iz ugrađenog referentnog CSV-a ili dostavljen kao sopstvena CSV datoteka.
+Početni izvor je javni istorijski profil OPSD/ENTSO-E za Austriju, izveden iz
+15-minutnih podataka za 4–10. jun 2018. Profil može da se učita i kao ugrađeni
+referentni CSV, generiše sintetički u aplikaciji ili dostavi kao sopstvena CSV
+datoteka.
+
+Javni profil sadrži istorijske austrijske day-ahead cene i stvarnu solarnu i
+onshore wind proizvodnju. Proizvodnja je normalizovana i skalirana na veličinu
+simuliranog GPU klastera. Mrežni limit i mrežni događaji ostaju parametri modela,
+jer javni skup ne sadrži limit priključka konkretnog data-centra. Detaljno
+poreklo i transformacije nalaze se u `data/public_profile_metadata.md`.
 
 ## CSV format
 
@@ -74,7 +83,9 @@ timestamp,grid_event
 
 Ako je `timestamp` prisutan, razmak između redova mora odgovarati izabranom vremenskom koraku simulacije. Broj redova mora biti najmanje jednak broju simulacionih koraka.
 
-Referentni skup `data/example_timeseries_7d.csv` pokriva sedam dana pri rezoluciji od 15 minuta.
+Javni skup `data/public_profile_at_2018-06-04_7d.csv` pokriva sedam dana pri
+rezoluciji od 15 minuta. Sintetički referentni skup `data/example_timeseries_7d.csv`
+ostaje dostupan za kontrolisane eksperimente.
 
 ## Reproduktivnost
 
@@ -124,7 +135,7 @@ simulator/
   io.py                 # izlazne tabele
 
 tests/                  # automatski testovi
-data/                   # referentni CSV skup
+data/                   # javni i referentni CSV skupovi + metadata
 validate.py             # validacioni scenariji
 ```
 
@@ -194,6 +205,8 @@ Model je inspirisan javno dostupnim konceptima NVIDIA DSX/DSX Flex arhitekture i
 - NVIDIA DSX Documentation — https://docs.nvidia.com/dsx
 - NVIDIA DSX Exchange Architecture — https://docs.nvidia.com/dsx-exchange/architecture
 - NVIDIA Data Center Power and Sustainability — https://docs.nvidia.com/datacenter/dps/versions/latest/guides/concepts/nvgrid/index.html
+- Open Power System Data — https://data.open-power-system-data.org/time_series/2020-10-06
+- ENTSO-E Transparency Platform — https://www.entsoe.eu/data/transparency-platform/
 
 ## Namena
 

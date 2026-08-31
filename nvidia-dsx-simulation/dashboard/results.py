@@ -20,8 +20,8 @@ MODE_COLORS = {
 
 
 def _no_results() -> None:
-    section("Rezultati eksperimenta", "Rezultati postaju dostupni nakon prvog uspešnog izvršavanja.")
-    st.info("Podesi eksperiment i pokreni sva tri kontrolna režima.")
+    section("Rezultati simulacije", "")
+    st.info("Podesite parametre i pokrenite sva tri upravljačka režima.")
 
 
 def _comparison_table(results: dict[str, SimulationResult]):
@@ -40,26 +40,26 @@ def _render_overview(
 
     section(
         "Sažetak rezultata",
-        "Primarni pokazatelji Full Flex režima prikazani su u odnosu na Baseline referencu.",
+        "Full Flex u odnosu na Baseline.",
     )
     kpi_cards(
         [
             (
                 "Trošak energije",
                 money(full.summary["cost_eur"]),
-                f"{comparison['cost_saving_pct']:+.1f}% prema Baseline",
+                f"{comparison['cost_saving_pct']:+.1f}% u odnosu na Baseline",
                 "good" if comparison["cost_saving_pct"] >= 0 else "bad",
             ),
             (
                 "Vršna snaga mreže",
                 kw(full.summary["peak_grid_kw"]),
-                f"{comparison['peak_grid_reduction_pct']:+.1f}% prema Baseline",
+                f"{comparison['peak_grid_reduction_pct']:+.1f}% u odnosu na Baseline",
                 "good" if comparison["peak_grid_reduction_pct"] >= 0 else "bad",
             ),
             (
                 "Udeo obnovljive energije",
                 pct(full.summary["renewable_share_pct"]),
-                f"{comparison['renewable_share_gain_pp']:+.1f} pp prema Baseline",
+                f"{comparison['renewable_share_gain_pp']:+.1f} procentnih poena u odnosu na Baseline",
                 "good" if comparison["renewable_share_gain_pp"] >= 0 else "neutral",
             ),
             (
@@ -73,18 +73,18 @@ def _render_overview(
 
     parameter_grid(
         [
-            ("Scenario", metadata.get("scenario", scenario_label)),
+            ("Ispitivani scenario", metadata.get("scenario", scenario_label)),
             ("Izvor podataka", metadata.get("data_source", "—")),
             ("Konfiguracioni ID", metadata.get("config_id", config_fingerprint(active_config))),
-            ("Seed", str(metadata.get("seed", active_config.seed))),
+            ("Početno stanje generatora", str(metadata.get("seed", active_config.seed))),
             ("Broj poslova", str(int(base.summary["total_jobs"]))),
             ("Vremenski korak", f"{active_config.step_minutes} min"),
         ],
         title="Reproduktivnost eksperimenta",
     )
     method_note(
-        "Interpretacija razlika",
-        "Baseline, Workload Flex i Full Flex koriste isti workload i isti energetski vremenski niz. Prikazane procentualne razlike zato predstavljaju efekat kontrolne politike unutar ove simulacione postavke.",
+        "Tumačenje razlika",
+        "Sva tri režima koriste isti skup poslova i isti energetski vremenski niz. Prikazane razlike zato predstavljaju efekat upravljačke politike u datoj postavci simulacije.",
     )
 
     summary = _comparison_table(results)
@@ -98,7 +98,7 @@ def _render_timeseries(
     full = results["Full Flex"]
     section(
         "Vremenske serije",
-        "Odgovor sistema kroz vreme omogućava proveru peak shaving ponašanja i reakcije na mrežni limit.",
+        "Snaga preuzeta iz mreže tokom simulacionog horizonta.",
     )
     fig = go.Figure()
     for name in MODES:
@@ -127,20 +127,20 @@ def _render_timeseries(
     with left:
         cost = px.bar(
             summary,
-            x="Scenario",
-            y="Cena [EUR]",
-            color="Scenario",
+            x="Režim upravljanja",
+            y="Trošak energije [EUR]",
+            color="Režim upravljanja",
             color_discrete_map=MODE_COLORS,
             text_auto=".0f",
-            title="Ukupan trošak energije",
+            title="Ukupan trošak električne energije",
         )
         st.plotly_chart(style_figure(cost, 360, legend=False), width="stretch", config=PLOT_CONFIG)
     with right:
         peak = px.bar(
             summary,
-            x="Scenario",
-            y="Peak mreže [kW]",
-            color="Scenario",
+            x="Režim upravljanja",
+            y="Vršna snaga mreže [kW]",
+            color="Režim upravljanja",
             color_discrete_map=MODE_COLORS,
             text_auto=".1f",
             title="Vršna snaga mreže",
@@ -180,14 +180,18 @@ def _render_workload(results: dict[str, SimulationResult]) -> None:
     full = results["Full Flex"]
     jobs = full.jobs.copy()
     jobs["status"] = jobs["completed"].map({True: "Završen", False: "Nije završen"})
+    jobs_plot = jobs.copy()
+    jobs_plot["priority"] = jobs_plot["priority"].map(
+        {"HIGH": "Visok", "MEDIUM": "Srednji", "LOW": "Nizak"}
+    )
     section(
-        "Workload analiza",
-        "Raspodela zahteva i kašnjenja u Full Flex režimu prikazuje cenu fleksibilnosti na nivou poslova.",
+        "Analiza radnog opterećenja",
+        "Raspodela zahteva, resursa i kašnjenja po poslovima.",
     )
     left, right = st.columns([1.55, 1])
     with left:
         scatter = px.scatter(
-            jobs,
+            jobs_plot,
             x="arrival_h",
             y="duration_h",
             size="gpus",
@@ -195,27 +199,53 @@ def _render_workload(results: dict[str, SimulationResult]) -> None:
             hover_data=["job_id", "flexible", "deadline_h", "start_delay_h"],
             title="Dolazak, trajanje i zahtev za GPU resursima",
             color_discrete_map={
-                "HIGH": "#17211b",
-                "MEDIUM": PALETTE["blue"],
-                "LOW": "#9aa29d",
+                "Visok": "#17211b",
+                "Srednji": PALETTE["blue"],
+                "Nizak": "#9aa29d",
+            },
+            labels={
+                "arrival_h": "Dolazak [h]",
+                "duration_h": "Trajanje [h]",
+                "gpus": "Broj GPU uređaja",
+                "priority": "Prioritet",
             },
         )
-        scatter.update_xaxes(title="Dolazak [h]")
-        scatter.update_yaxes(title="Trajanje [h]")
+        scatter.update_layout(legend_title_text="Prioritet")
         st.plotly_chart(style_figure(scatter, 430), width="stretch", config=PLOT_CONFIG)
+        st.caption("Veličina tačke predstavlja broj GPU uređaja; boja označava prioritet posla.")
     with right:
         delay = px.histogram(
             jobs[jobs["completed"]],
             x="start_delay_h",
             nbins=20,
             title="Raspodela kašnjenja početka",
+            labels={"start_delay_h": "Kašnjenje [h]"},
         )
         delay.update_xaxes(title="Kašnjenje [h]")
         delay.update_yaxes(title="Broj poslova")
         delay.update_traces(marker_color=PALETTE["green"])
         st.plotly_chart(style_figure(delay, 430, legend=False), width="stretch", config=PLOT_CONFIG)
 
-    st.dataframe(jobs, width="stretch", hide_index=True, height=440)
+    jobs_view = jobs.drop(columns=["completed"]).rename(
+        columns={
+            "job_id": "ID posla",
+            "arrival_h": "Dolazak [h]",
+            "gpus": "GPU uređaji",
+            "duration_h": "Trajanje [h]",
+            "priority": "Prioritet",
+            "flexible": "Fleksibilan",
+            "deadline_h": "Rok [h]",
+            "started_h": "Početak [h]",
+            "completed_h": "Završetak [h]",
+            "start_delay_h": "Kašnjenje početka [h]",
+            "performance_loss_pct": "Gubitak performansi [%]",
+            "deadline_violation": "Prekoračen rok",
+            "status": "Status",
+        }
+    )
+    for column in ("Fleksibilan", "Prekoračen rok"):
+        jobs_view[column] = jobs_view[column].map({True: "✓", False: "—"})
+    st.dataframe(jobs_view, width="stretch", hide_index=True, height=440)
 
 
 def _render_audit(
@@ -223,17 +253,17 @@ def _render_audit(
     active_config: SimulationConfig,
 ) -> None:
     section(
-        "Podaci i trag eksperimenta",
-        "Konfiguracija, događaji kontrolera i agregirani rezultati dostupni su za proveru i izvoz.",
+        "Podaci i evidencija simulacije",
+        "Konfiguracija, događaji i izvoz podataka.",
     )
     config_df = config_table(active_config)
     summary_df = _comparison_table(results)
-    events = results["Full Flex"].events
+    events = results["Full Flex"].events.copy()
 
     config_col, export_col = st.columns([1.2, 1])
     with config_col:
         st.markdown("**Konfiguracija**")
-        st.dataframe(config_df, width="stretch", hide_index=True, height=420)
+        st.dataframe(config_df, width="stretch", hide_index=True, height=300)
     with export_col:
         st.markdown("**Izvoz**")
         st.download_button(
@@ -244,25 +274,47 @@ def _render_audit(
             width="stretch",
         )
         st.download_button(
-            "Preuzmi Full Flex vremensku seriju (CSV)",
+            "Preuzmi vremensku seriju (CSV)",
             results["Full Flex"].timeseries.to_csv(index=False).encode("utf-8"),
             "dsx_flex_timeseries.csv",
             "text/csv",
             width="stretch",
         )
         st.download_button(
-            "Preuzmi Full Flex poslove (CSV)",
+            "Preuzmi podatke o poslovima (CSV)",
             results["Full Flex"].jobs.to_csv(index=False).encode("utf-8"),
             "dsx_flex_jobs.csv",
             "text/csv",
             width="stretch",
         )
 
-    st.markdown("**Događaji kontrolera — Full Flex**")
+    st.markdown("**Događaji upravljača — Full Flex**")
     if events.empty:
-        st.caption("Tokom eksperimenta nisu zabeleženi diskretni događaji kontrolera.")
+        st.caption("Tokom simulacije nisu zabeleženi diskretni događaji upravljača.")
     else:
-        st.dataframe(events, width="stretch", hide_index=True, height=360)
+        event_labels = {
+            "GRID_EVENT_START": "Početak mrežnog događaja",
+            "GRID_EVENT_END": "Kraj mrežnog događaja",
+            "HIGH_PRICE": "Visoka cena energije",
+            "RENEWABLE_SURPLUS": "Višak obnovljive energije",
+            "POWER_CAP_CHANGE": "Promena ograničenja GPU snage",
+            "JOB_DELAY": "Odlaganje poslova",
+            "GRID_LIMIT_EXCEEDED": "Prekoračenje mrežnog limita",
+            "GRID_COMPLIANCE_RESTORED": "Usklađenost sa mrežnim limitom obnovljena",
+        }
+        event_view = events.copy()
+        event_view["category_label"] = event_view["category"].map(event_labels).fillna(event_view["category"])
+        event_view = event_view.rename(
+            columns={
+                "timestamp": "Vreme",
+                "category_label": "Događaj",
+                "message": "Opis",
+                "value": "Vrednost",
+                "step": "Korak",
+                "category": "Kod događaja",
+            }
+        )[["Vreme", "Događaj", "Opis", "Vrednost", "Korak", "Kod događaja"]]
+        st.dataframe(event_view, width="stretch", hide_index=True, height=260)
 
 
 def render_results(
@@ -272,7 +324,7 @@ def render_results(
     active_config: SimulationConfig,
     scenario_label: str,
 ) -> None:
-    if st.button("← Izmeni eksperiment", key="back_to_experiment"):
+    if st.button("← Izmeni postavku", key="back_to_experiment"):
         st.session_state["navigation"] = "Eksperiment"
         st.rerun()
 
@@ -281,7 +333,7 @@ def render_results(
         return
 
     overview_tab, series_tab, workload_tab, audit_tab = st.tabs(
-        ["Sažetak", "Vremenske serije", "Workload", "Podaci i izvoz"]
+        ["Sažetak", "Vremenske serije", "Radno opterećenje", "Podaci i izvoz"]
     )
     with overview_tab:
         _render_overview(results, comparison, active_config, scenario_label)
