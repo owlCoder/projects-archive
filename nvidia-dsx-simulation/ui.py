@@ -24,13 +24,11 @@ PALETTE = {
 
 
 def apply_theme() -> None:
-    """Load the application stylesheet from the repository."""
     css_path = Path(__file__).parent / "assets" / "styles.css"
     st.html(f"<style>{css_path.read_text(encoding='utf-8')}</style>")
 
 
 def html_block(content: str) -> None:
-    """Render trusted layout markup without Markdown transformations."""
     st.html(content)
 
 
@@ -116,37 +114,6 @@ def method_note(title: str, text: str) -> None:
         </aside>
         """,
     )
-
-
-def right_panel_anchor() -> None:
-    html_block('<div class="right-panel-anchor"></div>')
-
-
-def right_heading(title: str, copy: str = "") -> None:
-    html_block(
-        f"""
-        <div class="right-heading">
-            <div class="right-heading-code">KONTROLA</div>
-            <div class="right-heading-title">{html.escape(title)}</div>
-            <div class="right-heading-copy">{html.escape(copy)}</div>
-        </div>
-        """,
-    )
-
-
-def run_state(title: str, value: str, tone: str = "neutral") -> None:
-    safe_tone = tone if tone in {"neutral", "good", "warn", "bad"} else "neutral"
-    html_block(
-        f'<div class="run-state"><span>{html.escape(title)}</span><strong class="{safe_tone}">{html.escape(value)}</strong></div>',
-    )
-
-
-def mini_metrics(items: list[tuple[str, str]]) -> None:
-    cells = "".join(
-        f'<div class="mini-metric"><span>S{index:02d} · {html.escape(label)}</span><strong>{html.escape(value)}</strong></div>'
-        for index, (label, value) in enumerate(items, 1)
-    )
-    html_block(f'<div class="mini-metrics">{cells}</div>')
 
 
 def run_summary_panel(summary: dict[str, float | int | str] | None) -> None:

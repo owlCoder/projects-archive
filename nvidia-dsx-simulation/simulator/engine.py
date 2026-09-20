@@ -95,12 +95,6 @@ def run_simulation(
     external_profiles: ExternalProfiles | None = None,
     jobs: Sequence[Job] | None = None,
 ) -> SimulationResult:
-    """Run one control mode over a deterministic workload and environment.
-
-    When ``jobs`` is supplied, the sequence is deep-copied before execution so
-    multiple control modes can be compared against exactly the same workload
-    realization without sharing mutable runtime state.
-    """
     config.validate()
     profiles = external_profiles or generate_external_profiles(config)
     if len(profiles.frame) < config.steps:

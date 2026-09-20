@@ -124,7 +124,6 @@ def config_fingerprint(config: SimulationConfig) -> str:
 
 
 def run_all(config: SimulationConfig, external: ExternalProfiles) -> dict[str, SimulationResult]:
-    """Evaluate all control modes against one identical workload realization."""
     workload = generate_jobs(config)
     return {
         mode: run_simulation(config, mode, external, jobs=workload)

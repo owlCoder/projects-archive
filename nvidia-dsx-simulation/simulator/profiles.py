@@ -170,7 +170,6 @@ def _scale_to_capacity(values: np.ndarray, capacity_kw: float) -> np.ndarray:
 
 
 def generate_public_external_profiles(config: SimulationConfig) -> ExternalProfiles:
-    """Build an external profile from the bundled ENTSO-E Austria sample."""
     config.validate()
     source = _resample_public_profile(_read_public_profile(), config)
     solar = _scale_to_capacity(

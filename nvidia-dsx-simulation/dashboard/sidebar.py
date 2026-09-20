@@ -6,7 +6,6 @@ from ui import html_block
 
 
 def render_sidebar() -> None:
-    """Optional compact project information for deployments that enable the sidebar."""
     with st.sidebar:
         html_block(
             """
