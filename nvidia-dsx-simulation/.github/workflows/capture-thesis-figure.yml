@@ -1,0 +1,54 @@
+name: Capture thesis figure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/capture-thesis-figure.yml"
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: pip install -r requirements.txt playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Apply thesis experiment defaults for capture
+        run: |
+          sed -i 's/step_minutes: int = 15/step_minutes: int = 30/' simulator/config.py
+          sed -i 's/num_gpus: int = 128/num_gpus: int = 224/' simulator/config.py
+          sed -i 's/max_delay_hours: float = 6.0/max_delay_hours: float = 2.0/' simulator/config.py
+      - name: Start Streamlit
+        run: |
+          streamlit run app.py --server.headless true --server.port 8501 > /tmp/streamlit.log 2>&1 &
+          for i in {1..60}; do
+            if curl -fsS http://127.0.0.1:8501/_stcore/health >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/streamlit.log
+          exit 1
+      - name: Capture experiment page
+        run: |
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page(viewport={"width": 1600, "height": 1200}, device_scale_factor=1)
+              page.goto("http://127.0.0.1:8501", wait_until="networkidle")
+              page.wait_for_timeout(2500)
+              page.screenshot(path="thesis_figure_5_1_1_2025.png", full_page=True)
+              browser.close()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thesis-figure-2025
+          path: thesis_figure_5_1_1_2025.png
+          if-no-files-found: error
