@@ -82,14 +82,15 @@ def _data_source_controls(current_config: SimulationConfig) -> None:
 
     if st.session_state.data_source == PUBLIC_PROFILE_LABEL:
         notice(
-            "OPSD/ENTSO-E javni profil: Austrija, 4–10. jun 2018, 15-minutni podaci. "
-            "Cena i proizvodnja su istorijske; OIE je skaliran na kapacitet simulacije, "
+            "ENTSO-E javni profil: Austrija, 1–14. jun 2025. Proizvodnja je na 15 minuta, "
+            "a day-ahead cena je po tržišnom satu i ponovljena na četiri 15-minutna koraka. "
+            "OIE je skaliran na kapacitet simulacije, "
             "a mrežni limit je parametar data-centra.",
             "info",
         )
-        if current_config.days > 7:
-            notice("Javni profil pokriva najviše 7 dana. Za duži horizont koristi generisani ili sopstveni profil.", "warning")
-        st.caption("Izvor: data/public_profile_at_2018-06-04_7d.csv · primarni izvor ENTSO-E Transparency")
+        if current_config.days > 14:
+            notice("Javni profil pokriva najviše 14 dana. Za duži horizont koristi generisani ili sopstveni profil.", "warning")
+        st.caption("Izvor: data/public_profile_at_2025-06-01_14d.csv · originalni podaci ENTSO-E Transparency")
     elif st.session_state.data_source == "Moj CSV":
         st.file_uploader(
             "CSV datoteka sa kolonama price_eur_mwh, renewable_kw i grid_limit_kw",
@@ -115,7 +116,7 @@ def _data_source_controls(current_config: SimulationConfig) -> None:
                 width="stretch",
             )
         elif st.session_state.data_source == PUBLIC_PROFILE_LABEL:
-            st.caption("Javni profil: Austrija / OPSD / ENTSO-E")
+            st.caption("Javni profil: Austrija / ENTSO-E / 1–14. jun 2025")
         elif st.session_state.data_source == "Referentni CSV":
             st.caption("Datoteka: data/example_timeseries_7d.csv")
         else:

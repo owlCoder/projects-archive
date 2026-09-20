@@ -16,9 +16,9 @@ class ExternalProfiles:
     frame: pd.DataFrame
 
 
-PUBLIC_PROFILE_LABEL = "Javni istorijski profil (OPSD)"
-PUBLIC_PROFILE_FILENAME = "public_profile_at_2018-06-04_7d.csv"
-PUBLIC_PROFILE_DAYS = 7
+PUBLIC_PROFILE_LABEL = "Javni istorijski profil (ENTSO-E)"
+PUBLIC_PROFILE_FILENAME = "public_profile_at_2025-06-01_14d.csv"
+PUBLIC_PROFILE_DAYS = 14
 PUBLIC_PROFILE_STEP_MINUTES = 15
 
 
@@ -123,7 +123,7 @@ def _read_public_profile() -> pd.DataFrame:
     if missing:
         raise ValueError(f"Javni profil nema obavezne kolone: {', '.join(sorted(missing))}.")
     if len(frame) != PUBLIC_PROFILE_DAYS * 24 * 60 // PUBLIC_PROFILE_STEP_MINUTES:
-        raise ValueError("Javni profil nema očekivanih sedam dana podataka.")
+        raise ValueError("Javni profil nema očekivanih četrnaest dana podataka.")
     if not frame[sorted(required - {"timestamp"})].notna().all().all():
         raise ValueError("Javni profil sadrži prazne vrednosti.")
     if not frame["timestamp"].is_monotonic_increasing:
@@ -134,7 +134,7 @@ def _read_public_profile() -> pd.DataFrame:
 def _resample_public_profile(frame: pd.DataFrame, config: SimulationConfig) -> pd.DataFrame:
     if config.days > PUBLIC_PROFILE_DAYS:
         raise ValueError(
-            "Javni OPSD profil pokriva sedam dana. Za dužu simulaciju koristi generisani profil "
+            "Javni ENTSO-E profil pokriva četrnaest dana. Za dužu simulaciju koristi generisani profil "
             "ili učitaj sopstveni CSV."
         )
 
@@ -170,7 +170,7 @@ def _scale_to_capacity(values: np.ndarray, capacity_kw: float) -> np.ndarray:
 
 
 def generate_public_external_profiles(config: SimulationConfig) -> ExternalProfiles:
-    """Build an external profile from the bundled public OPSD/ENTSO-E sample."""
+    """Build an external profile from the bundled ENTSO-E Austria sample."""
     config.validate()
     source = _resample_public_profile(_read_public_profile(), config)
     solar = _scale_to_capacity(

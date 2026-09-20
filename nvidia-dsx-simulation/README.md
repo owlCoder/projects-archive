@@ -56,8 +56,9 @@ Podržani su:
 - vremenski promenljiv mrežni limit;
 - programski mrežni događaj sa redukcijom raspoložive snage.
 
-Početni izvor je javni istorijski profil OPSD/ENTSO-E za Austriju, izveden iz
-15-minutnih podataka za 4–10. jun 2018. Profil može da se učita i kao ugrađeni
+Početni izvor je javni istorijski profil ENTSO-E za Austriju, za 1–14. jun 2025.
+Proizvodnja je na 15 minuta, a day-ahead cena po tržišnom satu je preneta na
+četiri odgovarajuća 15-minutna koraka. Profil može da se učita i kao ugrađeni
 referentni CSV, generiše sintetički u aplikaciji ili dostavi kao sopstvena CSV
 datoteka.
 
@@ -83,7 +84,7 @@ timestamp,grid_event
 
 Ako je `timestamp` prisutan, razmak između redova mora odgovarati izabranom vremenskom koraku simulacije. Broj redova mora biti najmanje jednak broju simulacionih koraka.
 
-Javni skup `data/public_profile_at_2018-06-04_7d.csv` pokriva sedam dana pri
+Javni skup `data/public_profile_at_2025-06-01_14d.csv` pokriva četrnaest dana pri
 rezoluciji od 15 minuta. Sintetički referentni skup `data/example_timeseries_7d.csv`
 ostaje dostupan za kontrolisane eksperimente.
 
