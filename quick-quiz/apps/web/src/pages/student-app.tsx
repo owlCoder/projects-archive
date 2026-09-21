@@ -19,7 +19,7 @@ export function StudentApp() {
   const [passcode, setPasscode] = useState('');
   const [submitOpen, setSubmitOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
-  const textSaveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const textSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
