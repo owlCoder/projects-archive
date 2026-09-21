@@ -1,2 +1,4 @@
 import { describe, expect, it } from 'vitest'; import { normalizeStudentIndex } from './student-index.js'; import { scoreChoice } from './scoring.js'; import { finalizeStatus } from './attempt.js';
+import { seededOrder } from './randomization.js';
 describe('exam domain invariants',()=>{it('normalizes common indexes',()=>expect(normalizeStudentIndex(' sw 42/2024 ')).toBe('SW-42/2024'));it('does not reward selecting every option',()=>expect(scoreChoice(['a','b','c'],{correctOptionIds:['a','b']},2)).toBe(0));it('expiry wins over manual submit',()=>expect(finalizeStatus('IN_PROGRESS',new Date('2026-01-02'),new Date('2026-01-01'),true)).toBe('AUTO_SUBMITTED'));});
+describe('randomization',()=>{it('reproduces a seeded order',()=>expect(seededOrder(['a','b','c'],'audit-seed')).toEqual(seededOrder(['a','b','c'],'audit-seed')));});
