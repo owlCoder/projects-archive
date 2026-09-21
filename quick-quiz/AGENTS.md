@@ -1,0 +1,47 @@
+# Quick Quiz agent instructions
+
+Read before editing this repository.
+
+## Source of truth
+
+1. `docs/PRODUCT_SPEC.md`
+2. `docs/ARCHITECTURE.md`
+3. `docs/DESIGN_SYSTEM.md`
+4. `docs/DATA_MODEL.md`
+5. `docs/TERRA_PROMPT.md` for the current full-MVP implementation mission
+
+If code and docs conflict during the initial implementation, fix the code to match the docs unless an ADR explicitly records a justified change.
+
+## Non-negotiables
+
+- Never modify `owlCoder/predmeti-ftn`; it is read-only reference material only.
+- Use latest stable dependencies, never prereleases without an ADR.
+- Node 24 LTS + pnpm 12 baseline.
+- Custom light-first Academic Precision UI; dark mode supported.
+- No generic shadcn/generated dashboard aesthetic.
+- Frontend feature architecture and public feature APIs.
+- Backend modular Clean Architecture.
+- One primary responsibility per file.
+- No mega pages/services/repositories.
+- Server-authoritative timing, attempt state and grading.
+- Immutable attempt snapshots.
+- Correct answer keys must never reach student API payloads.
+- Autosave = local recovery + server persistence.
+- Anti-cheat events are signals for review, not automatic guilt/point penalties.
+- AI grading import is suggestion-only until an assistant confirms it.
+- No real secrets or real student personal data in repository/seed.
+
+## Before pushing
+
+Run from clean local checkout:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm test:e2e
+```
+
+Also recreate/seed an empty PostgreSQL database and manually exercise the OIB demo flow.
