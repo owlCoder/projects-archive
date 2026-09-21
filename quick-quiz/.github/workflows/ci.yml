@@ -21,6 +21,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://quickquiz:quickquiz@localhost:5432/quickquiz?schema=public
       API_ORIGIN: http://127.0.0.1:5173
+      PLAYWRIGHT_DATABASE_URL: postgresql://quickquiz:quickquiz@localhost:5432/quickquiz?schema=public
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -30,7 +31,7 @@ jobs:
         with:
           node-version: 24.21.0
           cache: pnpm
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @quick-quiz/api exec prisma generate
       - run: pnpm db:migrate
       - run: pnpm db:seed
