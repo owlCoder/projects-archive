@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-const databaseUrl = process.env.DATABASE_URL ?? 'postgresql://quickquiz:quickquiz@localhost:5433/quickquiz?schema=public';
+const databaseUrl = process.env.PLAYWRIGHT_DATABASE_URL ?? process.env.DATABASE_URL ?? 'postgresql://quickquiz:quickquiz@localhost:5433/quickquiz?schema=public';
 export default defineConfig({
   testDir: './e2e', timeout: 30_000, fullyParallel: false, retries: 0,
   use: { baseURL: 'http://127.0.0.1:5173', trace: 'retain-on-failure' },
