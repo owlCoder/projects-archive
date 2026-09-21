@@ -15,9 +15,9 @@ class SimulationConfig:
     jobs_per_day: int = 45
     avg_gpus_per_job: int = 12
     avg_duration_hours: float = 2.5
-    flexible_share: float = 0.5
+    flexible_share: float = 0.3
     high_priority_share: float = 0.25
-    max_delay_hours: float = 6.0
+    max_delay_hours: float = 12.0
     base_grid_limit_kw: float = 110.0
     grid_event_enabled: bool = True
     grid_event_start_hour: int = 17
@@ -27,12 +27,12 @@ class SimulationConfig:
     renewable_capacity_kw: float = 35.0
     price_profile: str = "Time-of-use"
     constant_price_eur_mwh: float = 75.0
-    high_price_threshold_eur_mwh: float = 110.0
+    high_price_threshold_eur_mwh: float = 90.0
     enable_workload_shifting: bool = True
     enable_power_capping: bool = True
     renewable_aware: bool = True
     grid_response: bool = True
-    peak_shaving_target_ratio: float = 0.78
+    peak_shaving_target_ratio: float = 0.60
     min_power_cap_ratio: float = 0.6
     performance_penalty_alpha: float = 1.2
     priority_weight: float = 55.0

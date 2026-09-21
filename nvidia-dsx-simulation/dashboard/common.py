@@ -16,6 +16,7 @@ from simulator.scenarios import scenario_config
 
 MODES = ("Baseline", "Workload Flex", "Full Flex")
 SCENARIOS = ("Balansiran", "Grid događaj", "Visoka cena", "Visoki obnovljivi izvori")
+DEFAULT_CONFIG_VERSION = 2
 
 
 def pct(value: float) -> str:
@@ -254,9 +255,17 @@ def initialize_state() -> None:
         state["scenario_profile"] = "Balansiran"
         state["data_source"] = PUBLIC_PROFILE_LABEL
         state["navigation"] = "Eksperiment"
+        state["default_config_version"] = DEFAULT_CONFIG_VERSION
     else:
         _migrate_legacy_state()
-        state.setdefault("scenario_profile", state.get("scenario_choice", "Balansiran"))
+        if state.get("default_config_version", 0) < DEFAULT_CONFIG_VERSION:
+            apply_scenario("Balansiran")
+            state["scenario_choice"] = "Balansiran"
+            state["scenario_profile"] = "Balansiran"
+            state["data_source"] = PUBLIC_PROFILE_LABEL
+            state["default_config_version"] = DEFAULT_CONFIG_VERSION
+        else:
+            state.setdefault("scenario_profile", state.get("scenario_choice", "Balansiran"))
 
     if state.pop("redirect_to_results", False):
         state["navigation"] = "Rezultati"

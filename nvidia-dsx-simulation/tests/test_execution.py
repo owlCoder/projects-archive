@@ -2,6 +2,7 @@ from dashboard.common import config_fingerprint, run_all_timed
 from simulator.config import SimulationConfig
 from simulator.engine import run_simulation
 from simulator.profiles import generate_external_profiles
+from simulator.profiles import generate_public_external_profiles
 
 
 def test_event_log_is_chronological_and_bounded():
@@ -34,6 +35,16 @@ def test_run_summary_matches_default_simulation():
     assert summary["modes"] == len(results) == 3
     assert summary["scheduler_decisions"] == config.steps * 3
     assert summary["execution_seconds"] >= 0
+
+
+def test_full_flex_reduces_cost_for_the_default_public_profile():
+    """Keep the first-run dashboard comparison aligned with the demo claim."""
+    config = SimulationConfig()
+    profiles = generate_public_external_profiles(config)
+    baseline = run_simulation(config, "Baseline", profiles)
+    full_flex = run_simulation(config, "Full Flex", profiles)
+    assert full_flex.summary["cost_eur"] < baseline.summary["cost_eur"]
+    assert full_flex.summary["deadline_violation_pct"] <= baseline.summary["deadline_violation_pct"]
 
 
 def test_control_modes_receive_the_same_workload_realization():
