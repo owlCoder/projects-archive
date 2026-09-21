@@ -139,6 +139,7 @@ export class PrismaSessionPort implements SessionPort {
 
   async schedule(actorId: string, id: string) {
     const session = await prisma.examSession.findUniqueOrThrow({ where: { id }, include: { templateVersion: { include: { template: true, rules: true } } } });
+    if (session.status !== 'DRAFT') throw new Error('Only draft sessions can be scheduled.');
     if (!session.templateVersion?.publishedAt || session.templateVersion.template.subjectId !== session.subjectId) throw new Error('Session requires a published matching template version.');
     if (session.closesAt <= session.opensAt || session.attemptDurationSeconds <= 0) throw new Error('Session timing is invalid.');
     const templateRules = rules(session.templateVersion.rules);
@@ -162,7 +163,7 @@ export class PrismaSessionPort implements SessionPort {
 
     return prisma.$transaction(async (db) => {
       const current = await db.examSession.findUniqueOrThrow({ where: { id } });
-      if (current.status !== 'DRAFT' && current.status !== 'SCHEDULED') throw new Error('Only draft or scheduled sessions can be scheduled.');
+      if (current.status !== 'DRAFT') throw new Error('Session was already scheduled.');
       await db.examSessionCandidate.deleteMany({ where: { examSessionId: id } });
       await db.examSessionCandidate.createMany({ data: frozenPool });
       const updated = await db.examSession.update({ where: { id }, data: { status: 'SCHEDULED' } });
