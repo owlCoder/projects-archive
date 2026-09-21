@@ -105,6 +105,7 @@ model Enrollment {
   groupCode String?
   isActive Boolean @default(true)
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
   subject Subject @relation(fields:[subjectId],references:[id])
   student Student @relation(fields:[studentId],references:[id])
   @@unique([subjectId,studentId])

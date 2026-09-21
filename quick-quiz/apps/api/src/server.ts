@@ -8,6 +8,8 @@ import { PrismaAuthPort } from './modules/auth/infrastructure/prisma-auth-port.j
 import { registerAuthRoutes } from './modules/auth/http/auth.routes.js';
 import { registerSubjectRoutes } from './modules/subjects/http/subject.routes.js';
 import { PrismaSubjectPort } from './modules/subjects/infrastructure/prisma-subject-port.js';
+import { PrismaStudentPort } from './modules/students/infrastructure/prisma-student-port.js';
+import { registerStudentRoutes } from './modules/students/http/student.routes.js';
 
 export function buildServer() {
   const app=Fastify({logger:false});
@@ -17,6 +19,7 @@ export function buildServer() {
   registerAttemptRoutes(app,new PrismaAttemptPort());
   registerAuthRoutes(app,new PrismaAuthPort());
   registerSubjectRoutes(app,new PrismaSubjectPort(),new PrismaAuthPort());
+  registerStudentRoutes(app,new PrismaStudentPort(),new PrismaAuthPort());
   return app;
 }
 const app=buildServer();if(import.meta.url===`file://${process.argv[1]}`)app.listen({port:3001,host:'0.0.0.0'});
