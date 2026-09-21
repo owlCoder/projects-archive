@@ -1,0 +1,187 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  ASSISTANT
+}
+enum QuestionType {
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+  SHORT_TEXT
+  LONG_TEXT
+}
+enum QuestionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  AUTO_SUBMITTED
+  GRADED
+  INVALIDATED
+}
+enum GradingStatus {
+  NOT_READY
+  AUTO_GRADED
+  NEEDS_REVIEW
+  GRADED
+}
+enum ReleaseMode {
+  HIDDEN
+  SCORE_ONLY
+  FULL_REVIEW
+}
+
+model AdminUser {
+  id String @id @default(uuid())
+  email String @unique
+  displayName String
+  passwordHash String
+  role Role @default(ASSISTANT)
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Subject {
+  id String @id @default(uuid())
+  code String @unique
+  name String
+  description String?
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  students Enrollment[]
+  questions Question[]
+  sessions ExamSession[]
+}
+
+model Student {
+  id String @id @default(uuid())
+  indexCanonical String @unique
+  indexDisplay String
+  firstName String?
+  lastName String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  enrollments Enrollment[]
+  attempts Attempt[]
+}
+
+model Enrollment {
+  id String @id @default(uuid())
+  subjectId String
+  studentId String
+  groupCode String?
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  subject Subject @relation(fields:[subjectId],references:[id])
+  student Student @relation(fields:[studentId],references:[id])
+  @@unique([subjectId,studentId])
+}
+
+model Question {
+  id String @id @default(uuid())
+  subjectId String
+  status QuestionStatus @default(DRAFT)
+  currentRevisionId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  subject Subject @relation(fields:[subjectId],references:[id])
+  revisions QuestionRevision[]
+}
+
+model QuestionRevision {
+  id String @id @default(uuid())
+  questionId String
+  revisionNumber Int
+  type QuestionType
+  prompt String
+  helperText String?
+  topic String
+  difficulty Int
+  defaultPoints Decimal @db.Decimal(6,2)
+  optionsJson Json?
+  gradingKeyJson Json?
+  rubricJson Json?
+  createdAt DateTime @default(now())
+  publishedAt DateTime?
+  question Question @relation(fields:[questionId],references:[id])
+  @@unique([questionId,revisionNumber])
+}
+
+model ExamSession {
+  id String @id @default(uuid())
+  subjectId String
+  title String
+  opensAt DateTime
+  closesAt DateTime
+  attemptDurationSeconds Int
+  maxAttemptsPerStudent Int @default(1)
+  passcodeHash String?
+  resultReleaseMode ReleaseMode @default(HIDDEN)
+  resultsPublishedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  subject Subject @relation(fields:[subjectId],references:[id])
+  attempts Attempt[]
+}
+
+model Attempt {
+  id String @id @default(uuid())
+  examSessionId String
+  studentId String
+  attemptNumber Int @default(1)
+  status AttemptStatus @default(IN_PROGRESS)
+  randomSeed String
+  startedAt DateTime
+  expiresAt DateTime
+  submittedAt DateTime?
+  autoScore Decimal?
+  manualScore Decimal?
+  finalScore Decimal?
+  gradingStatus GradingStatus @default(NOT_READY)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  session ExamSession @relation(fields:[examSessionId],references:[id])
+  student Student @relation(fields:[studentId],references:[id])
+  questions AttemptQuestion[]
+  @@unique([examSessionId,studentId,attemptNumber])
+  @@index([examSessionId,status])
+}
+
+model AttemptQuestion {
+  id String @id @default(uuid())
+  attemptId String
+  orderIndex Int
+  sourceQuestionId String
+  maxPoints Decimal @db.Decimal(6,2)
+  presentationSnapshotJson Json
+  gradingSnapshotJson Json
+  createdAt DateTime @default(now())
+  attempt Attempt @relation(fields:[attemptId],references:[id])
+  answer Answer?
+  @@unique([attemptId,orderIndex])
+  @@unique([attemptId,sourceQuestionId])
+}
+
+model Answer {
+  id String @id @default(uuid())
+  attemptQuestionId String @unique
+  clientRevision Int
+  serverRevision Int @default(1)
+  answerJson Json
+  firstAnsweredAt DateTime?
+  lastSavedAt DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  question AttemptQuestion @relation(fields:[attemptQuestionId],references:[id])
+}

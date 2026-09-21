@@ -1,10 +1,11 @@
 {
   "name": "quick-quiz",
   "private": true,
-  "version": "0.0.0",
+  "type": "module",
+  "version": "1.0.0",
   "packageManager": "pnpm@12.5.1",
   "engines": {
-    "node": ">=24.21.0 <25"
+    "node": ">=24.19.0 <25"
   },
   "scripts": {
     "dev": "pnpm -r --parallel --stream dev",
@@ -13,6 +14,14 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "test:e2e": "pnpm --filter @quick-quiz/web test:e2e",
-    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build"
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "db:migrate": "pnpm --filter @quick-quiz/api prisma:migrate",
+    "db:seed": "pnpm --filter @quick-quiz/api prisma:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.2",
+    "eslint": "10.11.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.56.1"
   }
 }

@@ -1,0 +1,23 @@
+# Implementation status
+
+- [x] compatible workspace baseline and lint toolchain
+- [x] PostgreSQL Prisma schema, migration, and deterministic development seed
+- [ ] production PostgreSQL repositories and application use cases
+- [ ] administrator authentication and authorization
+- [ ] subjects and students/roster CMS with CSV validation
+- [ ] question bank revisions and all question types
+- [ ] template builder and immutable versions
+- [ ] session scheduling, policies, roster and passcodes
+- [ ] persistent student discovery, eligibility and start flow
+- [ ] immutable attempt snapshots and deterministic randomization
+- [ ] persisted autosave, local recovery and reconnect queue
+- [ ] durable worker expiry and race-safe finalization
+- [ ] automatic grading and manual text review
+- [ ] AI JSONL suggestions workflow
+- [ ] results release and CSV/XLSX/JSON export
+- [ ] live monitor, anti-cheat events and audit viewer
+- [ ] complete Academic Precision CMS/student UI and responsive QA
+- [ ] unit, database integration, API security and concurrency tests
+- [ ] Playwright end-to-end coverage and visual QA
+- [ ] complete README and ADR set
+- [ ] clean full verification, commit and push
