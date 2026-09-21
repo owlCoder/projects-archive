@@ -15,4 +15,20 @@ jobs:
       - uses: pnpm/action-setup@v4
         with: { version: '12.5.1' }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      - run: pnpm --filter @quick-quiz/api exec prisma generate
+        env:
+          DATABASE_URL: postgresql://quickquiz:quickquiz@localhost:5432/quickquiz?schema=public
+      - run: pnpm db:migrate
+        env:
+          DATABASE_URL: postgresql://quickquiz:quickquiz@localhost:5432/quickquiz?schema=public
+      - run: pnpm db:seed
+        env:
+          DATABASE_URL: postgresql://quickquiz:quickquiz@localhost:5432/quickquiz?schema=public
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm --filter @quick-quiz/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+        env:
+          DATABASE_URL: postgresql://quickquiz:quickquiz@localhost:5432/quickquiz?schema=public

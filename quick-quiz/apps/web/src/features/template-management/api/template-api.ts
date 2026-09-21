@@ -1,0 +1,12 @@
+import { api } from '../../../shared/api/client.js';
+export type TemplateRule={orderIndex:number;count:number;pointsEach:number;topicFilter?:string;questionTypes?:string[];difficultyMin?:number;difficultyMax?:number};
+export type TemplateDraft={subjectId:string;name:string;description?:string;shuffleQuestions:boolean;shuffleOptions:boolean;rules:TemplateRule[]};
+export type TemplateVersion={id:string;versionNumber:number;questionCount:number;maxScore:number;publishedAt?:string|null;shuffleQuestions:boolean;shuffleOptions:boolean;rules:Array<{orderIndex:number;count:number;pointsEach:number;topicFilter?:string|null}>};
+export type TemplateRecord={id:string;subjectId:string;name:string;description?:string|null;status:string;currentVersion?:TemplateVersion|null;versions?:TemplateVersion[]};
+export const listTemplates=()=>api<TemplateRecord[]>('/api/v1/admin/templates');
+export const getTemplate=(id:string)=>api<TemplateRecord>(`/api/v1/admin/templates/${id}`);
+export const createTemplate=(draft:TemplateDraft)=>api<TemplateRecord>('/api/v1/admin/templates',{method:'POST',body:JSON.stringify(draft)});
+export const saveTemplateDraft=(id:string,draft:TemplateDraft)=>api<TemplateRecord>(`/api/v1/admin/templates/${id}/draft`,{method:'PUT',body:JSON.stringify(draft)});
+export const validateTemplate=(id:string,draft?:TemplateDraft)=>api<unknown>(`/api/v1/admin/templates/${id}/validate`,{method:'POST',body:JSON.stringify(draft??{})});
+export const publishTemplate=(id:string)=>api<TemplateRecord>(`/api/v1/admin/templates/${id}/publish`,{method:'POST',body:'{}'});
+export const previewTemplate=(id:string)=>api<Array<{seed:string;questions:Array<{questionId:string;topic:string;type:string;points:number;prompt:string}>}>>(`/api/v1/admin/templates/${id}/preview`);

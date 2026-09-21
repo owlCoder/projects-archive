@@ -1,0 +1,2 @@
+import type { SessionDraft } from './session.js';
+export interface SessionPort{list(filter?:{status?:string;search?:string}):Promise<unknown>;get(id:string):Promise<unknown|null>;create(actorId:string,input:SessionDraft):Promise<unknown>;saveDraft(actorId:string,id:string,input:SessionDraft):Promise<unknown>;schedule(actorId:string,id:string):Promise<unknown>;rotatePasscode(actorId:string,id:string):Promise<{passcode:string;session:unknown}>;archive(actorId:string,id:string):Promise<void>;}

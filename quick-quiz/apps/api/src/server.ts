@@ -12,6 +12,10 @@ import { PrismaStudentPort } from './modules/students/infrastructure/prisma-stud
 import { registerStudentRoutes } from './modules/students/http/student.routes.js';
 import { registerQuestionRoutes } from './modules/questions/http/question.routes.js';
 import { PrismaQuestionPort } from './modules/questions/infrastructure/prisma-question-port.js';
+import { registerTemplateRoutes } from './modules/templates/http/template.routes.js';
+import { PrismaTemplatePort } from './modules/templates/infrastructure/prisma-template-port.js';
+import { registerSessionRoutes } from './modules/sessions/http/session.routes.js';
+import { PrismaSessionPort } from './modules/sessions/infrastructure/prisma-session-port.js';
 
 export function buildServer() {
   const app=Fastify({logger:false});
@@ -23,6 +27,8 @@ export function buildServer() {
   registerSubjectRoutes(app,new PrismaSubjectPort(),new PrismaAuthPort());
   registerStudentRoutes(app,new PrismaStudentPort(),new PrismaAuthPort());
   registerQuestionRoutes(app,new PrismaQuestionPort(),new PrismaAuthPort());
+  registerTemplateRoutes(app,new PrismaTemplatePort(),new PrismaAuthPort());
+  registerSessionRoutes(app,new PrismaSessionPort(),new PrismaAuthPort());
   return app;
 }
 const app=buildServer();if(import.meta.url===`file://${process.argv[1]}`)app.listen({port:3001,host:'0.0.0.0'});

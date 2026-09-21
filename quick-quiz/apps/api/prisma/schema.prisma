@@ -39,6 +39,22 @@ enum ReleaseMode {
   SCORE_ONLY
   FULL_REVIEW
 }
+enum TemplateStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+enum SessionStatus {
+  DRAFT
+  SCHEDULED
+  OPEN
+  CLOSED
+  ARCHIVED
+}
+enum RosterMode {
+  ALL_ACTIVE_ENROLLMENTS
+  SELECTED_STUDENTS
+}
 
 model AdminUser {
   id String @id @default(uuid())
@@ -49,7 +65,10 @@ model AdminUser {
   isActive Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  lastLoginAt DateTime?
   sessions AdminSession[]
+  templates ExamTemplate[]
+  createdSessions ExamSession[] @relation("SessionCreator")
 }
 
 model AdminSession {
@@ -84,6 +103,7 @@ model Subject {
   students Enrollment[]
   questions Question[]
   sessions ExamSession[]
+  templates ExamTemplate[]
 }
 
 model Student {
@@ -96,6 +116,7 @@ model Student {
   updatedAt DateTime @updatedAt
   enrollments Enrollment[]
   attempts Attempt[]
+  sessionEligibility ExamSessionStudent[]
 }
 
 model Enrollment {
@@ -148,18 +169,30 @@ model QuestionRevision {
 model ExamSession {
   id String @id @default(uuid())
   subjectId String
+  templateVersionId String?
   title String
+  status SessionStatus @default(DRAFT)
   opensAt DateTime
   closesAt DateTime
   attemptDurationSeconds Int
   maxAttemptsPerStudent Int @default(1)
+  passcodeEnabled Boolean @default(false)
   passcodeHash String?
+  passcodeVersion Int @default(0)
+  rosterMode RosterMode @default(ALL_ACTIVE_ENROLLMENTS)
   resultReleaseMode ReleaseMode @default(HIDDEN)
   resultsPublishedAt DateTime?
+  antiCheatPolicyJson Json?
+  createdByAdminId String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   subject Subject @relation(fields:[subjectId],references:[id])
+  templateVersion ExamTemplateVersion? @relation(fields:[templateVersionId],references:[id])
   attempts Attempt[]
+  selectedStudents ExamSessionStudent[]
+  candidateQuestions ExamSessionCandidate[]
+  createdBy AdminUser? @relation("SessionCreator",fields:[createdByAdminId],references:[id])
+  @@index([status,opensAt])
 }
 
 model Attempt {
@@ -230,6 +263,7 @@ model AttemptQuestion {
   attemptId String
   orderIndex Int
   sourceQuestionId String
+  sourceRevisionId String?
   maxPoints Decimal @db.Decimal(6,2)
   presentationSnapshotJson Json
   gradingSnapshotJson Json
@@ -251,4 +285,78 @@ model Answer {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   question AttemptQuestion @relation(fields:[attemptQuestionId],references:[id])
+}
+
+model ExamTemplate {
+  id String @id @default(uuid())
+  subjectId String
+  name String
+  description String?
+  status TemplateStatus @default(DRAFT)
+  currentVersionId String?
+  createdByAdminId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  subject Subject @relation(fields:[subjectId],references:[id])
+  createdBy AdminUser? @relation(fields:[createdByAdminId],references:[id])
+  versions ExamTemplateVersion[]
+  @@index([subjectId,status])
+}
+
+model ExamTemplateVersion {
+  id String @id @default(uuid())
+  examTemplateId String
+  versionNumber Int
+  questionCount Int
+  maxScore Decimal @db.Decimal(8,2)
+  shuffleQuestions Boolean @default(true)
+  shuffleOptions Boolean @default(true)
+  createdByAdminId String?
+  createdAt DateTime @default(now())
+  publishedAt DateTime?
+  template ExamTemplate @relation(fields:[examTemplateId],references:[id],onDelete:Cascade)
+  rules ExamTemplateRule[]
+  sessions ExamSession[]
+  @@unique([examTemplateId,versionNumber])
+  @@index([examTemplateId,publishedAt])
+}
+
+model ExamTemplateRule {
+  id String @id @default(uuid())
+  templateVersionId String
+  orderIndex Int
+  count Int
+  pointsEach Decimal @db.Decimal(6,2)
+  topicFilter String?
+  questionTypesJson Json?
+  difficultyMin Int?
+  difficultyMax Int?
+  requiredTagsJson Json?
+  excludedTagsJson Json?
+  templateVersion ExamTemplateVersion @relation(fields:[templateVersionId],references:[id],onDelete:Cascade)
+  @@unique([templateVersionId,orderIndex])
+}
+
+model ExamSessionStudent {
+  id String @id @default(uuid())
+  examSessionId String
+  studentId String
+  isEligible Boolean @default(true)
+  createdAt DateTime @default(now())
+  session ExamSession @relation(fields:[examSessionId],references:[id],onDelete:Cascade)
+  student Student @relation(fields:[studentId],references:[id])
+  @@unique([examSessionId,studentId])
+}
+
+model ExamSessionCandidate {
+  id String @id @default(uuid())
+  examSessionId String
+  questionId String
+  revisionId String
+  ruleOrderIndex Int
+  pointsEach Decimal @db.Decimal(6,2)
+  createdAt DateTime @default(now())
+  session ExamSession @relation(fields:[examSessionId],references:[id],onDelete:Cascade)
+  @@unique([examSessionId,revisionId])
+  @@index([examSessionId,ruleOrderIndex])
 }
