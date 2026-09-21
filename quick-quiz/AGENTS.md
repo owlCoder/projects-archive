@@ -19,7 +19,9 @@ If code and docs conflict during the initial implementation, fix the code to mat
 - Node 24 LTS + pnpm 12 baseline.
 - Custom light-first Academic Precision UI; dark mode supported.
 - Use `@tapizlabs/ui` as the primary web design-system primitive/icon package. Compose its `Button`, form controls, `Surface`, `PageHeader`, modal, state and feedback primitives rather than reimplementing them. Quick Quiz keeps its own Academic Precision layouts and product-specific CSS on top.
-- Use the Tapiz `ocean` skin and `.dark` class-based dark mode unless a later design ADR changes this.
+- For proven `@tapizlabs/ui` composition patterns, use `owlCoder/tapiz-lms/apps/web` as a read-only implementation reference. In particular, prefer DS `FormError`, `InfoBanner`, `BaseModal`/`ConfirmDialog`, `PageHeader`, `Surface`, `LoadingState`, `ErrorState`, `EmptyState` and canonical buttons/inputs over page-local equivalents.
+- Import the Tapiz theme layers (`theme.css`, `tailwind-theme.css`, `fonts.css`) once at the web app root. Use the Tapiz `ocean` skin and `.dark` class-based dark mode unless a later design ADR changes this.
+- Do not copy Tapiz LMS product-specific layout, i18n, SDK, or role assumptions into Quick Quiz. Reuse the design-system patterns, not the LMS application architecture wholesale.
 - Do not reintroduce `@quick-quiz/ui` into `apps/web` for primitives already supplied by `@tapizlabs/ui`; the local package may remain for compatibility until it is deliberately removed from the workspace.
 - No generic shadcn/generated dashboard aesthetic.
 - Frontend feature architecture and public feature APIs.
@@ -39,7 +41,7 @@ If code and docs conflict during the initial implementation, fix the code to mat
 Run from a clean local checkout:
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 pnpm lint
 pnpm typecheck
 pnpm test
