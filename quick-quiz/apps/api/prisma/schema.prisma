@@ -357,6 +357,6 @@ model ExamSessionCandidate {
   pointsEach Decimal @db.Decimal(6,2)
   createdAt DateTime @default(now())
   session ExamSession @relation(fields:[examSessionId],references:[id],onDelete:Cascade)
-  @@unique([examSessionId,revisionId])
+  @@unique([examSessionId,revisionId,ruleOrderIndex])
   @@index([examSessionId,ruleOrderIndex])
 }

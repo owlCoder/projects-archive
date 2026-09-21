@@ -1,17 +1,128 @@
-export type TemplateQuestionType='SINGLE_CHOICE'|'MULTIPLE_CHOICE'|'SHORT_TEXT'|'LONG_TEXT';
-export type TemplateRule={orderIndex:number;count:number;pointsEach:number;topicFilter?:string | undefined;questionTypes?:TemplateQuestionType[] | undefined;difficultyMin?:number | undefined;difficultyMax?:number | undefined;requiredTags?:string[] | undefined;excludedTags?:string[] | undefined};
-export type TemplateDraft={subjectId:string;name:string;description?:string | undefined;shuffleQuestions:boolean;shuffleOptions:boolean;rules:TemplateRule[]};
-export type Candidate={questionId:string;revisionId:string;topic:string;type:TemplateQuestionType;difficulty:number;tags:string[];points:number;prompt:string};
-export type ValidationResult={valid:boolean;questionCount:number;maxScore:number;candidateCounts:Record<number,number>;errors:string[];warnings:string[]};
-export function validateTemplateRules(draft:TemplateDraft,candidates:Candidate[]):ValidationResult{
- const errors:string[]=[];const warnings:string[]=[];const candidateCounts:Record<number,number>={};
- if(!draft.name.trim())errors.push('Template name is required.'); if(!draft.rules.length)errors.push('At least one selection rule is required.');
- const used=new Set<string>();let maxScore=0;
- for(const rule of draft.rules){const pool=candidates.filter(c=>matchesRule(c,rule));candidateCounts[rule.orderIndex]=pool.length;maxScore+=rule.count*rule.pointsEach;if(rule.count<1)errors.push(`Rule ${rule.orderIndex+1} count must be positive.`);if(rule.pointsEach<=0)errors.push(`Rule ${rule.orderIndex+1} points must be positive.`);if(pool.length<rule.count)errors.push(`Rule ${rule.orderIndex+1} has ${pool.length} candidates but needs ${rule.count}.`);}
- const selected=assignRules(draft.rules,candidates); if(!selected)errors.push('Selection rules overlap in a way that cannot produce a unique question set.'); else selected.forEach(c=>used.add(c.questionId));
- if(selected&&used.size<draft.rules.reduce((sum,rule)=>sum+rule.count,0))errors.push('Template rules must select unique questions.');
- if(draft.rules.some(rule=>rule.count>0)&&candidates.length===0)errors.push('No published questions are available for this subject.');
- return {valid:errors.length===0,questionCount:draft.rules.reduce((sum,rule)=>sum+Math.max(0,rule.count),0),maxScore,candidateCounts,errors,warnings};
+import { seededOrder } from '../../../domain/randomization.js';
+
+export type TemplateQuestionType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'SHORT_TEXT' | 'LONG_TEXT';
+export type TemplateRule = {
+  orderIndex: number;
+  count: number;
+  pointsEach: number;
+  topicFilter?: string;
+  questionTypes?: TemplateQuestionType[];
+  difficultyMin?: number;
+  difficultyMax?: number;
+  requiredTags?: string[];
+  excludedTags?: string[];
+};
+export type TemplateDraft = {
+  subjectId: string;
+  name: string;
+  description?: string;
+  shuffleQuestions: boolean;
+  shuffleOptions: boolean;
+  rules: TemplateRule[];
+};
+export type Candidate = {
+  questionId: string;
+  revisionId: string;
+  topic: string;
+  type: TemplateQuestionType;
+  difficulty: number;
+  tags: string[];
+  points: number;
+  prompt: string;
+};
+export type ValidationResult = {
+  valid: boolean;
+  questionCount: number;
+  maxScore: number;
+  candidateCounts: Record<number, number>;
+  errors: string[];
+  warnings: string[];
+};
+export type RuleSelection = { rule: TemplateRule; candidates: Candidate[] };
+
+export function matchesRule(candidate: Candidate, rule: TemplateRule) {
+  return (!rule.topicFilter || candidate.topic.toLocaleLowerCase() === rule.topicFilter.trim().toLocaleLowerCase())
+    && (!rule.questionTypes?.length || rule.questionTypes.includes(candidate.type))
+    && (rule.difficultyMin === undefined || candidate.difficulty >= rule.difficultyMin)
+    && (rule.difficultyMax === undefined || candidate.difficulty <= rule.difficultyMax)
+    && (!rule.requiredTags?.some((tag) => !candidate.tags.includes(tag)))
+    && (!rule.excludedTags?.some((tag) => candidate.tags.includes(tag)));
 }
- export function matchesRule(candidate:Candidate,rule:TemplateRule){return (!rule.topicFilter||candidate.topic.toLocaleLowerCase()===rule.topicFilter.trim().toLocaleLowerCase())&&(!rule.questionTypes?.length||rule.questionTypes.includes(candidate.type))&&(!rule.difficultyMin||candidate.difficulty>=rule.difficultyMin)&&(!rule.difficultyMax||candidate.difficulty<=rule.difficultyMax)&&(!rule.requiredTags?.some(tag=>!candidate.tags.includes(tag)))&&(!rule.excludedTags?.some(tag=>candidate.tags.includes(tag)));}
- export function assignRules(rules:TemplateRule[],candidates:Candidate[]):Candidate[]|null{const pools=rules.map(rule=>candidates.filter(candidate=>matchesRule(candidate,rule)).sort((a,b)=>a.questionId.localeCompare(b.questionId)));const order=pools.map((pool,index)=>({pool,index})).sort((a,b)=>a.pool.length-b.pool.length);const chosen:Candidate[]=[];const used=new Set<string>();function choose(pool:Candidate[],need:number,start:number,picked:Candidate[],next:(selection:Candidate[])=>boolean):boolean{if(need===0)return next(picked);if(pool.length-start<need)return false;for(let i=start;i<pool.length;i++){const candidate=pool[i]!;if(used.has(candidate.questionId))continue;used.add(candidate.questionId);if(choose(pool,need-1,i+1,[...picked,candidate],next))return true;used.delete(candidate.questionId);}return false;}function walk(i:number):boolean{if(i===order.length)return true;const item=order[i]!;return choose(item.pool,rules[item.index]!.count,0,[],selection=>{selection.forEach(candidate=>chosen.push(candidate));if(walk(i+1))return true;selection.forEach(candidate=>{used.delete(candidate.questionId);chosen.pop();});return false;});}return walk(0)?chosen:null;}
+
+export function selectVariant(rules: TemplateRule[], candidates: Candidate[], seed: string): RuleSelection[] | null {
+  const entries = rules.map((rule, index) => ({
+    index,
+    rule,
+    pool: seededOrder(candidates.filter((candidate) => matchesRule(candidate, rule)), `${seed}:rule:${rule.orderIndex}`),
+  })).sort((left, right) => left.pool.length - right.pool.length || left.rule.orderIndex - right.rule.orderIndex);
+  const used = new Set<string>();
+  const result = new Map<number, Candidate[]>();
+
+  function walk(position: number): boolean {
+    if (position === entries.length) return true;
+    const entry = entries[position]!;
+    const picked: Candidate[] = [];
+
+    function choose(start: number, remaining: number): boolean {
+      if (remaining === 0) {
+        result.set(entry.index, [...picked]);
+        if (walk(position + 1)) return true;
+        result.delete(entry.index);
+        return false;
+      }
+      if (entry.pool.length - start < remaining) return false;
+      for (let index = start; index < entry.pool.length; index += 1) {
+        const candidate = entry.pool[index]!;
+        if (used.has(candidate.questionId)) continue;
+        used.add(candidate.questionId);
+        picked.push(candidate);
+        if (choose(index + 1, remaining - 1)) return true;
+        picked.pop();
+        used.delete(candidate.questionId);
+      }
+      return false;
+    }
+
+    return choose(0, entry.rule.count);
+  }
+
+  if (!walk(0)) return null;
+  return rules.map((rule, index) => ({ rule, candidates: result.get(index) ?? [] }));
+}
+
+export function assignRules(rules: TemplateRule[], candidates: Candidate[]): Candidate[] | null {
+  const selections = selectVariant(rules, candidates, 'feasibility');
+  return selections ? selections.flatMap((selection) => selection.candidates) : null;
+}
+
+export function validateTemplateRules(draft: TemplateDraft, candidates: Candidate[]): ValidationResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const candidateCounts: Record<number, number> = {};
+  let maxScore = 0;
+
+  if (!draft.subjectId) errors.push('Subject is required.');
+  if (!draft.name.trim()) errors.push('Template name is required.');
+  if (!draft.rules.length) errors.push('At least one selection rule is required.');
+
+  const seenOrder = new Set<number>();
+  for (const rule of draft.rules) {
+    const pool = candidates.filter((candidate) => matchesRule(candidate, rule));
+    candidateCounts[rule.orderIndex] = pool.length;
+    maxScore += Math.max(0, rule.count) * Math.max(0, rule.pointsEach);
+    if (seenOrder.has(rule.orderIndex)) errors.push(`Rule order ${rule.orderIndex + 1} is duplicated.`);
+    seenOrder.add(rule.orderIndex);
+    if (!Number.isInteger(rule.count) || rule.count < 1) errors.push(`Rule ${rule.orderIndex + 1} count must be a positive integer.`);
+    if (!(rule.pointsEach > 0)) errors.push(`Rule ${rule.orderIndex + 1} points must be positive.`);
+    if (rule.difficultyMin !== undefined && (rule.difficultyMin < 1 || rule.difficultyMin > 3)) errors.push(`Rule ${rule.orderIndex + 1} minimum difficulty must be 1–3.`);
+    if (rule.difficultyMax !== undefined && (rule.difficultyMax < 1 || rule.difficultyMax > 3)) errors.push(`Rule ${rule.orderIndex + 1} maximum difficulty must be 1–3.`);
+    if (rule.difficultyMin !== undefined && rule.difficultyMax !== undefined && rule.difficultyMin > rule.difficultyMax) errors.push(`Rule ${rule.orderIndex + 1} difficulty range is invalid.`);
+    if (pool.length < rule.count) errors.push(`Rule ${rule.orderIndex + 1} has ${pool.length} candidates but needs ${rule.count}.`);
+  }
+
+  if (draft.rules.some((rule) => rule.count > 0) && candidates.length === 0) errors.push('No published questions are available for this subject.');
+  if (!errors.length && !selectVariant(draft.rules, candidates, 'feasibility')) errors.push('Selection rules overlap in a way that cannot produce a unique question set.');
+
+  const questionCount = draft.rules.reduce((sum, rule) => sum + Math.max(0, rule.count), 0);
+  return { valid: errors.length === 0, questionCount, maxScore, candidateCounts, errors, warnings };
+}
