@@ -118,6 +118,8 @@ model Question {
   currentRevisionId String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  archivedAt DateTime?
+  createdByAdminId String?
   subject Subject @relation(fields:[subjectId],references:[id])
   revisions QuestionRevision[]
 }
@@ -137,6 +139,8 @@ model QuestionRevision {
   rubricJson Json?
   createdAt DateTime @default(now())
   publishedAt DateTime?
+  createdByAdminId String?
+  tagsJson Json?
   question Question @relation(fields:[questionId],references:[id])
   @@unique([questionId,revisionNumber])
 }
@@ -180,6 +184,20 @@ model Attempt {
   events AntiCheatEvent[]
   @@unique([examSessionId,studentId,attemptNumber])
   @@index([examSessionId,status])
+  sessions AttemptSession[]
+}
+
+model AttemptSession {
+  id String @id @default(uuid())
+  attemptId String
+  tokenHash String @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  lastHeartbeatAt DateTime?
+  revokedAt DateTime?
+  userAgentSummary String?
+  attempt Attempt @relation(fields:[attemptId],references:[id],onDelete:Cascade)
+  @@index([attemptId,revokedAt])
 }
 
 model AntiCheatEvent {
