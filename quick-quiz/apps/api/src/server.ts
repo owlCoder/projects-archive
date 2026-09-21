@@ -14,7 +14,7 @@ import { registerStudentRoutes } from './modules/students/http/student.routes.js
 export function buildServer() {
   const app=Fastify({logger:false});
   app.register(cookie);app.register(cors,{origin:process.env.API_ORIGIN??'http://localhost:5173',credentials:true});app.register(rateLimit,{max:20,timeWindow:'1 minute'});
-  app.addHook('onRequest',async(request,reply)=>reply.header('x-request-id',request.id));
+  app.addHook('onRequest',async(request,reply)=>{ reply.header('x-request-id',request.id); });
   app.get('/api/v1/health',async()=>({ok:true,serverTime:new Date().toISOString()}));
   registerAttemptRoutes(app,new PrismaAttemptPort());
   registerAuthRoutes(app,new PrismaAuthPort());
