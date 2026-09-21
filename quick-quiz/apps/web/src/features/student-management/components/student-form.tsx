@@ -1,4 +1,29 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Button, FieldLabel, FormError, Input } from '@tapizlabs/ui';
 import type { Student } from '../../../shared/api/types.js';
 import type { StudentInput } from '../api/student-api.js';
-export function StudentForm({ student, busy, error, onSave, onCancel }: { student: Student | undefined; busy: boolean; error?: string; onSave: (input: StudentInput) => Promise<unknown>; onCancel: () => void }) { const [index, setIndex] = useState(student?.indexDisplay ?? ''); const [firstName, setFirstName] = useState(student?.firstName ?? ''); const [lastName, setLastName] = useState(student?.lastName ?? ''); useEffect(() => { setIndex(student?.indexDisplay ?? ''); setFirstName(student?.firstName ?? ''); setLastName(student?.lastName ?? ''); }, [student]); async function submit(event: FormEvent) { event.preventDefault(); if (!index.trim()) return; await onSave({ index, firstName, lastName }); } return <form className="editor" onSubmit={submit}><div className="editor-header"><div><p className="eyebrow">STUDENT</p><h2>{student ? 'Edit student' : 'New student'}</h2></div><button type="button" className="quiet" onClick={onCancel}>Close</button></div><label>Student index<input value={index} placeholder="SW-42/2024" onChange={e => setIndex(e.target.value)} required /></label><div className="two-col"><label>First name<input value={firstName} onChange={e => setFirstName(e.target.value)} /></label><label>Last name<input value={lastName} onChange={e => setLastName(e.target.value)} /></label></div>{error && <p role="alert" className="form-error">{error}</p>}<div className="form-actions"><button className="quiet" type="button" onClick={onCancel}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save student'}</button></div></form>; }
+
+export function StudentForm({ student, busy, error, onSave, onCancel }: { student: Student | undefined; busy: boolean; error?: string; onSave: (input: StudentInput) => Promise<unknown>; onCancel: () => void }) {
+  const [index, setIndex] = useState(student?.indexDisplay ?? '');
+  const [firstName, setFirstName] = useState(student?.firstName ?? '');
+  const [lastName, setLastName] = useState(student?.lastName ?? '');
+  useEffect(() => { setIndex(student?.indexDisplay ?? ''); setFirstName(student?.firstName ?? ''); setLastName(student?.lastName ?? ''); }, [student]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!index.trim()) return;
+    await onSave({ index, firstName, lastName });
+  }
+
+  return (
+    <form className="editor" onSubmit={submit}>
+      <div><FieldLabel htmlFor="student-index">Student index</FieldLabel><Input id="student-index" value={index} placeholder="SW-42/2024" onChange={(event) => setIndex(event.target.value)} required /></div>
+      <div className="two-col">
+        <div><FieldLabel htmlFor="student-first-name">First name</FieldLabel><Input id="student-first-name" value={firstName} onChange={(event) => setFirstName(event.target.value)} /></div>
+        <div><FieldLabel htmlFor="student-last-name">Last name</FieldLabel><Input id="student-last-name" value={lastName} onChange={(event) => setLastName(event.target.value)} /></div>
+      </div>
+      <FormError message={error} />
+      <div className="form-actions"><Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button><Button type="submit" loading={busy}>{student ? 'Save changes' : 'Create student'}</Button></div>
+    </form>
+  );
+}

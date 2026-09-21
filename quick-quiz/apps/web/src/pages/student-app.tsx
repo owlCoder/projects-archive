@@ -1,11 +1,92 @@
-import { useEffect, useState } from 'react';
-import { Button, TextArea, TextField, StatusBadge } from '@quick-quiz/ui';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { BaseModal, Button, CheckCircle, Clock, GraduationCap, InfoBanner, Input, Moon, StatusBadge, Sun, Surface, Textarea } from '@tapizlabs/ui';
 import { api } from '../shared/api/client.js';
-type Question={id:string;type:string;prompt:string;options?:{id:string;text:string}[];maxPoints:number;answer?:Record<string,unknown>|null}; type Attempt={id:string;expiresAt:string;questions:Question[]};
-export function StudentApp(){const [theme,setTheme]=useState('light');const [index,setIndex]=useState('SW-42/2024');const [stage,setStage]=useState<'entry'|'sessions'|'preflight'|'exam'|'receipt'>('entry');const [attempt,setAttempt]=useState<Attempt>();const [current,setCurrent]=useState(0);const [save,setSave]=useState('Saved');const [message,setMessage]=useState('');const [sessions,setSessions]=useState<Array<{id:string;subject:string;title:string;passcodeRequired:boolean}>>([]);const [sessionId,setSessionId]=useState('');const [passcode,setPasscode]=useState('');useEffect(()=>{document.documentElement.dataset.theme=theme},[theme]);
- const begin=async()=>{try{const result=await api<{sessions:Array<{id:string;subject:string;title:string;passcodeRequired:boolean}>}>('/api/v1/student/session-discovery',{method:'POST',body:JSON.stringify({index})});setSessions(result.sessions);setSessionId(result.sessions[0]?.id??'');setStage('sessions')}catch(e){setMessage(e instanceof Error?e.message:'Unable to continue')}};const start=async()=>{const a=await api<Attempt>(`/api/v1/student/exam-sessions/${sessionId}/start`,{method:'POST',body:JSON.stringify({index,...(passcode?{passcode}: {})})});setAttempt(a);setStage('exam')};const question=attempt?.questions[current];const saveAnswer=async(answer:Record<string,unknown>)=>{if(!attempt||!question)return;setSave('Saving…');localStorage.setItem(`qq:${attempt.id}:${question.id}`,JSON.stringify(answer));try{await api(`/api/v1/student/attempts/${attempt.id}/answers/${question.id}`,{method:'PUT',body:JSON.stringify({clientRevision:Date.now(),answer})});setAttempt({...attempt,questions:attempt.questions.map(q=>q.id===question.id?{...q,answer}:q)});setSave('Saved')}catch(error){setSave(error instanceof Error?error.message:'Offline')}};
- if(stage==='entry')return <section className="entry"><div className="entry-top">Quick Quiz <button onClick={()=>setTheme(theme==='light'?'dark':'light')}>Theme</button></div><h1>Enter your student index</h1><p>Your index is used only to find tests you are eligible to take.</p><label>Student index<TextField value={index} onChange={e=>setIndex(e.target.value)}/></label>{message&&<p role="alert">{message}</p>}<Button onClick={begin}>Continue</Button></section>;
- if(stage==='sessions')return <section className="entry"><h1>Available sessions</h1>{sessions.length===0?<p role="status">No sessions are available for this index.</p>:sessions.map(session=><article className="session" key={session.id}><StatusBadge>{session.subject}</StatusBadge><h2>{session.title}</h2><p>{session.passcodeRequired?'Passcode required':'No passcode required'}</p><Button onClick={()=>{setSessionId(session.id);setStage('preflight')}}>Continue</Button></article>)}</section>;
- if(stage==='preflight')return <section className="entry"><h1>Before you begin</h1><p>Answers save automatically. Focus and visibility events are recorded as review signals; they never automatically change your score.</p><label>Session passcode<input value={passcode} onChange={event=>setPasscode(event.target.value)} autoComplete="off" /></label><label><input type="checkbox" defaultChecked/> I understand the exam rules.</label><Button onClick={start}>Start exam</Button></section>;
- if(stage==='receipt')return <section className="entry"><h1>Test submitted</h1><p>Choice answers were graded; text answers await review.</p><StatusBadge>Submitted</StatusBadge></section>;
- if(!attempt||!question)return null;return <section className="exam"><header><strong>Quick Quiz <span>OIB · Theory test 1</span></strong><span>{save}</span><time>{new Date(attempt.expiresAt).toLocaleTimeString()}</time></header><nav aria-label="Question navigation">{attempt.questions.map((q,i)=><button className={i===current?'current':q.answer?'answered':''} onClick={()=>setCurrent(i)} key={q.id}>{i+1}</button>)}</nav><article><p className="counter">Question {current+1} of {attempt.questions.length} · {question.maxPoints} points</p><h1>{question.prompt}</h1>{question.options?.map(o=><label className="option" key={o.id}><input type={question.type==='MULTIPLE_CHOICE'?'checkbox':'radio'} name={question.id} onChange={e=>saveAnswer(question.type==='MULTIPLE_CHOICE'?{selectedOptionIds:e.target.checked?[...((question.answer?.selectedOptionIds as string[]|undefined)??[]),o.id]:((question.answer?.selectedOptionIds as string[]|undefined)??[]).filter(id=>id!==o.id)}:{selectedOptionId:o.id})}/>{o.text}</label>)}{!question.options&&<TextArea rows={9} value={(question.answer?.text as string|undefined)??''} onChange={e=>saveAnswer({text:e.target.value})}/>}<footer><Button className="secondary" disabled={!current} onClick={()=>setCurrent(current-1)}>Previous</Button>{current<attempt.questions.length-1?<Button onClick={()=>setCurrent(current+1)}>Next</Button>:<Button onClick={async()=>{await api(`/api/v1/student/attempts/${attempt.id}/submit`,{method:'POST',body:'{}'});setStage('receipt')}}>Submit test</Button>}</footer></article></section>}
+
+type Question = { id: string; type: string; prompt: string; helperText?: string | null; options?: { id: string; text: string }[]; maxPoints: number; answer?: Record<string, unknown> | null };
+type Attempt = { id: string; expiresAt: string; questions: Question[] };
+type Session = { id: string; subject: string; title: string; durationMinutes?: number; passcodeRequired: boolean };
+
+export function StudentApp() {
+  const [theme, setTheme] = useState(localStorage.getItem('qq-student-theme') ?? 'light');
+  const [index, setIndex] = useState('SW-42/2024');
+  const [stage, setStage] = useState<'entry' | 'sessions' | 'preflight' | 'exam' | 'receipt'>('entry');
+  const [attempt, setAttempt] = useState<Attempt>();
+  const [current, setCurrent] = useState(0);
+  const [save, setSave] = useState('Saved');
+  const [message, setMessage] = useState('');
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [sessionId, setSessionId] = useState('');
+  const [passcode, setPasscode] = useState('');
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const textSaveTimer = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    localStorage.setItem('qq-student-theme', theme);
+  }, [theme]);
+  useEffect(() => { if (stage !== 'exam') return; const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, [stage]);
+  useEffect(() => () => { if (textSaveTimer.current) clearTimeout(textSaveTimer.current); }, []);
+
+  const selectedSession = sessions.find((session) => session.id === sessionId);
+  const begin = async () => {
+    try {
+      setMessage('');
+      const result = await api<{ sessions: Session[] }>('/api/v1/student/session-discovery', { method: 'POST', body: JSON.stringify({ index }) });
+      setSessions(result.sessions);
+      setSessionId(result.sessions[0]?.id ?? '');
+      setStage('sessions');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to continue'); }
+  };
+  const start = async () => {
+    try {
+      setMessage('');
+      const nextAttempt = await api<Attempt>(`/api/v1/student/exam-sessions/${sessionId}/start`, { method: 'POST', body: JSON.stringify({ index, ...(passcode ? { passcode } : {}) }) });
+      setAttempt(nextAttempt);
+      setCurrent(0);
+      setStage('exam');
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to start the exam.'); }
+  };
+  const question = attempt?.questions[current];
+  const persistAnswer = async (questionId: string, answer: Record<string, unknown>) => {
+    if (!attempt) return;
+    setSave('Saving…');
+    localStorage.setItem(`qq:${attempt.id}:${questionId}`, JSON.stringify(answer));
+    try {
+      await api(`/api/v1/student/attempts/${attempt.id}/answers/${questionId}`, { method: 'PUT', body: JSON.stringify({ clientRevision: Date.now(), answer }) });
+      setSave('Saved');
+    } catch (error) { setSave(error instanceof Error ? error.message : 'Offline'); }
+  };
+  const setLocalAnswer = (questionId: string, answer: Record<string, unknown>) => setAttempt((currentAttempt) => currentAttempt ? { ...currentAttempt, questions: currentAttempt.questions.map((item) => item.id === questionId ? { ...item, answer } : item) } : currentAttempt);
+  const saveChoice = (answer: Record<string, unknown>) => { if (!question) return; setLocalAnswer(question.id, answer); void persistAnswer(question.id, answer); };
+  const saveText = (text: string) => {
+    if (!question) return;
+    const answer = { text };
+    setLocalAnswer(question.id, answer);
+    localStorage.setItem(`qq:${attempt?.id}:${question.id}`, JSON.stringify(answer));
+    setSave('Saving…');
+    if (textSaveTimer.current) clearTimeout(textSaveTimer.current);
+    textSaveTimer.current = setTimeout(() => void persistAnswer(question.id, answer), 700);
+  };
+  const submit = async () => {
+    if (!attempt) return;
+    if (textSaveTimer.current) clearTimeout(textSaveTimer.current);
+    await api(`/api/v1/student/attempts/${attempt.id}/submit`, { method: 'POST', body: '{}' });
+    setSubmitOpen(false);
+    setStage('receipt');
+  };
+  const remainingSeconds = attempt ? Math.max(0, Math.ceil((new Date(attempt.expiresAt).getTime() - now) / 1000)) : 0;
+  const timeLabel = `${String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')}`;
+
+  if (stage === 'entry') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry"><p className="eyebrow">EXAM ACCESS</p><h1>Enter your student index</h1><p className="student-lead">We use your index only to find sittings you are eligible to take.</p><label className="student-field">Student index<Input value={index} onChange={(event) => setIndex(event.target.value)} placeholder="SW-42/2024" /></label>{message ? <p role="alert" className="student-error">{message}</p> : null}<Button size="lg" onClick={() => void begin()}>Continue</Button></div></StudentFrame>;
+  if (stage === 'sessions') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry wide"><p className="eyebrow">AVAILABLE NOW</p><h1>Choose a sitting</h1>{sessions.length === 0 ? <Surface padding="lg" radius="xl"><p className="muted">No open sessions are available for this index.</p><Button variant="secondary" onClick={() => setStage('entry')}>Try another index</Button></Surface> : <div className="session-list">{sessions.map((session) => <Surface key={session.id} padding="lg" radius="xl" className="student-session"><div><StatusBadge label={session.subject} variant="info" /><h2>{session.title}</h2><p>{session.durationMinutes ? `${session.durationMinutes} minutes · ` : ''}{session.passcodeRequired ? 'Passcode required' : 'No passcode required'}</p></div><Button onClick={() => { setSessionId(session.id); setStage('preflight'); }}>Continue</Button></Surface>)}</div>}</div></StudentFrame>;
+  if (stage === 'preflight') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry wide"><p className="eyebrow">BEFORE YOU BEGIN</p><h1>{selectedSession?.title ?? 'Exam preflight'}</h1><div className="preflight-grid"><Surface padding="lg" radius="xl"><Clock size={20} /><strong>{selectedSession?.durationMinutes ?? 'Timed'} minute assessment</strong><p>Time is enforced by the server, not by this browser clock.</p></Surface><Surface padding="lg" radius="xl"><CheckCircle size={20} /><strong>Answers save automatically</strong><p>Text answers are debounced and drafts are also kept locally while you type.</p></Surface></div><InfoBanner title="Review signals only" description="Focus and visibility events may be recorded for assistant review. They never automatically deduct points." />{selectedSession?.passcodeRequired ? <label className="student-field">Session passcode<Input value={passcode} onChange={(event) => setPasscode(event.target.value)} autoComplete="off" /></label> : null}{message ? <p role="alert" className="student-error">{message}</p> : null}<div className="student-actions"><Button variant="secondary" onClick={() => setStage('sessions')}>Back</Button><Button size="lg" onClick={() => void start()}>Start exam</Button></div></div></StudentFrame>;
+  if (stage === 'receipt') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry receipt"><span className="receipt-mark"><CheckCircle size={30} /></span><p className="eyebrow">SUBMITTED</p><h1>Test submitted</h1><p className="student-lead">Your answers were received. Choice questions can be scored automatically; text answers may wait for assistant review.</p><StatusBadge label="Submitted" variant="success" /></div></StudentFrame>;
+  if (!attempt || !question) return null;
+  const answered = attempt.questions.filter((item) => item.answer).length;
+  return <section className="exam-shell"><header className="exam-topbar"><div className="exam-identity"><span className="brand-mark"><GraduationCap size={17} /></span><span><strong>Quick Quiz</strong><small>{selectedSession?.subject ?? 'Exam'} · {selectedSession?.title ?? 'Assessment'}</small></span></div><span className={`save-state ${save !== 'Saved' ? 'pending' : ''}`}>{save === 'Saved' ? '✓ Saved' : save}</span><time className={remainingSeconds < 300 ? 'warning' : ''}>{timeLabel}</time></header><nav className="question-nav" aria-label="Question navigation">{attempt.questions.map((item, indexValue) => <button className={indexValue === current ? 'current' : item.answer ? 'answered' : ''} onClick={() => setCurrent(indexValue)} key={item.id}><span>{String(indexValue + 1).padStart(2, '0')}</span>{item.answer ? <CheckCircle size={13} /> : null}</button>)}</nav><main className="exam-question"><div className="question-meta">Question {current + 1} of {attempt.questions.length}<span>{question.maxPoints} points</span></div><h1>{question.prompt}</h1>{question.helperText ? <p className="question-helper">{question.helperText}</p> : null}<div className="answer-area">{question.options?.map((choice, indexValue) => <label className="exam-option" key={choice.id}><input type={question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'} name={question.id} checked={question.type === 'MULTIPLE_CHOICE' ? ((question.answer?.selectedOptionIds as string[] | undefined) ?? []).includes(choice.id) : question.answer?.selectedOptionId === choice.id} onChange={(event) => saveChoice(question.type === 'MULTIPLE_CHOICE' ? { selectedOptionIds: event.target.checked ? [...((question.answer?.selectedOptionIds as string[] | undefined) ?? []), choice.id] : ((question.answer?.selectedOptionIds as string[] | undefined) ?? []).filter((id) => id !== choice.id) } : { selectedOptionId: choice.id })} /><span className="choice-letter">{String.fromCharCode(65 + indexValue)}</span><span>{choice.text}</span></label>)}{!question.options?.length ? <Textarea rows={question.type === 'LONG_TEXT' ? 10 : 5} value={(question.answer?.text as string | undefined) ?? ''} onChange={(event) => saveText(event.target.value)} placeholder="Type your answer…" /> : null}</div><footer className="exam-actions"><Button variant="secondary" disabled={!current} onClick={() => setCurrent(current - 1)}>Previous</Button><span>{answered} of {attempt.questions.length} answered</span>{current < attempt.questions.length - 1 ? <Button onClick={() => setCurrent(current + 1)}>Next</Button> : <Button onClick={() => setSubmitOpen(true)}>Submit test</Button>}</footer></main><BaseModal isOpen={submitOpen} onClose={() => setSubmitOpen(false)} title="Submit test?" subtitle={`${answered} of ${attempt.questions.length} questions are answered.`} size="sm" footer={<><Button variant="secondary" onClick={() => setSubmitOpen(false)}>Continue test</Button><Button onClick={() => void submit()}>Submit test</Button></>}><p className="muted">After submission you cannot change your answers.</p></BaseModal></section>;
+}
+
+function StudentFrame({ theme, onTheme, children }: { theme: string; onTheme: () => void; children: ReactNode }) {
+  return <main className="student-page"><header className="student-topbar"><div className="student-brand"><span className="brand-mark"><GraduationCap size={18} /></span><strong>Quick Quiz</strong></div><Button variant="ghost" size="sm" icon={theme === 'dark' ? Sun : Moon} onClick={onTheme}>{theme === 'dark' ? 'Light' : 'Dark'}</Button></header>{children}</main>;
+}

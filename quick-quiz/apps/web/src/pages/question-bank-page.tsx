@@ -1,8 +1,124 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, BaseModal, Button, Clipboard, EmptyState, ErrorState, FieldLabel, FormError, History, Input, LoadingState, PageHeader, Plus, Save, Select, StatusBadge, Surface, Textarea, Trash } from '@tapizlabs/ui';
 import { listSubjects } from '../features/subject-management/api/subject-api.js';
-import { createQuestion, listQuestions, publishQuestion, saveQuestion, type QuestionDraft, type QuestionOption } from '../features/question-bank/api/question-api.js';
-const errorText=(e:unknown)=>e instanceof Error?e.message:'The request could not be completed.';
-const option=(text=''):QuestionOption=>({id:crypto.randomUUID(),text});
-export function QuestionBankPage({ questionId, onOpen }: { questionId?: string; onOpen: (id: string) => void }) { const [search,setSearch]=useState('');const [status,setStatus]=useState('PUBLISHED');const questions=useQuery({queryKey:['questions',search,status],queryFn:()=>listQuestions({...(search?{search}:{}),status})}); if(questionId)return <QuestionEditor questionId={questionId} onBack={()=>onOpen('')} />;return <section className="cms-page"><div className="page-heading"><div><p className="eyebrow">AUTHORING</p><h1>Question Bank</h1><p className="page-intro">Versioned question content for future exam templates.</p></div><button className="primary" onClick={()=>onOpen('new')}>New question</button></div><div className="toolbar"><input aria-label="Search questions" placeholder="Search prompt" value={search} onChange={e=>setSearch(e.target.value)}/><select aria-label="Question status" value={status} onChange={e=>setStatus(e.target.value)}><option value="PUBLISHED">Published</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option><option value="">All statuses</option></select></div>{questions.isLoading?<p className="muted">Loading questions…</p>:questions.isError?<p className="form-error">{errorText(questions.error)}</p>:questions.data?.length===0?<div className="state"><h2>No questions found</h2><p>Create the first question for an active subject.</p></div>:<div className="table-wrap"><table><thead><tr><th>Prompt</th><th>Subject</th><th>Type</th><th>Topic</th><th>Points</th><th>Status</th></tr></thead><tbody>{questions.data?.map(q=>{const r=q.revisions[0]!;return <tr key={q.id} onClick={()=>onOpen(q.id)}><td><strong>{r.prompt.slice(0,90)}{r.prompt.length>90?'…':''}</strong></td><td>{q.subject.code}</td><td>{r.type.replace('_',' ')}</td><td>{r.topic}</td><td>{String(r.defaultPoints)}</td><td><span className={`status ${q.status==='PUBLISHED'?'active':'archived'}`}>{q.status}</span></td></tr>})}</tbody></table></div>}</section>; }
-function QuestionEditor({questionId,onBack}:{questionId:string;onBack:()=>void}) { const queryClient=useQueryClient();const subjects=useQuery({queryKey:['subjects','active'],queryFn:()=>listSubjects('', 'active')});const existing=useQuery({queryKey:['question',questionId],queryFn:()=>import('../features/question-bank/api/question-api.js').then(m=>m.getQuestion(questionId)),enabled:questionId!=='new'});const base=existing.data?.revisions[0];const [subjectId,setSubjectId]=useState('');const [type,setType]=useState<'SINGLE_CHOICE'|'MULTIPLE_CHOICE'|'SHORT_TEXT'|'LONG_TEXT'>('SINGLE_CHOICE');const [prompt,setPrompt]=useState('');const [topic,setTopic]=useState('');const [difficulty,setDifficulty]=useState(2);const [points,setPoints]=useState(1);const [rubric,setRubric]=useState('');const [options,setOptions]=useState<QuestionOption[]>([option(),option()]);const [correct,setCorrect]=useState<string[]>([]);const [error,setError]=useState('');const [initialized,setInitialized]=useState(false);if(base&&!initialized){setInitialized(true);setSubjectId(existing.data!.subjectId);setType(base.type);setPrompt(base.prompt);setTopic(base.topic);setDifficulty(base.difficulty);setPoints(Number(base.defaultPoints));setRubric(typeof base.rubricJson==='string'?base.rubricJson:'');setOptions(base.optionsJson??[option(),option()]);setCorrect(base.gradingKeyJson?.correctOptionIds??[]);}const input:QuestionDraft={subjectId,type,prompt,topic,difficulty,points,...(type==='SHORT_TEXT'||type==='LONG_TEXT'?{rubric}:{options,correctOptionIds:correct})};const save=useMutation({mutationFn:()=>questionId==='new'?createQuestion(input):saveQuestion(questionId,input),onSuccess:data=>{queryClient.invalidateQueries({queryKey:['questions']});if(questionId==='new'&&data&&typeof data==='object'&&'id'in data)onBack();},onError:e=>setError(errorText(e))});const publish=useMutation({mutationFn:()=>publishQuestion(questionId),onSuccess:()=>{queryClient.invalidateQueries({queryKey:['questions']});existing.refetch();},onError:e=>setError(errorText(e))});if(existing.isLoading)return <section className="cms-page"><p className="muted">Loading question…</p></section>;return <section className="cms-page question-editor"><button className="back" onClick={onBack}>← Question Bank</button><div className="page-heading"><div><p className="eyebrow">QUESTION {questionId==='new'?'· NEW':`· REVISION ${base?.revisionNumber??1}`}</p><h1>{questionId==='new'?'New question':'Edit question'}</h1></div><div className="form-actions"><button className="quiet" disabled={save.isPending} onClick={()=>save.mutate()}>Save draft</button>{questionId!=='new'&&<button className="primary" disabled={publish.isPending} onClick={()=>publish.mutate()}>Publish</button>}</div></div><div className="editor-grid"><div className="editor"><label>Subject<select value={subjectId} onChange={e=>setSubjectId(e.target.value)}><option value="">Choose subject…</option>{subjects.data?.map(s=><option key={s.id} value={s.id}>{s.code} — {s.name}</option>)}</select></label><label>Question type<select value={type} onChange={e=>setType(e.target.value as typeof type)}><option value="SINGLE_CHOICE">Single choice</option><option value="MULTIPLE_CHOICE">Multiple choice</option><option value="SHORT_TEXT">Short text</option><option value="LONG_TEXT">Long text</option></select></label><label>Prompt<textarea rows={6} value={prompt} onChange={e=>setPrompt(e.target.value)} /></label><label>Topic<input value={topic} onChange={e=>setTopic(e.target.value)} /></label><div className="two-col"><label>Difficulty<select value={difficulty} onChange={e=>setDifficulty(Number(e.target.value))}><option value="1">1 · Introductory</option><option value="2">2 · Applied</option><option value="3">3 · Advanced</option></select></label><label>Points<input type="number" min="1" value={points} onChange={e=>setPoints(Number(e.target.value))}/></label></div>{type==='SHORT_TEXT'||type==='LONG_TEXT'?<label>Grading rubric<textarea rows={7} value={rubric} onChange={e=>setRubric(e.target.value)} /></label>:<div className="option-editor"><h2>Answer options</h2>{options.map((item,index)=><div className="option-row" key={item.id}><input aria-label={`Option ${index+1}`} value={item.text} onChange={e=>setOptions(options.map(o=>o.id===item.id?{...o,text:e.target.value}:o))}/><label className="check"><input type={type==='SINGLE_CHOICE'?'radio':'checkbox'} checked={correct.includes(item.id)} onChange={e=>setCorrect(e.target.checked?(type==='SINGLE_CHOICE'?[item.id]:[...correct,item.id]):correct.filter(id=>id!==item.id))}/> Correct</label><button className="danger-link" onClick={()=>setOptions(options.filter(o=>o.id!==item.id))}>Remove</button></div>)}<button className="quiet" onClick={()=>setOptions([...options,option()])}>Add option</button></div>}{error&&<p role="alert" className="form-error">{error}</p>}</div><aside className="preview-pane"><p className="eyebrow">STUDENT PREVIEW</p><h2>{prompt||'Your question prompt will appear here.'}</h2>{type.includes('CHOICE')?options.map((o,i)=><div className="option" key={o.id}><span>{String.fromCharCode(65+i)}</span>{o.text||'Option text'}</div>):<textarea className="qq-field" placeholder="Student answer" readOnly/>}<p className="muted">{points} point{points===1?'':'s'} · grading details are hidden from students</p></aside></div></section>; }
+import { archiveQuestion, createQuestion, getQuestion, listQuestions, publishQuestion, saveQuestion, type QuestionDraft, type QuestionOption, type QuestionRubric, type QuestionType } from '../features/question-bank/api/question-api.js';
+
+const errorText = (error: unknown) => error instanceof Error ? error.message : 'The request could not be completed.';
+const option = (text = ''): QuestionOption => ({ id: crypto.randomUUID(), text });
+const typeLabel = (type: string) => type.replaceAll('_', ' ').toLocaleLowerCase().replace(/^./, (value) => value.toUpperCase());
+const statusVariant = (status: string) => status === 'PUBLISHED' ? 'success' as const : status === 'DRAFT' ? 'pending' as const : 'inactive' as const;
+
+export function QuestionBankPage({ questionId, onOpen }: { questionId?: string; onOpen: (id: string) => void }) {
+  if (questionId) return <QuestionEditor questionId={questionId} onBack={() => onOpen('')} onCreated={onOpen} />;
+  return <QuestionList onOpen={onOpen} />;
+}
+
+function QuestionList({ onOpen }: { onOpen: (id: string) => void }) {
+  const [search, setSearch] = useState('');
+  const [subjectId, setSubjectId] = useState('');
+  const [topic, setTopic] = useState('');
+  const [type, setType] = useState('');
+  const [difficulty, setDifficulty] = useState('');
+  const [status, setStatus] = useState('PUBLISHED');
+  const subjects = useQuery({ queryKey: ['subjects', 'question-filter'], queryFn: () => listSubjects('', '') });
+  const params = useMemo(() => ({ ...(search ? { search } : {}), ...(subjectId ? { subjectId } : {}), ...(topic ? { topic } : {}), ...(type ? { type } : {}), ...(difficulty ? { difficulty } : {}), ...(status ? { status } : {}) }), [search, subjectId, topic, type, difficulty, status]);
+  const questions = useQuery({ queryKey: ['questions', params], queryFn: () => listQuestions(params) });
+
+  return (
+    <section className="cms-page">
+      <PageHeader title="Question bank" subtitle="Versioned authoring" description="Published revisions stay immutable. Draft the next revision without changing questions already used in exams." icon={<Clipboard size={22} />} actions={<Button icon={Plus} onClick={() => onOpen('new')}>New question</Button>} />
+      <Surface padding="sm" radius="xl" className="filter-grid">
+        <Input aria-label="Search questions" placeholder="Search prompt or topic" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <Select aria-label="Subject" value={subjectId} onChange={(event) => setSubjectId(event.target.value)}><option value="">All subjects</option>{subjects.data?.map((subject) => <option key={subject.id} value={subject.id}>{subject.code}</option>)}</Select>
+        <Input aria-label="Topic" placeholder="Topic" value={topic} onChange={(event) => setTopic(event.target.value)} />
+        <Select aria-label="Question type" value={type} onChange={(event) => setType(event.target.value)}><option value="">All types</option><option value="SINGLE_CHOICE">Single choice</option><option value="MULTIPLE_CHOICE">Multiple choice</option><option value="SHORT_TEXT">Short text</option><option value="LONG_TEXT">Long text</option></Select>
+        <Select aria-label="Difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}><option value="">Any difficulty</option><option value="1">1 · Introductory</option><option value="2">2 · Applied</option><option value="3">3 · Advanced</option></Select>
+        <Select aria-label="Question status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="PUBLISHED">Published</option><option value="DRAFT">Draft</option><option value="ARCHIVED">Archived</option><option value="">All statuses</option></Select>
+      </Surface>
+      {questions.isLoading ? <LoadingState message="Loading question bank…" /> : questions.isError ? <ErrorState error={questions.error instanceof Error ? questions.error : new Error('Unable to load questions.')} /> : questions.data?.length === 0 ? <EmptyState title="No questions match these filters" description="Adjust the filters or author a new question." action={<Button icon={Plus} onClick={() => onOpen('new')}>New question</Button>} /> : (
+        <Surface padding="none" radius="xl" className="table-surface"><div className="table-wrap"><table><thead><tr><th>Question</th><th>Subject</th><th>Type</th><th>Topic</th><th>Difficulty</th><th>Points</th><th>Status</th></tr></thead><tbody>{questions.data?.map((question) => { const revision = question.revisions[0]!; return <tr key={question.id} className="clickable-row" onClick={() => onOpen(question.id)}><td><div className="primary-cell"><strong>{revision.prompt.slice(0, 100)}{revision.prompt.length > 100 ? '…' : ''}</strong>{question.hasDraftRevision && question.status === 'PUBLISHED' ? <small>Unpublished revision in progress</small> : null}</div></td><td>{question.subject.code}</td><td>{typeLabel(revision.type)}</td><td>{revision.topic}</td><td>{revision.difficulty}</td><td>{String(revision.defaultPoints)}</td><td><StatusBadge label={question.status} variant={statusVariant(question.status)} /></td></tr>; })}</tbody></table></div></Surface>
+      )}
+    </section>
+  );
+}
+
+function QuestionEditor({ questionId, onBack, onCreated }: { questionId: string; onBack: () => void; onCreated: (id: string) => void }) {
+  const isNew = questionId === 'new';
+  const queryClient = useQueryClient();
+  const subjects = useQuery({ queryKey: ['subjects', 'active'], queryFn: () => listSubjects('', 'active') });
+  const existing = useQuery({ queryKey: ['question', questionId], queryFn: () => getQuestion(questionId), enabled: !isNew });
+  const [subjectId, setSubjectId] = useState('');
+  const [type, setType] = useState<QuestionType>('SINGLE_CHOICE');
+  const [prompt, setPrompt] = useState('');
+  const [helperText, setHelperText] = useState('');
+  const [topic, setTopic] = useState('');
+  const [difficulty, setDifficulty] = useState(2);
+  const [points, setPoints] = useState(1);
+  const [options, setOptions] = useState<QuestionOption[]>([option(), option()]);
+  const [correct, setCorrect] = useState<string[]>([]);
+  const [rubricLabel, setRubricLabel] = useState('Accuracy and reasoning');
+  const [rubricGuidance, setRubricGuidance] = useState('Award full credit for an accurate answer that explains the relevant security principle.');
+  const [error, setError] = useState('');
+  const [dirty, setDirty] = useState(false);
+  const [archiveOpen, setArchiveOpen] = useState(false);
+  const base = existing.data?.revisions[0];
+
+  useEffect(() => {
+    if (!base || !existing.data) return;
+    setSubjectId(existing.data.subjectId);
+    setType(base.type);
+    setPrompt(base.prompt);
+    setHelperText(base.helperText ?? '');
+    setTopic(base.topic);
+    setDifficulty(base.difficulty);
+    setPoints(Number(base.defaultPoints));
+    setOptions(base.optionsJson?.length ? base.optionsJson : [option(), option()]);
+    setCorrect(base.gradingKeyJson?.correctOptionIds ?? []);
+    const rubric = base.rubricJson;
+    const criterion = rubric?.criteria?.[0];
+    setRubricLabel(criterion?.label ?? 'Accuracy and reasoning');
+    setRubricGuidance(criterion?.guidance ?? 'Award full credit for an accurate answer that explains the relevant security principle.');
+    setDirty(false);
+  }, [base, existing.data]);
+
+  useEffect(() => {
+    const beforeUnload = (event: BeforeUnloadEvent) => { if (dirty) { event.preventDefault(); event.returnValue = ''; } };
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => window.removeEventListener('beforeunload', beforeUnload);
+  }, [dirty]);
+
+  const isText = type === 'SHORT_TEXT' || type === 'LONG_TEXT';
+  const rubric: QuestionRubric | undefined = isText ? { criteria: [{ id: 'core', label: rubricLabel, points, guidance: rubricGuidance }] } : undefined;
+  const input: QuestionDraft = { subjectId, type, prompt, ...(helperText.trim() ? { helperText } : {}), topic, difficulty, points, ...(isText ? { rubric } : { options, correctOptionIds: correct }) };
+  const save = useMutation({
+    mutationFn: () => isNew ? createQuestion(input) : saveQuestion(questionId, input),
+    onSuccess: (data) => { setDirty(false); setError(''); void queryClient.invalidateQueries({ queryKey: ['questions'] }); if (isNew && data && typeof data === 'object' && 'id' in data) onCreated(String(data.id)); else void existing.refetch(); },
+    onError: (reason) => setError(errorText(reason)),
+  });
+  const publish = useMutation({ mutationFn: () => publishQuestion(questionId), onSuccess: () => { setDirty(false); setError(''); void queryClient.invalidateQueries({ queryKey: ['questions'] }); void existing.refetch(); }, onError: (reason) => setError(errorText(reason)) });
+  const archive = useMutation({ mutationFn: () => archiveQuestion(questionId), onSuccess: () => { setArchiveOpen(false); void queryClient.invalidateQueries({ queryKey: ['questions'] }); onBack(); }, onError: (reason) => setError(errorText(reason)) });
+  const mark = () => setDirty(true);
+
+  if (!isNew && existing.isLoading) return <section className="cms-page"><LoadingState message="Loading question…" /></section>;
+  if (!isNew && (existing.isError || !existing.data)) return <section className="cms-page"><ErrorState error={new Error('Question could not be loaded.')} /></section>;
+
+  return (
+    <section className="cms-page">
+      <Button variant="link" icon={ArrowLeft} onClick={onBack}>Question bank</Button>
+      <PageHeader title={isNew ? 'New question' : 'Question editor'} subtitle={isNew ? 'Draft revision 1' : `Revision ${base?.revisionNumber ?? 1}`} description={existing.data?.status === 'PUBLISHED' && existing.data.hasDraftRevision ? 'The published revision remains live while this newer draft is edited.' : 'Author content, grading rules and the student presentation together.'} icon={<Clipboard size={22} />} meta={!isNew ? <div className="header-meta"><StatusBadge label={existing.data?.status ?? 'DRAFT'} variant={statusVariant(existing.data?.status ?? 'DRAFT')} />{dirty ? <StatusBadge label="Unsaved changes" variant="warning" /> : null}</div> : <StatusBadge label="Draft" variant="pending" />} actions={<><Button variant="secondary" icon={Save} loading={save.isPending} onClick={() => save.mutate()}>Save draft</Button>{!isNew && existing.data?.status !== 'ARCHIVED' ? <Button loading={publish.isPending} onClick={() => publish.mutate()}>Publish</Button> : null}{!isNew && existing.data?.status !== 'ARCHIVED' ? <Button variant="ghost" icon={Trash} onClick={() => setArchiveOpen(true)}>Archive</Button> : null}</>} />
+      <div className="question-workspace">
+        <Surface padding="lg" radius="xl" className="question-form">
+          <div className="form-section"><div><p className="eyebrow">QUESTION</p><h2>Content</h2></div><div><FieldLabel htmlFor="question-subject">Subject</FieldLabel><Select id="question-subject" value={subjectId} disabled={!isNew} onChange={(event) => { setSubjectId(event.target.value); mark(); }}><option value="">Choose subject…</option>{subjects.data?.map((subject) => <option key={subject.id} value={subject.id}>{subject.code} — {subject.name}</option>)}</Select></div><div><FieldLabel htmlFor="question-type">Type</FieldLabel><Select id="question-type" value={type} onChange={(event) => { setType(event.target.value as QuestionType); mark(); }}><option value="SINGLE_CHOICE">Single choice</option><option value="MULTIPLE_CHOICE">Multiple choice</option><option value="SHORT_TEXT">Short text</option><option value="LONG_TEXT">Long text</option></Select></div><div><FieldLabel htmlFor="question-prompt">Prompt</FieldLabel><Textarea id="question-prompt" rows={6} value={prompt} onChange={(event) => { setPrompt(event.target.value); mark(); }} placeholder="Write a clear, unambiguous assessment question." /></div><div><FieldLabel htmlFor="question-helper">Helper text <span className="optional">optional</span></FieldLabel><Input id="question-helper" value={helperText} onChange={(event) => { setHelperText(event.target.value); mark(); }} placeholder="Short clarification shown to the student" /></div><div className="three-col"><div><FieldLabel htmlFor="question-topic">Topic</FieldLabel><Input id="question-topic" value={topic} onChange={(event) => { setTopic(event.target.value); mark(); }} /></div><div><FieldLabel htmlFor="question-difficulty">Difficulty</FieldLabel><Select id="question-difficulty" value={difficulty} onChange={(event) => { setDifficulty(Number(event.target.value)); mark(); }}><option value="1">1 · Introductory</option><option value="2">2 · Applied</option><option value="3">3 · Advanced</option></Select></div><div><FieldLabel htmlFor="question-points">Default points</FieldLabel><Input id="question-points" type="number" min="0.5" step="0.5" value={points} onChange={(event) => { setPoints(Number(event.target.value)); mark(); }} /></div></div></div>
+          {isText ? <div className="form-section"><div><p className="eyebrow">GRADING</p><h2>Rubric</h2><p className="muted">Text answers always require assistant review. This rubric is never exposed to students.</p></div><div><FieldLabel htmlFor="rubric-label">Criterion</FieldLabel><Input id="rubric-label" value={rubricLabel} onChange={(event) => { setRubricLabel(event.target.value); mark(); }} /></div><div><FieldLabel htmlFor="rubric-guidance">Guidance</FieldLabel><Textarea id="rubric-guidance" rows={5} value={rubricGuidance} onChange={(event) => { setRubricGuidance(event.target.value); mark(); }} /></div></div> : <div className="form-section"><div><p className="eyebrow">ANSWERS</p><h2>Options and grading key</h2><p className="muted">Option IDs stay stable when display order changes; students never receive the grading key.</p></div><div className="option-editor">{options.map((item, index) => <div className="option-row" key={item.id}><span className="option-index">{String.fromCharCode(65 + index)}</span><Input aria-label={`Option ${index + 1}`} value={item.text} onChange={(event) => { setOptions(options.map((current) => current.id === item.id ? { ...current, text: event.target.value } : current)); mark(); }} /><label className="correct-control"><input type={type === 'SINGLE_CHOICE' ? 'radio' : 'checkbox'} name="correct-answer" checked={correct.includes(item.id)} onChange={(event) => { setCorrect(event.target.checked ? (type === 'SINGLE_CHOICE' ? [item.id] : [...correct, item.id]) : correct.filter((id) => id !== item.id)); mark(); }} /> Correct</label><Button variant="ghost" size="xs" icon={Trash} disabled={options.length <= 2} onClick={() => { setOptions(options.filter((current) => current.id !== item.id)); setCorrect(correct.filter((id) => id !== item.id)); mark(); }}>Remove</Button></div>)}</div><Button variant="secondary" size="sm" icon={Plus} onClick={() => { setOptions([...options, option()]); mark(); }}>Add option</Button></div>}
+          <FormError message={error} />
+        </Surface>
+        <aside className="question-rail">
+          <Surface padding="lg" radius="xl" className="preview-pane"><p className="eyebrow">STUDENT PREVIEW</p><h3>{prompt || 'Your question prompt will appear here.'}</h3>{helperText ? <p className="muted">{helperText}</p> : null}{isText ? <Textarea rows={type === 'LONG_TEXT' ? 7 : 3} placeholder="Student answer" readOnly /> : options.map((item, index) => <div className="preview-option" key={item.id}><span>{String.fromCharCode(65 + index)}</span><p>{item.text || 'Option text'}</p></div>)}<p className="preview-meta">{points} point{points === 1 ? '' : 's'} · grading details hidden</p></Surface>
+          {!isNew ? <Surface padding="lg" radius="xl"><div className="rail-title"><History size={16} /><div><p className="eyebrow">REVISION HISTORY</p><h3>{existing.data?.revisions.length ?? 0} revision{existing.data?.revisions.length === 1 ? '' : 's'}</h3></div></div><div className="revision-list">{existing.data?.revisions.map((revision) => <div key={revision.id} className="revision-item"><span><strong>v{revision.revisionNumber}</strong><small>{revision.publishedAt ? new Date(revision.publishedAt).toLocaleString() : 'Working draft'}</small></span><StatusBadge label={revision.publishedAt ? 'Published' : 'Draft'} variant={revision.publishedAt ? 'success' : 'pending'} /></div>)}</div></Surface> : null}
+        </aside>
+      </div>
+      <BaseModal isOpen={archiveOpen} onClose={() => setArchiveOpen(false)} title="Archive question?" subtitle="The question will be excluded from future scheduling. Existing session pools and attempt snapshots stay unchanged." size="sm" footer={<><Button variant="secondary" onClick={() => setArchiveOpen(false)}>Cancel</Button><Button variant="danger" loading={archive.isPending} onClick={() => archive.mutate()}>Archive question</Button></>}><p className="muted">This is a catalogue state change, not a deletion.</p></BaseModal>
+    </section>
+  );
+}

@@ -6,7 +6,7 @@ export type TemplateRule = {
   count: number;
   pointsEach: number;
   topicFilter?: string;
-  questionTypes?: TemplateQuestionType[];
+  questionTypes?: TemplateQuestionType[] | undefined;
   difficultyMin?: number;
   difficultyMax?: number;
   requiredTags?: string[];

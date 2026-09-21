@@ -60,7 +60,14 @@ async function seed() {
           { id: 'c', text: 'Share one permanent administrator account' },
         ] : undefined,
         gradingKeyJson: choice ? { correctOptionIds: ['a'], scoringMode: 'ALL_OR_NOTHING' } : undefined,
-        rubricJson: choice ? undefined : { criteria: 'Identifies the relevant control, explains why it reduces risk, and names one practical implementation detail.', points: 2 },
+        rubricJson: choice ? undefined : {
+          criteria: [{
+            id: 'core',
+            label: 'Accuracy and reasoning',
+            points: 2,
+            guidance: 'Identifies the relevant control, explains why it reduces risk, and names one practical implementation detail.',
+          }],
+        },
         publishedAt: new Date(),
       },
     });
