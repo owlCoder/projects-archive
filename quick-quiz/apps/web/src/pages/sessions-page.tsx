@@ -5,7 +5,7 @@ import { ArrowLeft, BaseModal, Button, Calendar, CheckCircle, Copy, EmptyState, 
 import { listSubjects } from '../features/subject-management/api/subject-api.js';
 import { listStudents } from '../features/student-management/api/student-api.js';
 import { listTemplates } from '../features/template-management/api/template-api.js';
-import { archiveSession, createSession, getSession, listSessions, rotateSessionPasscode, saveSessionDraft, scheduleSession, type SessionDraft, type SessionRecord } from '../features/session-management/api/session-api.js';
+import { archiveSession, createSession, getSession, listSessions, rotateSessionPasscode, saveSessionDraft, scheduleSession, type SessionDraft } from '../features/session-management/api/session-api.js';
 
 const errorText = (reason: unknown) => reason instanceof Error ? reason.message : 'The request could not be completed.';
 const statusVariant = (status: string) => status === 'OPEN' ? 'active' as const : status === 'SCHEDULED' ? 'info' as const : status === 'DRAFT' ? 'pending' as const : status === 'CLOSED' || status === 'ARCHIVED' ? 'inactive' as const : 'default' as const;

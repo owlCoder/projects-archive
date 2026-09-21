@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BaseModal, BookOpen, Button, EmptyState, ErrorState, FieldLabel, FormError, Input, LoadingState, PageHeader, Plus, Select, StatusBadge, Surface, UploadCloud, Users } from '@tapizlabs/ui';
+import { ArrowLeft, BaseModal, BookOpen, Button, EmptyState, ErrorState, FormError, Input, LoadingState, PageHeader, Plus, Select, StatusBadge, Surface, UploadCloud, Users } from '@tapizlabs/ui';
 import type { CsvRow, Student, Subject } from '../shared/api/types.js';
 import { archiveSubject, createSubject, getSubject, listSubjects, updateSubject, type SubjectInput } from '../features/subject-management/api/subject-api.js';
 import { createStudent, listStudents, updateStudent, type StudentInput } from '../features/student-management/api/student-api.js';
