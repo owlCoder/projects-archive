@@ -18,10 +18,16 @@ export function CmsShell({ admin, section, onNavigate, onLogout, theme, onTheme,
   return (
     <div className="cms-layout">
       <aside className="cms-sidebar">
-        <button className="cms-brand" type="button" onClick={() => onNavigate('overview')}>
-          <span className="brand-mark"><GraduationCap size={19} /></span>
-          <span><strong>Quick Quiz</strong><small>Examination console</small></span>
-        </button>
+        <div className="flex items-start gap-2">
+          <button className="cms-brand min-w-0 flex-1" type="button" onClick={() => onNavigate('overview')}>
+            <span className="brand-mark"><GraduationCap size={19} /></span>
+            <span><strong>Quick Quiz</strong><small>Examination console</small></span>
+          </button>
+          <div className="hidden shrink-0 items-center gap-1 max-md:flex">
+            <Button variant="ghost" size="sm" icon={theme === 'dark' ? Sun : Moon} aria-label={theme === 'dark' ? 'Use light mode' : 'Use dark mode'} onClick={onTheme} />
+            <Button variant="ghost" size="sm" icon={LogOut} aria-label="Log out" onClick={onLogout} />
+          </div>
+        </div>
         <nav aria-label="CMS navigation" className="cms-nav-list">
           {links.map(({ id, label, icon: IconComponent }) => id === 'future' ? (
             <span className="cms-nav future" key={label}><IconComponent size={17} /><span>{label}</span><small>Later</small></span>
