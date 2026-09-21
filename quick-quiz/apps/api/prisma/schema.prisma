@@ -49,6 +49,28 @@ model AdminUser {
   isActive Boolean @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  sessions AdminSession[]
+}
+
+model AdminSession {
+  id String @id @default(uuid())
+  adminUserId String
+  tokenHash String @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  lastSeenAt DateTime @default(now())
+  revokedAt DateTime?
+  admin AdminUser @relation(fields:[adminUserId],references:[id])
+}
+
+model AuditEvent {
+  id String @id @default(uuid())
+  actorAdminId String?
+  action String
+  entityType String
+  entityId String
+  metadataJson Json?
+  createdAt DateTime @default(now())
 }
 
 model Subject {
@@ -154,8 +176,34 @@ model Attempt {
   session ExamSession @relation(fields:[examSessionId],references:[id])
   student Student @relation(fields:[studentId],references:[id])
   questions AttemptQuestion[]
+  events AntiCheatEvent[]
   @@unique([examSessionId,studentId,attemptNumber])
   @@index([examSessionId,status])
+}
+
+model AntiCheatEvent {
+  id String @id @default(uuid())
+  attemptId String
+  type String
+  severity String @default("NOTICE")
+  metadataJson Json?
+  occurredAtClient DateTime?
+  receivedAtServer DateTime @default(now())
+  attempt Attempt @relation(fields:[attemptId],references:[id])
+  @@index([attemptId,receivedAtServer])
+}
+
+model GradingDecision {
+  id String @id @default(uuid())
+  attemptQuestionId String
+  type String
+  score Decimal @db.Decimal(6,2)
+  maxScoreSnapshot Decimal @db.Decimal(6,2)
+  reason String?
+  confidence Decimal? @db.Decimal(4,3)
+  createdByAdminId String?
+  createdAt DateTime @default(now())
+  @@index([attemptQuestionId,createdAt])
 }
 
 model AttemptQuestion {
