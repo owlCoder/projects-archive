@@ -1,0 +1,14 @@
+import type { FastifyInstance } from 'fastify';
+import { answerPayloadSchema, discoverySchema } from '@quick-quiz/contracts';
+import { DiscoverAvailableExams, GetAttempt, RecordAttemptEvent, SaveAnswer, StartAttempt, SubmitAttempt, ValidateExamAccess } from '../application/attempt-handlers.js';
+import type { AttemptPort } from '../domain/attempt-port.js';
+
+export function registerAttemptRoutes(app:FastifyInstance,port:AttemptPort){const discover=new DiscoverAvailableExams(port),access=new ValidateExamAccess(port),start=new StartAttempt(port),get=new GetAttempt(port),save=new SaveAnswer(port),event=new RecordAttemptEvent(port),submit=new SubmitAttempt(port);
+ app.post('/api/v1/student/session-discovery',async(request)=>discover.execute(discoverySchema.parse(request.body).index));
+ app.post('/api/v1/student/exam-sessions/:sessionId/verify-access',async(request,reply)=>{try{return await access.execute({...request.body as {index:string;passcode:string},sessionId:(request.params as {sessionId:string}).sessionId});}catch{return reply.status(401).send({error:{code:'ACCESS_DENIED',message:'Access could not be verified.',requestId:request.id,details:null}});}});
+ app.post('/api/v1/student/exam-sessions/:sessionId/start',async(request,reply)=>{try{const result=await start.execute({...request.body as {index:string;passcode:string},sessionId:(request.params as {sessionId:string}).sessionId});reply.setCookie('qq_attempt',(result as {id:string}).id,{httpOnly:true,sameSite:'lax',secure:process.env.COOKIE_SECURE==='true',path:'/'});return result;}catch(error){return reply.status(403).send({error:{code:'ACCESS_DENIED',message:error instanceof Error?error.message:'Access denied.',requestId:request.id,details:null}});}});
+ app.get('/api/v1/student/attempts/:attemptId',async(request,reply)=>{const result=await get.execute((request.params as {attemptId:string}).attemptId);return result??reply.status(404).send();});
+ app.put('/api/v1/student/attempts/:attemptId/answers/:questionId',async(request,reply)=>{try{const body=answerPayloadSchema.parse(request.body);return await save.execute({attemptId:(request.params as {attemptId:string}).attemptId,questionId:(request.params as {questionId:string}).questionId,...body});}catch(error){return reply.status(409).send({error:{code:'ATTEMPT_EXPIRED',message:error instanceof Error?error.message:'Save failed.',requestId:request.id,details:null}});}});
+ app.post('/api/v1/student/attempts/:attemptId/events',async(request)=>event.execute({attemptId:(request.params as {attemptId:string}).attemptId,event:request.body as {type:string}}));
+ app.post('/api/v1/student/attempts/:attemptId/submit',async(request,reply)=>{const result=await submit.execute((request.params as {attemptId:string}).attemptId);return result??reply.status(404).send();});
+}
