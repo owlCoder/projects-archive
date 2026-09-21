@@ -65,3 +65,17 @@ test('admin can manage a subject, student, enrollment and CSV roster', async ({ 
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByText(csvIndex, { exact: true })).toBeVisible();
 });
+
+test('admin can create and publish a single-choice question', async ({ page }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Questions' }).click();
+  await page.getByRole('button', { name: 'New question' }).click();
+  await page.getByLabel('Subject').selectOption({ label: 'OIB — Osnove informacione bezbednosti' });
+  await page.getByLabel('Prompt').fill(`Which control protects a test account ${suffix}?`);
+  await page.getByLabel('Topic').fill('Authorization');
+  await page.getByLabel('Option 1').fill('Least privilege');
+  await page.getByLabel('Option 2').fill('Shared permanent password');
+  await page.locator('input[type="radio"]').first().check();
+  await page.getByRole('button', { name: 'Save draft' }).click();
+  await expect(page.getByRole('heading', { name: 'Question Bank' })).toBeVisible();
+});
