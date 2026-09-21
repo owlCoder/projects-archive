@@ -4,6 +4,10 @@ import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
 import { registerAttemptRoutes } from './modules/attempts/http/attempt.routes.js';
 import { PrismaAttemptPort } from './modules/attempts/infrastructure/prisma-attempt-port.js';
+import { PrismaAuthPort } from './modules/auth/infrastructure/prisma-auth-port.js';
+import { registerAuthRoutes } from './modules/auth/http/auth.routes.js';
+import { registerSubjectRoutes } from './modules/subjects/http/subject.routes.js';
+import { PrismaSubjectPort } from './modules/subjects/infrastructure/prisma-subject-port.js';
 
 export function buildServer() {
   const app=Fastify({logger:false});
@@ -11,6 +15,8 @@ export function buildServer() {
   app.addHook('onRequest',async(request,reply)=>reply.header('x-request-id',request.id));
   app.get('/api/v1/health',async()=>({ok:true,serverTime:new Date().toISOString()}));
   registerAttemptRoutes(app,new PrismaAttemptPort());
+  registerAuthRoutes(app,new PrismaAuthPort());
+  registerSubjectRoutes(app,new PrismaSubjectPort(),new PrismaAuthPort());
   return app;
 }
 const app=buildServer();if(import.meta.url===`file://${process.argv[1]}`)app.listen({port:3001,host:'0.0.0.0'});

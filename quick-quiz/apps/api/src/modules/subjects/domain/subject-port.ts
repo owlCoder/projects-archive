@@ -1,0 +1,1 @@
+export type SubjectInput={code:string;name:string;description?:string};export interface SubjectPort{list(search?:string):Promise<unknown>;create(actorId:string,input:SubjectInput):Promise<unknown>;archive(actorId:string,id:string):Promise<void>;}
