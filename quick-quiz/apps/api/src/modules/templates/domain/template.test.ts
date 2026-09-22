@@ -14,7 +14,7 @@ describe('template selection', () => {
   it('reports impossible overlapping rules', () => {
     const result = validateTemplateRules({ subjectId: 's', name: 'Test', shuffleQuestions: true, shuffleOptions: true, rules: [{ orderIndex: 0, count: 1, pointsEach: 2, topicFilter: 'Identity' }, { orderIndex: 1, count: 1, pointsEach: 2, topicFilter: 'Identity' }] }, [candidate('a', 'Identity')]);
     expect(result.valid).toBe(false);
-    expect(result.errors.join(' ')).toMatch(/unique|needs/);
+    expect(result.errors.join(' ')).toMatch(/jedinstven|zahteva/i);
   });
 
   it('uses the seed to select deterministic but different feasible variants', () => {
@@ -31,6 +31,6 @@ describe('template selection', () => {
     const result = validateTemplateRules({ subjectId: 's', name: 'Test', shuffleQuestions: true, shuffleOptions: true, rules: [{ orderIndex: 0, count: 2, pointsEach: 3, difficultyMin: 3, difficultyMax: 1 }] }, [candidate('a', 'Identity'), candidate('b', 'Identity')]);
     expect(result.valid).toBe(false);
     expect(result.maxScore).toBe(6);
-    expect(result.errors.join(' ')).toMatch(/difficulty range/i);
+    expect(result.errors.join(' ')).toMatch(/opseg težine/i);
   });
 });
