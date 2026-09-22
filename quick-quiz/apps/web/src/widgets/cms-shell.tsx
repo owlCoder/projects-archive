@@ -23,7 +23,7 @@ export function CmsShell({ admin, section, onNavigate, onLogout, theme, onTheme,
             <Button variant="ghost" size="sm" icon={<LogOut size={16} />} aria-label={sr.odjava} onClick={onLogout} />
           </div>
         </div>
-        <nav aria-label="CMS navigation" className="cms-nav-list">
+        <nav aria-label="Glavna navigacija administracije" className="cms-nav-list">
           {links.map(({ id, label, icon: IconComponent }) => (
             <button className={`cms-nav ${section === id ? 'active' : ''}`} key={id} type="button" onClick={() => onNavigate(id)}>
               <IconComponent size={17} /><span>{label}</span>
