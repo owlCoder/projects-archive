@@ -10,7 +10,20 @@ let subjectId = '';
 beforeAll(async () => {
   const subject = await prisma.subject.create({ data:{ code:`T${Date.now()}`, name:'Integration subject' } }); subjectId = subject.id;
 });
-afterAll(async () => { const sessions=await prisma.examSession.findMany({where:{subjectId},select:{id:true}});const attempts=await prisma.attempt.findMany({where:{examSessionId:{in:sessions.map(session=>session.id)}},select:{id:true}});await prisma.answer.deleteMany({where:{question:{attemptId:{in:attempts.map(attempt=>attempt.id)}}}});await prisma.attemptQuestion.deleteMany({where:{attemptId:{in:attempts.map(attempt=>attempt.id)}}});await prisma.attempt.deleteMany({where:{id:{in:attempts.map(attempt=>attempt.id)}}});await prisma.examSession.deleteMany({where:{subjectId}});await prisma.enrollment.deleteMany({where:{subjectId}});await prisma.subject.delete({where:{id:subjectId}});await prisma.$disconnect(); });
+afterAll(async () => {
+  const sessions=await prisma.examSession.findMany({where:{subjectId},select:{id:true}});
+  const attempts=await prisma.attempt.findMany({where:{examSessionId:{in:sessions.map(session=>session.id)}},select:{id:true}});
+  const questions=await prisma.question.findMany({where:{subjectId},select:{id:true}});
+  await prisma.answer.deleteMany({where:{question:{attemptId:{in:attempts.map(attempt=>attempt.id)}}}});
+  await prisma.attemptQuestion.deleteMany({where:{attemptId:{in:attempts.map(attempt=>attempt.id)}}});
+  await prisma.attempt.deleteMany({where:{id:{in:attempts.map(attempt=>attempt.id)}}});
+  await prisma.examSession.deleteMany({where:{subjectId}});
+  await prisma.enrollment.deleteMany({where:{subjectId}});
+  await prisma.questionRevision.deleteMany({where:{questionId:{in:questions.map(question=>question.id)}}});
+  await prisma.question.deleteMany({where:{id:{in:questions.map(question=>question.id)}}});
+  await prisma.subject.delete({where:{id:subjectId}});
+  await prisma.$disconnect();
+});
 
 describe('PostgreSQL attempt persistence', () => {
   it('persists a snapshot and accepts only the newest answer revision', async () => {
@@ -41,5 +54,26 @@ describe('PostgreSQL attempt persistence', () => {
     expect(monitor?.summary).toMatchObject({started:1,active:1});
     expect(monitor?.summary.eligible).toBeGreaterThanOrEqual(1);
     expect(monitor?.students.find((item) => item.indexDisplay === 'HB')).toMatchObject({heartbeat:'RECENT',signalCount:0});
+  });
+
+  it('creates sequential attempts up to the configured limit and then rejects another start', async () => {
+    const suffix = String(Date.now()).slice(-6);
+    const index = `MA-${suffix}/26`;
+    const student = await prisma.student.create({data:{indexCanonical:index,indexDisplay:index}});
+    await prisma.enrollment.create({data:{subjectId,studentId:student.id}});
+    const question = await prisma.question.create({data:{subjectId,status:'PUBLISHED'}});
+    const revision = await prisma.questionRevision.create({data:{questionId:question.id,revisionNumber:1,type:'SINGLE_CHOICE',prompt:'Pitanje za proveru ponovnog pokušaja',topic:'Integracija',difficulty:1,defaultPoints:1,optionsJson:[{id:'a',text:'A'},{id:'b',text:'B'}],gradingKeyJson:{correctOptionIds:['a'],scoringMode:'ALL_OR_NOTHING'},publishedAt:new Date()}});
+    await prisma.question.update({where:{id:question.id},data:{currentRevisionId:revision.id}});
+    const session = await prisma.examSession.create({data:{subjectId,title:'Retry integration',status:'OPEN',opensAt:new Date(Date.now()-1000),closesAt:new Date(Date.now()+120000),attemptDurationSeconds:60,maxAttemptsPerStudent:2}});
+    const port = new PrismaAttemptPort();
+
+    const first = await port.start({sessionId:session.id,index}) as {id:string};
+    await port.submit(first.id);
+    const second = await port.start({sessionId:session.id,index}) as {id:string};
+
+    expect(second.id).not.toBe(first.id);
+    const persisted = await prisma.attempt.findMany({where:{examSessionId:session.id,studentId:student.id},orderBy:{attemptNumber:'asc'},select:{attemptNumber:true,status:true}});
+    expect(persisted.map((attempt) => attempt.attemptNumber)).toEqual([1,2]);
+    await expect(port.start({sessionId:session.id,index})).rejects.toThrow('Iskorišćen je maksimalan broj pokušaja.');
   });
 });
