@@ -5,6 +5,7 @@ import type { StartAttemptInput } from '../domain/attempt-port.js';
 import { PrismaAttemptPort } from './prisma-attempt-port.js';
 
 const openStatuses = ['SCHEDULED', 'OPEN'] as const;
+const SERVERLESS_EXPIRY_BATCH = 20;
 
 export class SelfRegisteringAttemptPort extends PrismaAttemptPort {
   override async discover(index: string) {
@@ -155,5 +156,19 @@ export class SelfRegisteringAttemptPort extends PrismaAttemptPort {
     });
 
     return super.start(input);
+  }
+
+  override async expireDue() {
+    const due = await prisma.attempt.findMany({
+      where: { status: 'IN_PROGRESS', expiresAt: { lte: new Date() } },
+      select: { id: true },
+      orderBy: { expiresAt: 'asc' },
+      take: SERVERLESS_EXPIRY_BATCH,
+    });
+
+    // Process sequentially: Aiven Free has no PgBouncer and the runtime pool is
+    // intentionally tiny, so parallel expiry transactions only create pressure.
+    for (const attempt of due) await this.get(attempt.id);
+    return due.length;
   }
 }
