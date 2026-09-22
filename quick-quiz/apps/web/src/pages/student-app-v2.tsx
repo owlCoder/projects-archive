@@ -38,7 +38,7 @@ export function StudentAppV2() {
   const [submitOpen, setSubmitOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [result, setResult] = useState<ReleasedResult>();
-  const textSaveTimer = useRef<ReturnType<typeof setTimeout>>();
+  const textSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   const selectedSession = sessions.find((session) => session.id === sessionId);
   const setLocalAnswer = (questionId: string, answer: Record<string, unknown>) => setAttempt((value) => value ? { ...value, questions: value.questions.map((item) => item.id === questionId ? { ...item, answer } : item) } : value);
