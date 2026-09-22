@@ -9,6 +9,7 @@ import { OverviewPage, SubjectDetailPage, SubjectsPage, StudentsPage } from './p
 import { QuestionBankPage } from './pages/question-bank-page.js';
 import { TemplatesPage } from './pages/templates-page.js';
 import { SessionsPage } from './pages/sessions-page.js';
+import { AttemptReviewPage, GradingPage, ResultsPage, SessionResultsPage } from './pages/grading-pages.js';
 import { StudentApp } from './pages/student-app.js';
 import type { Admin } from './shared/api/types.js';
 
@@ -25,7 +26,7 @@ function AdminLayout() {
   const [theme, setTheme] = useState(localStorage.getItem('qq-theme') ?? 'light');
   const matches = useRouterState({ select: (state) => state.matches });
   const leaf = matches[matches.length - 1]?.routeId ?? '';
-  const section: CmsSection = leaf.includes('subjects') ? 'subjects' : leaf.includes('students') ? 'students' : leaf.includes('questions') ? 'questions' : leaf.includes('templates') ? 'templates' : leaf.includes('sessions') ? 'sessions' : 'overview';
+  const section: CmsSection = leaf.includes('subjects') ? 'subjects' : leaf.includes('students') ? 'students' : leaf.includes('questions') ? 'questions' : leaf.includes('templates') ? 'templates' : leaf.includes('sessions') ? 'sessions' : leaf.includes('grading') ? 'grading' : leaf.includes('results') ? 'results' : 'overview';
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -62,6 +63,10 @@ function TemplateDetailRoute() { const { templateId } = useParams({ strict: fals
 function SessionsRoute() { return <SessionsPage />; }
 function SessionNewRoute() { return <SessionsPage sessionId="new" />; }
 function SessionDetailRoute() { const { sessionId } = useParams({ strict: false }) as { sessionId: string }; return <SessionsPage sessionId={sessionId} />; }
+function GradingRoute() { return <GradingPage />; }
+function AttemptReviewRoute() { const { attemptId } = useParams({ strict: false }) as { attemptId: string }; return <AttemptReviewPage attemptId={attemptId} />; }
+function ResultsRoute() { return <ResultsPage />; }
+function SessionResultsRoute() { const { sessionId } = useParams({ strict: false }) as { sessionId: string }; return <SessionResultsPage sessionId={sessionId} />; }
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> });
 const studentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: StudentApp });
@@ -80,6 +85,10 @@ const templateDetailRoute = createRoute({ getParentRoute: () => adminRoute, path
 const sessionsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/sessions', component: SessionsRoute });
 const sessionsNewRoute = createRoute({ getParentRoute: () => adminRoute, path: '/sessions/new', component: SessionNewRoute });
 const sessionDetailRoute = createRoute({ getParentRoute: () => adminRoute, path: '/sessions/$sessionId', component: SessionDetailRoute });
-const routeTree = rootRoute.addChildren([studentRoute, loginRoute, adminRoute.addChildren([adminIndexRoute, subjectsRoute, subjectDetailRoute, studentsRoute, questionsRoute, questionNewRoute, questionDetailRoute, templatesRoute, templatesNewRoute, templateDetailRoute, sessionsRoute, sessionsNewRoute, sessionDetailRoute])]);
+const gradingRoute = createRoute({ getParentRoute: () => adminRoute, path: '/grading', component: GradingRoute });
+const attemptReviewRoute = createRoute({ getParentRoute: () => adminRoute, path: '/grading/$attemptId', component: AttemptReviewRoute });
+const resultsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/results', component: ResultsRoute });
+const sessionResultsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/results/$sessionId', component: SessionResultsRoute });
+const routeTree = rootRoute.addChildren([studentRoute, loginRoute, adminRoute.addChildren([adminIndexRoute, subjectsRoute, subjectDetailRoute, studentsRoute, questionsRoute, questionNewRoute, questionDetailRoute, templatesRoute, templatesNewRoute, templateDetailRoute, sessionsRoute, sessionsNewRoute, sessionDetailRoute, gradingRoute, attemptReviewRoute, resultsRoute, sessionResultsRoute])]);
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });
 export function AppRouter() { return <RouterProvider router={router} />; }

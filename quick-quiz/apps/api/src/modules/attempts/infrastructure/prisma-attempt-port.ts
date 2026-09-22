@@ -4,9 +4,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import { normalizeStudentIndex } from '../../../domain/student-index.js';
 import { seededOrder } from '../../../domain/randomization.js';
 import { finalizeStatus } from '../../../domain/attempt.js';
-import { scoreChoice } from '../../../domain/scoring.js';
 import { prisma } from '../../../infrastructure/prisma.js';
 import type { AttemptPort, StartAttemptInput } from '../domain/attempt-port.js';
+import { gradeSubmittedAttempt } from '../../grading/infrastructure/prisma-grading.js';
 
 const object = (value: Prisma.JsonValue): Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const present = (attempt: { id: string; status: string; expiresAt: Date; questions: { id: string; orderIndex: number; maxPoints: Prisma.Decimal; presentationSnapshotJson: Prisma.JsonValue; answer: { answerJson: Prisma.JsonValue } | null }[] }) => ({
@@ -238,23 +238,24 @@ export class PrismaAttemptPort implements AttemptPort {
   async submit(id: string) {
     const attempt = await this.expire(id);
     if (!attempt) return null;
-    if (attempt.status !== 'IN_PROGRESS') return { status: attempt.status, submittedAt: attempt.submittedAt?.toISOString() };
+    if (attempt.status !== 'IN_PROGRESS') {
+      const resultToken = randomBytes(32).toString('base64url');
+      await prisma.attemptResultSession.create({ data: { attemptId: id, tokenHash: tokenHash(resultToken), expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) } });
+      return { status: attempt.status, submittedAt: attempt.submittedAt?.toISOString(), resultToken };
+    }
     const status = finalizeStatus(attempt.status, new Date(), attempt.expiresAt, true);
     await prisma.$transaction(async (db) => {
       const current = await db.attempt.findUniqueOrThrow({ where: { id } });
       if (current.status === 'IN_PROGRESS') await db.attempt.update({ where: { id }, data: { status, submittedAt: current.submittedAt ?? new Date() } });
     });
-    const full = await prisma.attempt.findUniqueOrThrow({ where: { id }, include: { questions: { include: { answer: true } } } });
-    const score = full.questions.reduce((sum, question) => {
-      const key = object(question.gradingSnapshotJson).key as { correctOptionIds: string[] } | undefined;
-      const answer = object(question.answer?.answerJson ?? null);
-      const chosen = (answer.selectedOptionIds as string[] | undefined) ?? (answer.selectedOptionId ? [answer.selectedOptionId as string] : []);
-      return sum + (key ? scoreChoice(chosen, key, Number(question.maxPoints)) : 0);
-    }, 0);
-    await prisma.attempt.update({ where: { id }, data: { autoScore: score, gradingStatus: full.questions.some((question) => object(question.gradingSnapshotJson).rubric) ? 'NEEDS_REVIEW' : 'AUTO_GRADED' } });
+    const graded = await gradeSubmittedAttempt(id);
     await prisma.attemptSession.updateMany({ where: { attemptId: id, revokedAt: null }, data: { revokedAt: new Date() } });
-    return { status: full.status, autoScore: score, submittedAt: full.submittedAt?.toISOString() ?? new Date().toISOString() };
+    const resultToken = randomBytes(32).toString('base64url');
+    await prisma.attemptResultSession.create({ data: { attemptId: id, tokenHash: tokenHash(resultToken), expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) } });
+    return { status: graded.status, autoScore: Number(graded.autoScore), submittedAt: graded.submittedAt?.toISOString() ?? new Date().toISOString(), resultToken };
   }
+
+  async getResult(attemptId:string,token:string){const session=await prisma.attemptResultSession.findFirst({where:{attemptId,tokenHash:tokenHash(token),revokedAt:null,expiresAt:{gt:new Date()}},include:{attempt:{include:{session:{include:{subject:true}},questions:{orderBy:{orderIndex:'asc'},include:{grade:true}}}}}});const attempt=session?.attempt;if(!attempt||!attempt.session.resultsPublishedAt||!['AUTO_GRADED','GRADED'].includes(attempt.gradingStatus))return null;const max=attempt.questions.reduce((sum,question)=>sum+Number(question.maxPoints),0);const fullReview=attempt.session.resultReleaseMode==='FULL_REVIEW';return {attemptId:attempt.id,subject:attempt.session.subject.code,sessionTitle:attempt.session.title,finalScore:attempt.finalScore===null?null:Number(attempt.finalScore),maxScore:max,percentage:attempt.finalScore===null?null:Number(attempt.finalScore)/max*100,questions:fullReview?attempt.questions.map(question=>({id:question.id,order:question.orderIndex,points:question.grade?.finalScore===null||question.grade?.finalScore===undefined?null:Number(question.grade.finalScore),maxPoints:Number(question.maxPoints),feedback:question.grade?.feedback??null})):[]};}
 
   private async expire(id: string) {
     const attempt = await prisma.attempt.findUnique({ where: { id } });
@@ -267,6 +268,7 @@ export class PrismaAttemptPort implements AttemptPort {
         await db.attemptSession.updateMany({ where: { attemptId: id, revokedAt: null }, data: { revokedAt: now } });
         return updated;
       });
+      if (expired.status === 'AUTO_SUBMITTED') await gradeSubmittedAttempt(id);
       return expired;
     }
     return attempt;

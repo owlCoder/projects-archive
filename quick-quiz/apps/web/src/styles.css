@@ -89,6 +89,20 @@ tbody tr:hover { background: color-mix(in srgb,var(--tapiz-bg-surface-muted) 65%
 .overview-workspace { margin-top: 14px; display: flex; justify-content: space-between; gap: 32px; align-items: center; }
 .overview-workspace h2 { margin: 0 0 5px; font-family: var(--font-display); font-size: 18px; }
 .overview-workspace p { margin: 0; }
+.review-layout { display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:16px; align-items:start; }
+.review-stream { display:grid; gap:12px; }
+.review-question { display:grid; gap:13px; }
+.review-question h2 { margin:0; font-family:var(--font-display); font-size:18px; line-height:1.45; }
+.review-question-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--tapiz-text-muted); font-size:12px; }
+.review-question-head strong { margin-left:auto; color:var(--tapiz-text-primary); }
+.student-response { margin:0; padding:12px 14px; border-left:3px solid var(--tapiz-accent); background:var(--tapiz-bg-surface-muted); white-space:pre-wrap; line-height:1.6; }
+.review-fields { display:grid; grid-template-columns:150px minmax(0,1fr); gap:12px; align-items:end; }
+.review-fields label { display:grid; gap:5px; }
+.review-rail { position:sticky; top:20px; }
+.ai-suggestion { margin:0; padding:10px 12px; border:1px solid color-mix(in srgb,var(--tapiz-accent) 28%,var(--tapiz-border-subtle)); background:var(--tapiz-accent-soft); color:var(--tapiz-text-secondary); font-size:12px; }
+.result-score { display:block; font-family:var(--font-display); font-size:34px; letter-spacing:-.04em; }
+.result-feedback { display:grid; gap:8px; margin-top:15px; text-align:left; }
+.result-feedback p { margin:0; padding-top:8px; border-top:1px solid var(--tapiz-border-subtle); font-size:13px; }
 .workflow-line { color: var(--tapiz-text-muted); font-size: 12px; white-space: nowrap; }
 .workflow-line b { padding: 0 5px; color: var(--tapiz-accent); }
 

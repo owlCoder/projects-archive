@@ -33,7 +33,7 @@ export function LoginForm({ onSuccess }: { onSuccess: (admin: Admin) => void }) 
         <form onSubmit={submit} className="login-form">
           <div><FieldLabel htmlFor="admin-email">Email</FieldLabel><Input id="admin-email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} invalid={Boolean(error)} /></div>
           <div><FieldLabel htmlFor="admin-password">Password</FieldLabel><Input id="admin-password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} invalid={Boolean(error)} /></div>
-          <FormError message={error} />
+          {error ? <div role="alert"><FormError message={error} /></div> : null}
           <Button type="submit" loading={busy} fullWidth size="lg">Sign in</Button>
         </form>
       </Surface>

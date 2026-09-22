@@ -10,4 +10,5 @@ export interface AttemptPort {
   saveAnswer(input: { attemptId: string; questionId: string; clientRevision: number; answer: AttemptAnswer }): Promise<unknown>;
   recordEvent(input: { attemptId: string; event: AttemptEvent }): Promise<unknown>;
   submit(attemptId: string): Promise<unknown | null>;
+  getResult(attemptId: string, token: string): Promise<unknown | null>;
 }
