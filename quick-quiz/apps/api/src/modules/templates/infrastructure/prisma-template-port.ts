@@ -42,7 +42,7 @@ const candidateRows = async (subjectId: string): Promise<Candidate[]> => {
 
 const draftFrom = (template: { subjectId: string; name: string; description: string | null; versions: Array<{ shuffleQuestions: boolean; shuffleOptions: boolean; rules: Parameters<typeof rulesFrom>[0] }> }): TemplateDraft => {
   const version = template.versions[0];
-  if (!version) throw new Error('Template has no version.');
+  if (!version) throw new Error('Šablon nema nijednu verziju.');
   return {
     subjectId: template.subjectId,
     name: template.name,
@@ -96,10 +96,10 @@ export class PrismaTemplatePort implements TemplatePort {
     if (!validation.valid) throw new Error(validation.errors.join(' '));
     return prisma.$transaction(async (db) => {
       const template = await db.examTemplate.findUniqueOrThrow({ where: { id }, include: { versions: { orderBy: { versionNumber: 'desc' }, take: 1 } } });
-      if (template.status === 'ARCHIVED') throw new Error('Archived templates cannot be edited.');
-      if (template.subjectId !== input.subjectId) throw new Error('Template subject cannot be changed after creation.');
+      if (template.status === 'ARCHIVED') throw new Error('Arhivirani šablon nije moguće menjati.');
+      if (template.subjectId !== input.subjectId) throw new Error('Predmet šablona nije moguće promeniti nakon kreiranja.');
       const current = template.versions[0];
-      if (!current) throw new Error('Template has no version.');
+      if (!current) throw new Error('Šablon nema nijednu verziju.');
       const version = current.publishedAt
         ? await db.examTemplateVersion.create({ data: { examTemplateId: id, versionNumber: current.versionNumber + 1, questionCount: validation.questionCount, maxScore: validation.maxScore, shuffleQuestions: input.shuffleQuestions, shuffleOptions: input.shuffleOptions, createdByAdminId: actorId, rules: { create: input.rules.map(ruleData) } } })
         : await db.examTemplateVersion.update({ where: { id: current.id }, data: { questionCount: validation.questionCount, maxScore: validation.maxScore, shuffleQuestions: input.shuffleQuestions, shuffleOptions: input.shuffleOptions, rules: { deleteMany: {}, create: input.rules.map(ruleData) } } });
@@ -120,9 +120,9 @@ export class PrismaTemplatePort implements TemplatePort {
     if (!validation.valid) throw new Error(validation.errors.join(' '));
     return prisma.$transaction(async (db) => {
       const template = await db.examTemplate.findUniqueOrThrow({ where: { id }, include: { versions: { orderBy: { versionNumber: 'desc' }, take: 1 } } });
-      if (template.status === 'ARCHIVED') throw new Error('Archived templates cannot be published.');
+      if (template.status === 'ARCHIVED') throw new Error('Arhivirani šablon nije moguće objaviti.');
       const version = template.versions[0];
-      if (!version) throw new Error('Template has no version.');
+      if (!version) throw new Error('Šablon nema nijednu verziju.');
       const now = new Date();
       if (!version.publishedAt) await db.examTemplateVersion.update({ where: { id: version.id }, data: { publishedAt: now } });
       const result = await db.examTemplate.update({ where: { id }, data: { status: 'PUBLISHED', currentVersionId: version.id } });
@@ -141,7 +141,7 @@ export class PrismaTemplatePort implements TemplatePort {
   async preview(id: string, seeds = ['variant-a', 'variant-b', 'variant-c']) {
     const template = await prisma.examTemplate.findUniqueOrThrow({ where: { id }, include: { versions: { orderBy: { versionNumber: 'desc' }, take: 1, include: { rules: true } } } });
     const version = template.versions[0];
-    if (!version) throw new Error('Template has no version.');
+    if (!version) throw new Error('Šablon nema nijednu verziju.');
     const draft = draftFrom(template);
     const candidates = await candidateRows(template.subjectId);
     return seeds.slice(0, 3).map((seed) => {
