@@ -5,7 +5,8 @@ import { LoadingState } from '@tapizlabs/ui';
 import { getCurrentAdmin, logoutAdmin } from './features/admin-auth/api/auth-api.js';
 import { LoginForm } from './features/admin-auth/components/login-form.js';
 import { CmsShell, type CmsSection } from './widgets/cms-shell.js';
-import { OverviewPage, PredmetDetailPage, PredmetsPage } from './pages/cms-pages.js';
+import { PredmetDetailPage, PredmetsPage } from './pages/cms-pages.js';
+import { OverviewV2 } from './pages/overview-v2.js';
 import { StudentsDirectoryPage, StudentDossierPage } from './pages/students-directory-page.js';
 import { QuestionBankPage } from './pages/question-bank-page.js';
 import { QuestionBankHubPage } from './pages/question-bank-hub-page.js';
@@ -86,7 +87,7 @@ const studentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', c
 const publicResultsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/$subjectCode/$sessionSlug/rezultati', component: PublicResultsRoute });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/admin/login', component: AdminLogin });
 const adminRoute = createRoute({ getParentRoute: () => rootRoute, path: '/admin', component: AdminLayout });
-const adminIndexRoute = createRoute({ getParentRoute: () => adminRoute, path: '/', component: OverviewPage });
+const adminIndexRoute = createRoute({ getParentRoute: () => adminRoute, path: '/', component: OverviewV2 });
 const subjectsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/subjects', component: PredmetsRoute });
 const subjectDetailRoute = createRoute({ getParentRoute: () => adminRoute, path: '/subjects/$subjectId', component: PredmetRoute });
 const studentsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/students', component: StudentsRoute });
