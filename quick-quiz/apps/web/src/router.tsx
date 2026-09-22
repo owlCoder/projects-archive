@@ -11,6 +11,7 @@ import { TemplatesPage } from './pages/templates-page.js';
 import { SessionsPage } from './pages/sessions-page.js';
 import { SessionMonitorPage } from './pages/session-monitor-page.js';
 import { AttemptReviewPage, GradingPage, ResultsPage, SessionResultsPage } from './pages/grading-pages.js';
+import { AuditPage } from './pages/audit-page.js';
 import { StudentApp } from './pages/student-app.js';
 import type { Admin } from './shared/api/types.js';
 
@@ -28,7 +29,7 @@ function AdminLayout() {
   const [theme, setTheme] = useState(localStorage.getItem('qq-theme') ?? 'light');
   const matches = useRouterState({ select: (state) => state.matches });
   const leaf = matches[matches.length - 1]?.routeId ?? '';
-  const section: CmsSection = leaf.includes('subjects') ? 'subjects' : leaf.includes('students') ? 'students' : leaf.includes('questions') ? 'questions' : leaf.includes('templates') ? 'templates' : leaf.includes('sessions') ? 'sessions' : leaf.includes('grading') ? 'grading' : leaf.includes('results') ? 'results' : 'overview';
+  const section: CmsSection = leaf.includes('subjects') ? 'subjects' : leaf.includes('students') ? 'students' : leaf.includes('questions') ? 'questions' : leaf.includes('templates') ? 'templates' : leaf.includes('sessions') ? 'sessions' : leaf.includes('grading') ? 'grading' : leaf.includes('results') ? 'results' : leaf.includes('audit') ? 'audit' : 'overview';
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark');
@@ -70,6 +71,7 @@ function GradingRoute() { return <GradingPage />; }
 function AttemptReviewRoute() { const { attemptId } = useParams({ strict: false }) as { attemptId: string }; return <AttemptReviewPage attemptId={attemptId} />; }
 function ResultsRoute() { return <ResultsPage />; }
 function SessionResultsRoute() { const { sessionId } = useParams({ strict: false }) as { sessionId: string }; return <SessionResultsPage sessionId={sessionId} />; }
+function AuditRoute() { return <AuditPage />; }
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> });
 const studentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: StudentApp });
@@ -93,6 +95,7 @@ const gradingRoute = createRoute({ getParentRoute: () => adminRoute, path: '/gra
 const attemptReviewRoute = createRoute({ getParentRoute: () => adminRoute, path: '/grading/$attemptId', component: AttemptReviewRoute });
 const resultsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/results', component: ResultsRoute });
 const sessionResultsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/results/$sessionId', component: SessionResultsRoute });
-const routeTree = rootRoute.addChildren([studentRoute, loginRoute, adminRoute.addChildren([adminIndexRoute, subjectsRoute, subjectDetailRoute, studentsRoute, questionsRoute, questionNewRoute, questionDetailRoute, templatesRoute, templatesNewRoute, templateDetailRoute, sessionsRoute, sessionsNewRoute, sessionDetailRoute, sessionMonitorRoute, gradingRoute, attemptReviewRoute, resultsRoute, sessionResultsRoute])]);
+const auditRoute = createRoute({ getParentRoute: () => adminRoute, path: '/audit', component: AuditRoute });
+const routeTree = rootRoute.addChildren([studentRoute, loginRoute, adminRoute.addChildren([adminIndexRoute, subjectsRoute, subjectDetailRoute, studentsRoute, questionsRoute, questionNewRoute, questionDetailRoute, templatesRoute, templatesNewRoute, templateDetailRoute, sessionsRoute, sessionsNewRoute, sessionDetailRoute, sessionMonitorRoute, gradingRoute, attemptReviewRoute, resultsRoute, sessionResultsRoute, auditRoute])]);
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });
 export function AppRouter() { return <RouterProvider router={router} />; }

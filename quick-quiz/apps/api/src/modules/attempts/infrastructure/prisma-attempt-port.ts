@@ -125,7 +125,7 @@ export class PrismaAttemptPort implements AttemptPort {
         : Boolean((await db.enrollment.findUnique({ where: { subjectId_studentId: { subjectId: session.subjectId, studentId: student.id } } }))?.isActive);
       if (!eligible) throw new Error('You are not eligible for this session.');
 
-      let existing = await db.attempt.findFirst({ where: { examSessionId: session.id, studentId: student.id, attemptNumber: 1 }, include: { questions: { include: { answer: true }, orderBy: { orderIndex: 'asc' } } } });
+      const existing = await db.attempt.findFirst({ where: { examSessionId: session.id, studentId: student.id, attemptNumber: 1 }, include: { questions: { include: { answer: true }, orderBy: { orderIndex: 'asc' } } } });
       if (existing?.status === 'IN_PROGRESS') {
         const token = randomBytes(32).toString('base64url');
         await db.attemptSession.updateMany({ where: { attemptId: existing.id, revokedAt: null }, data: { revokedAt: now } });

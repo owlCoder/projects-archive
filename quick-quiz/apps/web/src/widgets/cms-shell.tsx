@@ -1,8 +1,8 @@
 import type { ComponentType, ReactNode } from 'react';
-import { BookOpen, Button, Calendar, Clipboard, GraduationCap, Home, Layers, LogOut, Moon, Sun, Trophy, Users } from '@tapizlabs/ui';
+import { BookOpen, Button, Calendar, Clipboard, GraduationCap, Home, Layers, LogOut, Moon, Shield, Sun, Trophy, Users } from '@tapizlabs/ui';
 import type { Admin } from '../shared/api/types.js';
 
-export type CmsSection = 'overview' | 'subjects' | 'students' | 'questions' | 'templates' | 'sessions' | 'grading' | 'results';
+export type CmsSection = 'overview' | 'subjects' | 'students' | 'questions' | 'templates' | 'sessions' | 'grading' | 'results' | 'audit';
 type Icon = ComponentType<{ size?: number | string; strokeWidth?: number; className?: string }>;
 const links: Array<{ id: CmsSection; label: string; icon: Icon }> = [
   { id: 'overview', label: 'Overview', icon: Home },
@@ -13,6 +13,7 @@ const links: Array<{ id: CmsSection; label: string; icon: Icon }> = [
   { id: 'sessions', label: 'Sessions', icon: Calendar },
   { id: 'grading', label: 'Grading', icon: Clipboard },
   { id: 'results', label: 'Results', icon: Trophy },
+  { id: 'audit', label: 'Audit log', icon: Shield },
 ];
 
 export function CmsShell({ admin, section, onNavigate, onLogout, theme, onTheme, children }: { admin: Admin; section: CmsSection; onNavigate: (section: CmsSection) => void; onLogout: () => void; theme: string; onTheme: () => void; children: ReactNode }) {
