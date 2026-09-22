@@ -1,13 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import type { AuthPort } from '../../auth/domain/auth-port.js';
-import { ExportAiReview, ExportResultsCsv, GetAttemptReview, ImportAiReview, ListResults, ListReviewQueue, PreviewAiReview, ReleaseResults, SaveQuestionReview } from '../application/grading-handlers.js';
+import { ExportAiReview, ExportResultsCsv, GetAttemptReview, ImportAiReview, ListResults, ListReviewQueue, PreviewAiReview, ReleaseResults, ResultReleaseError, SaveQuestionReview } from '../application/grading-handlers.js';
 import type { GradingPort, TextReviewInput } from '../domain/grading-port.js';
-
-type ResultReleaseRow = {
-  status?: string;
-  gradingStatus?: string;
-  session?: { resultReleaseMode?: string };
-};
 
 export function registerGradingRoutes(app: FastifyInstance, auth: AuthPort, port: GradingPort) {
   const queue = new ListReviewQueue(port);
@@ -66,12 +60,11 @@ export function registerGradingRoutes(app: FastifyInstance, auth: AuthPort, port
   app.post('/api/v1/admin/results/:sessionId/release', async (request, reply) => {
     const actor = await admin(request.cookies.qq_admin);
     if (!actor) return reply.status(401).send();
-    const sessionId = (request.params as { sessionId: string }).sessionId;
-    const rows = await results.execute(sessionId) as ResultReleaseRow[];
-    if (!rows.length) return reply.status(409).send({ error: { code: 'RESULTS_NOT_READY', message: 'Nema predatih pokušaja za objavu rezultata.' } });
-    if (rows[0]?.session?.resultReleaseMode === 'HIDDEN') return reply.status(409).send({ error: { code: 'RESULTS_HIDDEN', message: 'Način objave rezultata je podešen na „Skriveno“. Promenite politiku objave pre objavljivanja.' } });
-    const unfinished = rows.some((row) => row.status === 'IN_PROGRESS' || !['AUTO_GRADED', 'GRADED'].includes(row.gradingStatus ?? ''));
-    if (unfinished) return reply.status(409).send({ error: { code: 'RESULTS_NOT_READY', message: 'Ocenjivanje mora biti završeno za sve pokušaje pre objavljivanja rezultata.' } });
-    return release.execute(actor.id, sessionId);
+    try {
+      return await release.execute(actor.id, (request.params as { sessionId: string }).sessionId);
+    } catch (error) {
+      if (error instanceof ResultReleaseError) return reply.status(409).send({ error: { code: error.code, message: error.message } });
+      throw error;
+    }
   });
 }
