@@ -6,7 +6,7 @@ import type { AiSuggestionImportResult, AiSuggestionPreview, AiSuggestionPreview
 
 const object = (value: Prisma.JsonValue | null | undefined): Record<string, unknown> => value !== null && value !== undefined && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const jsonl = (rows: unknown[]) => rows.map((row) => JSON.stringify(row)).join('\n');
-const staleReviewError = () => new Error('This review was changed by another assistant. Refresh before saving.');
+const staleReviewError = () => new Error('Ovaj pregled je u međuvremenu izmenio drugi asistent. Osvežite stranicu pre čuvanja.');
 
 type ParsedSuggestion = { line: number; attemptQuestionId: string; suggestedScore: number; suggestedFeedback?: string; reasoningSummary?: string };
 type ParsedLine = { line: number; status?: 'INVALID_JSON' | 'INVALID_SCHEMA'; message?: string; suggestion?: ParsedSuggestion };
@@ -21,12 +21,12 @@ function parseAiJsonl(content: string): ParsedLine[] {
     try {
       const value = JSON.parse(raw) as unknown;
       if (!value || typeof value !== 'object' || Array.isArray(value)) {
-        parsed.push({ line, status: 'INVALID_SCHEMA', message: 'Each line must contain one JSON object.' });
+        parsed.push({ line, status: 'INVALID_SCHEMA', message: 'Svaki red mora da sadrži tačno jedan JSON objekat.' });
         continue;
       }
       const row = value as Record<string, unknown>;
       if (row.schemaVersion !== 1 || typeof row.attemptQuestionId !== 'string' || !row.attemptQuestionId.trim() || typeof row.suggestedScore !== 'number' || !Number.isFinite(row.suggestedScore)) {
-        parsed.push({ line, status: 'INVALID_SCHEMA', message: 'Expected schemaVersion 1, attemptQuestionId and a numeric suggestedScore.' });
+        parsed.push({ line, status: 'INVALID_SCHEMA', message: 'Očekuju se schemaVersion 1, attemptQuestionId i brojčani suggestedScore.' });
         continue;
       }
       parsed.push({
@@ -40,14 +40,14 @@ function parseAiJsonl(content: string): ParsedLine[] {
         },
       });
     } catch {
-      parsed.push({ line, status: 'INVALID_JSON', message: 'This line is not valid JSON.' });
+      parsed.push({ line, status: 'INVALID_JSON', message: 'Red ne sadrži ispravan JSON.' });
     }
   }
   return parsed;
 }
 
 function previewFailure(line: ParsedLine): AiSuggestionPreviewRow {
-  return { line: line.line, status: line.status ?? 'INVALID_SCHEMA', message: line.message ?? 'Invalid suggestion.' };
+  return { line: line.line, status: line.status ?? 'INVALID_SCHEMA', message: line.message ?? 'AI predlog nije ispravan.' };
 }
 
 export async function gradeSubmittedAttempt(attemptId: string) {
@@ -107,12 +107,12 @@ async function finalizeAttemptIfReady(db: Prisma.TransactionClient, attemptId: s
 export async function saveTextReview(adminId: string, attemptQuestionId: string, input: TextReviewInput) {
   return prisma.$transaction(async (db) => {
     const question = await db.attemptQuestion.findUniqueOrThrow({ where: { id: attemptQuestionId }, include: { attempt: true, grade: true } });
-    if (!isTextQuestion(object(question.presentationSnapshotJson))) throw new Error('Only text questions are manually reviewable.');
+    if (!isTextQuestion(object(question.presentationSnapshotJson))) throw new Error('Ručno se pregledaju samo tekstualna pitanja.');
     const grade = question.grade ?? await db.questionGrade.create({ data: { attemptQuestionId, maxPoints: question.maxPoints, reviewStatus: 'NEEDS_REVIEW' } });
     if (grade.revision !== input.revision) throw staleReviewError();
 
     if (input.rejectSuggestion) {
-      if (grade.reviewStatus !== 'AI_SUGGESTION') throw new Error('There is no AI suggestion to reject.');
+      if (grade.reviewStatus !== 'AI_SUGGESTION') throw new Error('Ne postoji AI predlog koji može da se odbije.');
       const changed = await db.questionGrade.updateMany({
         where: { id: grade.id, revision: input.revision },
         data: { aiSuggestedScore: null, aiSuggestedFeedback: null, aiReasoningSummary: null, aiImportedAt: null, reviewStatus: 'NEEDS_REVIEW', revision: { increment: 1 } },
@@ -123,9 +123,9 @@ export async function saveTextReview(adminId: string, attemptQuestionId: string,
       return next;
     }
 
-    if (input.acceptSuggestion && grade.aiSuggestedScore === null) throw new Error('There is no AI suggestion to accept.');
+    if (input.acceptSuggestion && grade.aiSuggestedScore === null) throw new Error('Ne postoji AI predlog koji može da se prihvati.');
     const score = input.score ?? (input.acceptSuggestion ? Number(grade.aiSuggestedScore) : grade.assistantScore === null ? undefined : Number(grade.assistantScore));
-    if (score === undefined || !Number.isFinite(score) || score < 0 || score > Number(question.maxPoints)) throw new Error('Score must be between 0 and the question maximum.');
+    if (score === undefined || !Number.isFinite(score) || score < 0 || score > Number(question.maxPoints)) throw new Error('Broj poena mora da bude između 0 i maksimalnog broja poena za pitanje.');
     const feedback = input.feedback ?? (input.acceptSuggestion ? grade.aiSuggestedFeedback : grade.feedback) ?? null;
     const hadAiSuggestion = grade.reviewStatus === 'AI_SUGGESTION';
     const changed = await db.questionGrade.updateMany({
@@ -171,15 +171,15 @@ export async function previewAiJsonl(content: string): Promise<AiSuggestionPrevi
     if (!line.suggestion) return previewFailure(line);
     const suggestion = line.suggestion;
     const base = { line: suggestion.line, attemptQuestionId: suggestion.attemptQuestionId, suggestedScore: suggestion.suggestedScore };
-    if ((counts.get(suggestion.attemptQuestionId) ?? 0) > 1) return { ...base, status: 'DUPLICATE', message: 'The same attempt question appears more than once in this import.' };
+    if ((counts.get(suggestion.attemptQuestionId) ?? 0) > 1) return { ...base, status: 'DUPLICATE', message: 'Isto pitanje iz pokušaja pojavljuje se više puta u uvozu.' };
     const question = byId.get(suggestion.attemptQuestionId);
-    if (!question) return { ...base, status: 'NOT_FOUND', message: 'Attempt question was not found.' };
+    if (!question) return { ...base, status: 'NOT_FOUND', message: 'Pitanje iz pokušaja nije pronađeno.' };
     const presentation = object(question.presentationSnapshotJson);
     const detail = { ...base, maxPoints: Number(question.maxPoints), ...(typeof presentation.prompt === 'string' ? { prompt: presentation.prompt } : {}) };
-    if (!isTextQuestion(presentation)) return { ...detail, status: 'NOT_TEXT', message: 'Only SHORT_TEXT and LONG_TEXT responses accept AI suggestions.' };
-    if (suggestion.suggestedScore < 0 || suggestion.suggestedScore > Number(question.maxPoints)) return { ...detail, status: 'OUT_OF_RANGE', message: `Suggested score must be between 0 and ${Number(question.maxPoints)}.` };
-    if (question.grade?.reviewStatus === 'ASSISTANT_FINAL') return { ...detail, status: 'ALREADY_FINAL', message: 'This question was already finalized by an assistant.' };
-    return { ...detail, status: 'READY', message: 'Ready to import as an assistant-review suggestion.' };
+    if (!isTextQuestion(presentation)) return { ...detail, status: 'NOT_TEXT', message: 'AI predlozi su dozvoljeni samo za SHORT_TEXT i LONG_TEXT odgovore.' };
+    if (suggestion.suggestedScore < 0 || suggestion.suggestedScore > Number(question.maxPoints)) return { ...detail, status: 'OUT_OF_RANGE', message: `Predloženi broj poena mora da bude između 0 i ${Number(question.maxPoints)}.` };
+    if (question.grade?.reviewStatus === 'ASSISTANT_FINAL') return { ...detail, status: 'ALREADY_FINAL', message: 'Ovo pitanje je već konačno ocenio asistent.' };
+    return { ...detail, status: 'READY', message: 'Predlog je spreman za uvoz i naknadni pregled asistenta.' };
   });
   const ready = rows.filter((row) => row.status === 'READY').length;
   return { rows, ready, issues: rows.length - ready };
@@ -187,7 +187,7 @@ export async function previewAiJsonl(content: string): Promise<AiSuggestionPrevi
 
 export async function importAiJsonl(adminId: string, content: string): Promise<AiSuggestionImportResult> {
   const preview = await previewAiJsonl(content);
-  if (!preview.rows.length) return { imported: 0, failures: [{ line: 0, message: 'No JSONL suggestion records were provided.' }] };
+  if (!preview.rows.length) return { imported: 0, failures: [{ line: 0, message: 'Nisu dostavljeni JSONL zapisi sa AI predlozima.' }] };
   if (preview.issues) return { imported: 0, failures: preview.rows.filter((row) => row.status !== 'READY').map((row) => ({ line: row.line, message: row.message })) };
   const suggestions = parseAiJsonl(content).flatMap((line) => line.suggestion ? [line.suggestion] : []);
   try {
@@ -196,9 +196,9 @@ export async function importAiJsonl(adminId: string, content: string): Promise<A
       const byId = new Map(questions.map((question) => [question.id, question]));
       for (const suggestion of suggestions) {
         const question = byId.get(suggestion.attemptQuestionId);
-        if (!question || !isTextQuestion(object(question.presentationSnapshotJson))) throw new Error(`Suggestion target ${suggestion.attemptQuestionId} is no longer reviewable.`);
-        if (suggestion.suggestedScore < 0 || suggestion.suggestedScore > Number(question.maxPoints)) throw new Error(`Suggestion score for ${suggestion.attemptQuestionId} is no longer valid.`);
-        if (question.grade?.reviewStatus === 'ASSISTANT_FINAL') throw new Error(`Question ${suggestion.attemptQuestionId} was finalized after preview.`);
+        if (!question || !isTextQuestion(object(question.presentationSnapshotJson))) throw new Error(`Cilj AI predloga ${suggestion.attemptQuestionId} više nije dostupan za pregled.`);
+        if (suggestion.suggestedScore < 0 || suggestion.suggestedScore > Number(question.maxPoints)) throw new Error(`Broj poena u AI predlogu za ${suggestion.attemptQuestionId} više nije dozvoljen.`);
+        if (question.grade?.reviewStatus === 'ASSISTANT_FINAL') throw new Error(`Pitanje ${suggestion.attemptQuestionId} je konačno ocenjeno nakon pregleda uvoza.`);
       }
       for (const suggestion of suggestions) {
         const question = byId.get(suggestion.attemptQuestionId)!;
@@ -213,7 +213,7 @@ export async function importAiJsonl(adminId: string, content: string): Promise<A
     });
     return { imported, failures: [] };
   } catch (error) {
-    return { imported: 0, failures: [{ line: 0, message: error instanceof Error ? error.message : 'AI suggestion import failed.' }] };
+    return { imported: 0, failures: [{ line: 0, message: error instanceof Error ? error.message : 'Uvoz AI predloga nije uspeo.' }] };
   }
 }
 
