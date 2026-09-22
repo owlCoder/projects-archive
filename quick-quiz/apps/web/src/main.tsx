@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { applyTapizSkin, ToastProvider } from '@tapizlabs/ui';
 import './styles.css';
 import './presentation-polish.css';
+import './student-reliability.css';
 import { AppRouter } from './router.js';
 
 applyTapizSkin('ocean');
