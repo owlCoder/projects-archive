@@ -80,4 +80,25 @@ describe('PostgreSQL attempt persistence', () => {
     await port.submit(second.id);
     await expect(port.start({sessionId:session.id,index})).rejects.toThrow('Iskorišćen je maksimalan broj pokušaja.');
   });
+
+  it('never exposes grading snapshots or rubric material in the student attempt payload', async () => {
+    const suffix = String(Date.now()).slice(-6);
+    const index = `SAFE-${suffix}/26`;
+    const student = await prisma.student.create({data:{indexCanonical:index,indexDisplay:index}});
+    await prisma.enrollment.create({data:{subjectId,studentId:student.id}});
+    const question = await prisma.question.create({data:{subjectId,status:'PUBLISHED'}});
+    const revision = await prisma.questionRevision.create({data:{questionId:question.id,revisionNumber:1,type:'SINGLE_CHOICE',prompt:'Bezbedan studentski prikaz',topic:'Integracija',difficulty:1,defaultPoints:1,optionsJson:[{id:'a',text:'Opcija A'},{id:'b',text:'Opcija B'}],gradingKeyJson:{correctOptionIds:['a'],scoringMode:'ALL_OR_NOTHING'},rubricJson:{internalNote:'rubrika-secret'},publishedAt:new Date()}});
+    await prisma.question.update({where:{id:question.id},data:{currentRevisionId:revision.id}});
+    const session = await prisma.examSession.create({data:{subjectId,title:'Serializer security',status:'OPEN',opensAt:new Date(Date.now()-1000),closesAt:new Date(Date.now()+60000),attemptDurationSeconds:60}});
+
+    const payload = await new PrismaAttemptPort().start({sessionId:session.id,index});
+    const serialized = JSON.stringify(payload);
+
+    expect(serialized).toContain('Bezbedan studentski prikaz');
+    expect(serialized).not.toContain('gradingSnapshotJson');
+    expect(serialized).not.toContain('gradingKeyJson');
+    expect(serialized).not.toContain('correctOptionIds');
+    expect(serialized).not.toContain('rubric');
+    expect(serialized).not.toContain('rubrika-secret');
+  });
 });
