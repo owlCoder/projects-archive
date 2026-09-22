@@ -5,14 +5,15 @@ import { LoadingState } from '@tapizlabs/ui';
 import { getCurrentAdmin, logoutAdmin } from './features/admin-auth/api/auth-api.js';
 import { LoginForm } from './features/admin-auth/components/login-form.js';
 import { CmsShell, type CmsSection } from './widgets/cms-shell.js';
-import { OverviewPage, PredmetDetailPage, PredmetsPage, StudentsPage } from './pages/cms-pages.js';
+import { OverviewPage, PredmetDetailPage, PredmetsPage } from './pages/cms-pages.js';
+import { StudentsDirectoryPage, StudentDossierPage } from './pages/students-directory-page.js';
 import { QuestionBankPage } from './pages/question-bank-page.js';
 import { ŠablonsPage } from './pages/templates-page.js';
 import { SessionsPage } from './pages/sessions-page.js';
 import { SessionMonitorPage } from './pages/session-monitor-page.js';
 import { AttemptReviewPage, GradingPage, ResultsPage, SessionResultsPage } from './pages/grading-pages.js';
 import { AuditPage } from './pages/audit-page.js';
-import { StudentApp } from './pages/student-app.js';
+import { StudentAppV2 } from './pages/student-app-v2.js';
 import type { Admin } from './shared/api/types.js';
 
 function AdminLogin() {
@@ -37,7 +38,7 @@ function AdminLayout() {
   }, [theme]);
   useEffect(() => { if (current.isError) void navigate({ to: '/admin/login', replace: true }); }, [current.isError, navigate]);
 
-  if (current.isLoading) return <div className="app-loading"><LoadingState message="Učitavanje administration…" /></div>;
+  if (current.isLoading) return <div className="app-loading"><LoadingState message="Učitavanje administracije…" /></div>;
   if (current.isError) return null;
   const admin = current.data as Admin;
   return (
@@ -56,7 +57,8 @@ function AdminLayout() {
 
 function PredmetsRoute() { const navigate = useNavigate(); return <PredmetsPage onOpen={(id) => void navigate({ to: '/admin/subjects/$subjectId', params: { subjectId: id } })} />; }
 function PredmetRoute() { const navigate = useNavigate(); const { subjectId } = useParams({ strict: false }) as { subjectId: string }; return <PredmetDetailPage subjectId={subjectId} onBack={() => void navigate({ to: '/admin/subjects' })} />; }
-function StudentsRoute() { return <StudentsPage />; }
+function StudentsRoute() { const navigate = useNavigate(); return <StudentsDirectoryPage onOpen={(id) => void navigate({ to: '/admin/students/$studentId', params: { studentId: id } })} />; }
+function StudentRoute() { const navigate = useNavigate(); const { studentId } = useParams({ strict: false }) as { studentId: string }; return <StudentDossierPage studentId={studentId} onBack={() => void navigate({ to: '/admin/students' })} onOpenAttempt={(attemptId) => void navigate({ to: '/admin/grading/$attemptId', params: { attemptId } })} />; }
 function PitanjaRoute() { const navigate = useNavigate(); return <QuestionBankPage onOpen={(id) => void navigate({ to: id === 'new' ? '/admin/questions/new' : '/admin/questions/$questionId', ...(id === 'new' ? {} : { params: { questionId: id } }) } as never)} />; }
 function QuestionNewRoute() { const navigate = useNavigate(); return <QuestionBankPage questionId="new" onOpen={(id) => void navigate({ to: id ? '/admin/questions/$questionId' : '/admin/questions', ...(id ? { params: { questionId: id } } : {}) } as never)} />; }
 function QuestionDetailRoute() { const navigate = useNavigate(); const { questionId } = useParams({ strict: false }) as { questionId: string }; return <QuestionBankPage questionId={questionId} onOpen={(id) => void navigate({ to: id ? '/admin/questions/$questionId' : '/admin/questions', ...(id ? { params: { questionId: id } } : {}) } as never)} />; }
@@ -74,13 +76,14 @@ function SessionResultsRoute() { const { sessionId } = useParams({ strict: false
 function AuditRoute() { return <AuditPage />; }
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> });
-const studentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: StudentApp });
+const studentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: StudentAppV2 });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/admin/login', component: AdminLogin });
 const adminRoute = createRoute({ getParentRoute: () => rootRoute, path: '/admin', component: AdminLayout });
-const adminIndeksRoute = createRoute({ getParentRoute: () => adminRoute, path: '/', component: OverviewPage });
+const adminIndexRoute = createRoute({ getParentRoute: () => adminRoute, path: '/', component: OverviewPage });
 const subjectsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/subjects', component: PredmetsRoute });
 const subjectDetailRoute = createRoute({ getParentRoute: () => adminRoute, path: '/subjects/$subjectId', component: PredmetRoute });
 const studentsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/students', component: StudentsRoute });
+const studentDetailRoute = createRoute({ getParentRoute: () => adminRoute, path: '/students/$studentId', component: StudentRoute });
 const questionsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/questions', component: PitanjaRoute });
 const questionNewRoute = createRoute({ getParentRoute: () => adminRoute, path: '/questions/new', component: QuestionNewRoute });
 const questionDetailRoute = createRoute({ getParentRoute: () => adminRoute, path: '/questions/$questionId', component: QuestionDetailRoute });
@@ -96,6 +99,6 @@ const attemptReviewRoute = createRoute({ getParentRoute: () => adminRoute, path:
 const resultsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/results', component: ResultsRoute });
 const sessionResultsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/results/$sessionId', component: SessionResultsRoute });
 const auditRoute = createRoute({ getParentRoute: () => adminRoute, path: '/audit', component: AuditRoute });
-const routeTree = rootRoute.addChildren([studentRoute, loginRoute, adminRoute.addChildren([adminIndeksRoute, subjectsRoute, subjectDetailRoute, studentsRoute, questionsRoute, questionNewRoute, questionDetailRoute, templatesRoute, templatesNewRoute, templateDetailRoute, sessionsRoute, sessionsNewRoute, sessionDetailRoute, sessionMonitorRoute, gradingRoute, attemptReviewRoute, resultsRoute, sessionResultsRoute, auditRoute])]);
+const routeTree = rootRoute.addChildren([studentRoute, loginRoute, adminRoute.addChildren([adminIndexRoute, subjectsRoute, subjectDetailRoute, studentsRoute, studentDetailRoute, questionsRoute, questionNewRoute, questionDetailRoute, templatesRoute, templatesNewRoute, templateDetailRoute, sessionsRoute, sessionsNewRoute, sessionDetailRoute, sessionMonitorRoute, gradingRoute, attemptReviewRoute, resultsRoute, sessionResultsRoute, auditRoute])]);
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });
 export function AppRouter() { return <RouterProvider router={router} />; }
