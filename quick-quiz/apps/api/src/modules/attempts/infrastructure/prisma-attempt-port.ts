@@ -87,17 +87,17 @@ export class PrismaAttemptPort implements AttemptPort {
     const now = new Date();
     const session = await prisma.examSession.findUnique({ where: { id: input.sessionId } });
     const student = await prisma.student.findUnique({ where: { indexCanonical: normalized } });
-    if (!session || !student || !['SCHEDULED', 'OPEN'].includes(session.status) || session.opensAt > now || session.closesAt < now) throw new Error('Access could not be verified.');
-    if (session.passcodeEnabled && (!session.passcodeHash || !input.passcode || !await argon2.verify(session.passcodeHash, input.passcode))) throw new Error('Invalid passcode.');
+    if (!session || !student || !['SCHEDULED', 'OPEN'].includes(session.status) || session.opensAt > now || session.closesAt < now) throw new Error('Pristup testu nije moguće potvrditi.');
+    if (session.passcodeEnabled && (!session.passcodeHash || !input.passcode || !await argon2.verify(session.passcodeHash, input.passcode))) throw new Error('Šifra testa nije ispravna.');
     const eligible = session.rosterMode === 'SELECTED_STUDENTS'
       ? Boolean(await prisma.examSessionStudent.findUnique({ where: { examSessionId_studentId: { examSessionId: session.id, studentId: student.id } } }).then((row) => row?.isEligible))
       : Boolean(await prisma.enrollment.findUnique({ where: { subjectId_studentId: { subjectId: session.subjectId, studentId: student.id } } }).then((row) => row?.isActive));
-    if (!eligible) throw new Error('You are not eligible for this session.');
-    const existing = await prisma.attempt.findFirst({ where: { examSessionId: session.id, studentId: student.id, attemptNumber: 1 } });
-    if (existing?.status === 'IN_PROGRESS' && existing.expiresAt > now) return { allowed: true, decision: 'RESUME_EXISTING', durationMinutes: Math.round(session.attemptDurationSeconds / 60), disclosure: 'Focus and visibility events are recorded as review signals.' };
+    if (!eligible) throw new Error('Nemate pravo pristupa ovom testu.');
+    const existing = await prisma.attempt.findFirst({ where: { examSessionId: session.id, studentId: student.id, status: 'IN_PROGRESS' }, orderBy: { attemptNumber: 'desc' } });
+    if (existing && existing.expiresAt > now) return { allowed: true, decision: 'RESUME_EXISTING', durationMinutes: Math.round(session.attemptDurationSeconds / 60), disclosure: 'Događaji fokusa i vidljivosti beleže se kao signali za pregled asistenta.' };
     const attempts = await prisma.attempt.count({ where: { examSessionId: session.id, studentId: student.id } });
-    if (attempts >= session.maxAttemptsPerStudent) throw new Error('Attempt limit reached.');
-    return { allowed: true, decision: 'START_NEW', durationMinutes: Math.round(session.attemptDurationSeconds / 60), disclosure: 'Focus and visibility events are recorded as review signals.' };
+    if (attempts >= session.maxAttemptsPerStudent) throw new Error('Iskorišćen je maksimalan broj pokušaja.');
+    return { allowed: true, decision: 'START_NEW', durationMinutes: Math.round(session.attemptDurationSeconds / 60), disclosure: 'Događaji fokusa i vidljivosti beleže se kao signali za pregled asistenta.' };
   }
 
   async start(input: StartAttemptInput): Promise<unknown> {
@@ -118,15 +118,15 @@ export class PrismaAttemptPort implements AttemptPort {
         },
       });
       const student = await db.student.findUnique({ where: { indexCanonical: normalized } });
-      if (!session || !student || !['SCHEDULED', 'OPEN'].includes(session.status) || session.opensAt > now || session.closesAt < now) throw new Error('Access could not be verified.');
-      if (session.passcodeEnabled && (!session.passcodeHash || !input.passcode || !await argon2.verify(session.passcodeHash, input.passcode))) throw new Error('Invalid passcode.');
+      if (!session || !student || !['SCHEDULED', 'OPEN'].includes(session.status) || session.opensAt > now || session.closesAt < now) throw new Error('Pristup testu nije moguće potvrditi.');
+      if (session.passcodeEnabled && (!session.passcodeHash || !input.passcode || !await argon2.verify(session.passcodeHash, input.passcode))) throw new Error('Šifra testa nije ispravna.');
       const eligible = session.rosterMode === 'SELECTED_STUDENTS'
         ? Boolean((await db.examSessionStudent.findUnique({ where: { examSessionId_studentId: { examSessionId: session.id, studentId: student.id } } }))?.isEligible)
         : Boolean((await db.enrollment.findUnique({ where: { subjectId_studentId: { subjectId: session.subjectId, studentId: student.id } } }))?.isActive);
-      if (!eligible) throw new Error('You are not eligible for this session.');
+      if (!eligible) throw new Error('Nemate pravo pristupa ovom testu.');
 
-      const existing = await db.attempt.findFirst({ where: { examSessionId: session.id, studentId: student.id, attemptNumber: 1 }, include: { questions: { include: { answer: true }, orderBy: { orderIndex: 'asc' } } } });
-      if (existing?.status === 'IN_PROGRESS') {
+      const existing = await db.attempt.findFirst({ where: { examSessionId: session.id, studentId: student.id, status: 'IN_PROGRESS' }, orderBy: { attemptNumber: 'desc' }, include: { questions: { include: { answer: true }, orderBy: { orderIndex: 'asc' } } } });
+      if (existing) {
         const token = randomBytes(32).toString('base64url');
         await db.attemptSession.updateMany({ where: { attemptId: existing.id, revokedAt: null }, data: { revokedAt: now } });
         await db.attemptSession.create({ data: { attemptId: existing.id, tokenHash: tokenHash(token), expiresAt: existing.expiresAt } });
@@ -134,20 +134,21 @@ export class PrismaAttemptPort implements AttemptPort {
       }
 
       const attempts = await db.attempt.count({ where: { examSessionId: session.id, studentId: student.id } });
-      if (attempts >= session.maxAttemptsPerStudent) throw new Error('Attempt limit reached.');
+      if (attempts >= session.maxAttemptsPerStudent) throw new Error('Iskorišćen je maksimalan broj pokušaja.');
+      const attemptNumber = attempts + 1;
       const seed = randomBytes(24).toString('hex');
 
       let selected: Array<{ questionId: string; revisionId: string; points: Prisma.Decimal }>;
       if (session.candidateQuestions.length && session.templateVersion) {
         const frozen = selectFrozen(session.candidateQuestions, session.templateVersion.rules.map((rule) => ({ orderIndex: rule.orderIndex, count: rule.count })), seed);
-        if (!frozen) throw new Error('Scheduled candidate pool cannot satisfy the template rules.');
+        if (!frozen) throw new Error('Zaključani skup pitanja ne može da ispuni pravila šablona.');
         const assigned = frozen.map((row) => ({ questionId: row.questionId, revisionId: row.revisionId, points: row.pointsEach }));
         selected = session.templateVersion.shuffleQuestions ? seededOrder(assigned, `${seed}:question-order`) : assigned;
       } else {
         const fallback = session.subject.questions.flatMap((question) => question.revisions[0] ? [{ questionId: question.id, revisionId: question.revisions[0].id, points: question.revisions[0].defaultPoints }] : []);
         selected = seededOrder(fallback, seed).slice(0, 10);
       }
-      if (!selected.length) throw new Error('No published questions are available.');
+      if (!selected.length) throw new Error('Nema objavljenih pitanja dostupnih za ovaj test.');
 
       const revisionRows = await db.questionRevision.findMany({ where: { id: { in: selected.map((item) => item.revisionId) } } });
       const revisions = new Map(revisionRows.map((revision) => [revision.id, revision]));
@@ -158,13 +159,14 @@ export class PrismaAttemptPort implements AttemptPort {
           data: {
             examSessionId: session.id,
             studentId: student.id,
+            attemptNumber,
             randomSeed: seed,
             startedAt: now,
             expiresAt,
             questions: {
               create: selected.map((candidate, orderIndex) => {
                 const revision = revisions.get(candidate.revisionId);
-                if (!revision || revision.questionId !== candidate.questionId) throw new Error('Scheduled question revision is unavailable.');
+                if (!revision || revision.questionId !== candidate.questionId) throw new Error('Zaključana revizija pitanja više nije dostupna.');
                 const rawOptions = Array.isArray(revision.optionsJson) ? revision.optionsJson as { id: string; text: string }[] : [];
                 const options = session.templateVersion?.shuffleOptions === false ? rawOptions : seededOrder(rawOptions, `${seed}:${candidate.questionId}:options`);
                 return {
@@ -184,13 +186,13 @@ export class PrismaAttemptPort implements AttemptPort {
         return { ...present(created), sessionToken: token };
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-          const duplicate = await db.attempt.findFirstOrThrow({ where: { examSessionId: session.id, studentId: student.id, attemptNumber: 1 }, include: { questions: { include: { answer: true }, orderBy: { orderIndex: 'asc' } } } });
+          const duplicate = await db.attempt.findUniqueOrThrow({ where: { examSessionId_studentId_attemptNumber: { examSessionId: session.id, studentId: student.id, attemptNumber } }, include: { questions: { include: { answer: true }, orderBy: { orderIndex: 'asc' } } } });
           if (duplicate.status === 'IN_PROGRESS') {
             await db.attemptSession.updateMany({ where: { attemptId: duplicate.id, revokedAt: null }, data: { revokedAt: now } });
             await db.attemptSession.create({ data: { attemptId: duplicate.id, tokenHash: tokenHash(token), expiresAt: duplicate.expiresAt } });
             return { ...present(duplicate), sessionToken: token };
           }
-          throw new Error('Attempt limit reached.');
+          throw new Error('Iskorišćen je maksimalan broj pokušaja.');
         }
         throw error;
       }
@@ -212,9 +214,9 @@ export class PrismaAttemptPort implements AttemptPort {
 
   async saveAnswer(input: Parameters<AttemptPort['saveAnswer']>[0]) {
     const attempt = await this.expire(input.attemptId);
-    if (!attempt || attempt.status !== 'IN_PROGRESS') throw new Error('This attempt has expired.');
+    if (!attempt || attempt.status !== 'IN_PROGRESS') throw new Error('Ovaj pokušaj je istekao.');
     const question = await prisma.attemptQuestion.findFirst({ where: { id: input.questionId, attemptId: input.attemptId } });
-    if (!question) throw new Error('Question does not belong to this attempt.');
+    if (!question) throw new Error('Pitanje ne pripada ovom pokušaju.');
     const now = new Date();
     const updated = await prisma.answer.updateMany({ where: { attemptQuestionId: input.questionId, clientRevision: { lt: input.clientRevision } }, data: { clientRevision: input.clientRevision, serverRevision: { increment: 1 }, answerJson: input.answer as Prisma.InputJsonValue, lastSavedAt: now } });
     if (updated.count === 1) {
@@ -233,14 +235,14 @@ export class PrismaAttemptPort implements AttemptPort {
 
   async recordEvent(input: Parameters<AttemptPort['recordEvent']>[0]) {
     const attempt = await this.expire(input.attemptId);
-    if (!attempt || attempt.status !== 'IN_PROGRESS') throw new Error('This attempt has expired.');
+    if (!attempt || attempt.status !== 'IN_PROGRESS') throw new Error('Ovaj pokušaj je istekao.');
     const recent = await prisma.antiCheatEvent.findFirst({ where: { attemptId: input.attemptId, type: input.event.type, receivedAtServer: { gte: new Date(Date.now() - 3000) } } });
     if (!recent) await prisma.antiCheatEvent.create({ data: { attemptId: input.attemptId, type: input.event.type, metadataJson: input.event.metadata ? input.event.metadata as Prisma.InputJsonValue : Prisma.JsonNull } });
     return { recorded: !recent };
   }
 
   async heartbeat(attemptId: string, token: string) {
-    if (!await this.authorize(attemptId, token)) throw new Error('This attempt is no longer active.');
+    if (!await this.authorize(attemptId, token)) throw new Error('Ovaj pokušaj više nije aktivan.');
     const now = new Date();
     await prisma.attemptSession.updateMany({ where: { attemptId, tokenHash: tokenHash(token), revokedAt: null }, data: { lastHeartbeatAt: now } });
     return { receivedAt: now.toISOString() };
