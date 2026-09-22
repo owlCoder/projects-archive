@@ -2,8 +2,6 @@
 
 Modern examination platform for course quizzes, scheduled tests, randomized attempts, autosave, server-authoritative timing, automatic grading and review workflows.
 
-> Status: architecture/specification skeleton. Feature implementation is intentionally delegated to the local implementation agent after the architecture is fixed.
-
 ## Principles
 
 - light-first, premium academic UI; dark mode supported
@@ -44,6 +42,26 @@ quick-quiz/
 
 - Node.js 24 LTS
 - pnpm 12
-- TypeScript 7
+- TypeScript 5.9 (the latest stable version supported by the lint toolchain)
 
 See `docs/TERRA_PROMPT.md` for the implementation brief.
+
+## Local runtime
+
+```bash
+cp .env.example .env
+docker compose up -d postgres
+pnpm db:migrate
+pnpm db:seed
+# load runtime settings for the development processes in this shell
+set -a; source .env; set +a
+pnpm --filter @quick-quiz/api dev
+pnpm --filter @quick-quiz/web dev
+# separate terminal: runs durable expiry polling through the protected API operation
+pnpm --filter @quick-quiz/worker dev
+```
+
+The development administrator is configured by `ADMIN_SEED_EMAIL` and
+`ADMIN_SEED_PASSWORD`. The supplied defaults are for local development only.
+Set a unique `WORKER_TOKEN` in every environment; the worker sends it to the
+internal expiry endpoint and never exposes it to browser clients.

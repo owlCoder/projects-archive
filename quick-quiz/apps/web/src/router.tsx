@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Outlet, createRootRoute, createRoute, createRouter, RouterProvider, useNavigate, useParams, useRouterState } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoadingState } from '@tapizlabs/ui';
 import { getCurrentAdmin, logoutAdmin } from './features/admin-auth/api/auth-api.js';
 import { LoginForm } from './features/admin-auth/components/login-form.js';
@@ -9,6 +9,7 @@ import { OverviewPage, SubjectDetailPage, SubjectsPage, StudentsPage } from './p
 import { QuestionBankPage } from './pages/question-bank-page.js';
 import { TemplatesPage } from './pages/templates-page.js';
 import { SessionsPage } from './pages/sessions-page.js';
+import { SessionMonitorPage } from './pages/session-monitor-page.js';
 import { AttemptReviewPage, GradingPage, ResultsPage, SessionResultsPage } from './pages/grading-pages.js';
 import { StudentApp } from './pages/student-app.js';
 import type { Admin } from './shared/api/types.js';
@@ -22,6 +23,7 @@ function AdminLogin() {
 
 function AdminLayout() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const current = useQuery({ queryKey: ['admin'], queryFn: getCurrentAdmin, retry: false });
   const [theme, setTheme] = useState(localStorage.getItem('qq-theme') ?? 'light');
   const matches = useRouterState({ select: (state) => state.matches });
@@ -44,7 +46,7 @@ function AdminLayout() {
       theme={theme}
       onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}
       onNavigate={(next) => void navigate({ to: next === 'overview' ? '/admin' : `/admin/${next}` as never })}
-      onLogout={async () => { await logoutAdmin(); await current.refetch(); await navigate({ to: '/admin/login' }); }}
+      onLogout={async () => { await logoutAdmin(); queryClient.removeQueries({ queryKey: ['admin'] }); await navigate({ to: '/admin/login' }); }}
     >
       <Outlet />
     </CmsShell>
@@ -63,6 +65,7 @@ function TemplateDetailRoute() { const { templateId } = useParams({ strict: fals
 function SessionsRoute() { return <SessionsPage />; }
 function SessionNewRoute() { return <SessionsPage sessionId="new" />; }
 function SessionDetailRoute() { const { sessionId } = useParams({ strict: false }) as { sessionId: string }; return <SessionsPage sessionId={sessionId} />; }
+function SessionMonitorRoute() { const { sessionId } = useParams({ strict: false }) as { sessionId: string }; return <SessionMonitorPage sessionId={sessionId} />; }
 function GradingRoute() { return <GradingPage />; }
 function AttemptReviewRoute() { const { attemptId } = useParams({ strict: false }) as { attemptId: string }; return <AttemptReviewPage attemptId={attemptId} />; }
 function ResultsRoute() { return <ResultsPage />; }
@@ -85,10 +88,11 @@ const templateDetailRoute = createRoute({ getParentRoute: () => adminRoute, path
 const sessionsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/sessions', component: SessionsRoute });
 const sessionsNewRoute = createRoute({ getParentRoute: () => adminRoute, path: '/sessions/new', component: SessionNewRoute });
 const sessionDetailRoute = createRoute({ getParentRoute: () => adminRoute, path: '/sessions/$sessionId', component: SessionDetailRoute });
+const sessionMonitorRoute = createRoute({ getParentRoute: () => adminRoute, path: '/sessions/$sessionId/monitor', component: SessionMonitorRoute });
 const gradingRoute = createRoute({ getParentRoute: () => adminRoute, path: '/grading', component: GradingRoute });
 const attemptReviewRoute = createRoute({ getParentRoute: () => adminRoute, path: '/grading/$attemptId', component: AttemptReviewRoute });
 const resultsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/results', component: ResultsRoute });
 const sessionResultsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/results/$sessionId', component: SessionResultsRoute });
-const routeTree = rootRoute.addChildren([studentRoute, loginRoute, adminRoute.addChildren([adminIndexRoute, subjectsRoute, subjectDetailRoute, studentsRoute, questionsRoute, questionNewRoute, questionDetailRoute, templatesRoute, templatesNewRoute, templateDetailRoute, sessionsRoute, sessionsNewRoute, sessionDetailRoute, gradingRoute, attemptReviewRoute, resultsRoute, sessionResultsRoute])]);
+const routeTree = rootRoute.addChildren([studentRoute, loginRoute, adminRoute.addChildren([adminIndexRoute, subjectsRoute, subjectDetailRoute, studentsRoute, questionsRoute, questionNewRoute, questionDetailRoute, templatesRoute, templatesNewRoute, templateDetailRoute, sessionsRoute, sessionsNewRoute, sessionDetailRoute, sessionMonitorRoute, gradingRoute, attemptReviewRoute, resultsRoute, sessionResultsRoute])]);
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });
 export function AppRouter() { return <RouterProvider router={router} />; }

@@ -17,6 +17,8 @@ import { PrismaTemplatePort } from './modules/templates/infrastructure/prisma-te
 import { registerSessionRoutes } from './modules/sessions/http/session.routes.js';
 import { PrismaSessionPort } from './modules/sessions/infrastructure/prisma-session-port.js';
 import { registerGradingRoutes } from './modules/grading/http/grading.routes.js';
+import { registerMonitoringRoutes } from './modules/monitoring/http/monitoring.routes.js';
+import { PrismaSessionMonitorPort } from './modules/monitoring/infrastructure/prisma-session-monitor-port.js';
 
 export function buildServer() {
   const app=Fastify({logger:false});
@@ -31,6 +33,7 @@ export function buildServer() {
   registerTemplateRoutes(app,new PrismaTemplatePort(),new PrismaAuthPort());
   registerSessionRoutes(app,new PrismaSessionPort(),new PrismaAuthPort());
   registerGradingRoutes(app,new PrismaAuthPort());
+  registerMonitoringRoutes(app,new PrismaSessionMonitorPort(),new PrismaAuthPort());
   return app;
 }
 const app=buildServer();if(import.meta.url===`file://${process.argv[1]}`)app.listen({port:3001,host:'0.0.0.0'});

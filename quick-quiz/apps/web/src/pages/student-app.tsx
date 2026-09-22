@@ -28,6 +28,17 @@ export function StudentApp() {
     localStorage.setItem('qq-student-theme', theme);
   }, [theme]);
   useEffect(() => { if (stage !== 'exam') return; const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, [stage]);
+  useEffect(() => {
+    if (stage !== 'exam' || !attempt) return;
+    const send = (type: string) => void api(`/api/v1/student/attempts/${attempt.id}/events`, { method: 'POST', body: JSON.stringify({ type }) }).catch(() => undefined);
+    const heartbeat = () => void api(`/api/v1/student/attempts/${attempt.id}/heartbeat`, { method: 'POST', body: '{}' }).catch(() => undefined);
+    const visibility = () => send(document.hidden ? 'VISIBILITY_HIDDEN' : 'VISIBILITY_VISIBLE');
+    const blur = () => send('WINDOW_BLUR'); const focus = () => send('WINDOW_FOCUS'); const copy = () => send('COPY'); const paste = () => send('PASTE'); const reconnected = () => send('RECONNECTED');
+    window.addEventListener('blur', blur); window.addEventListener('focus', focus); window.addEventListener('copy', copy); window.addEventListener('paste', paste); window.addEventListener('online', reconnected);
+    document.addEventListener('visibilitychange', visibility);
+    heartbeat(); const interval = window.setInterval(heartbeat, 15_000);
+    return () => { window.clearInterval(interval); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('blur', blur); window.removeEventListener('focus', focus); window.removeEventListener('copy', copy); window.removeEventListener('paste', paste); window.removeEventListener('online', reconnected); };
+  }, [stage, attempt]);
   useEffect(() => () => { if (textSaveTimer.current) clearTimeout(textSaveTimer.current); }, []);
   useEffect(() => { if (stage !== 'receipt' || !attempt) return; void api<ReleasedResult>(`/api/v1/student/attempts/${attempt.id}/result`).then(setResult).catch(() => setResult(undefined)); }, [stage, attempt]);
 

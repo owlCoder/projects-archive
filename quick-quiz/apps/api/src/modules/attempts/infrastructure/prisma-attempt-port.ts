@@ -235,6 +235,13 @@ export class PrismaAttemptPort implements AttemptPort {
     return { recorded: !recent };
   }
 
+  async heartbeat(attemptId: string, token: string) {
+    if (!await this.authorize(attemptId, token)) throw new Error('This attempt is no longer active.');
+    const now = new Date();
+    await prisma.attemptSession.updateMany({ where: { attemptId, tokenHash: tokenHash(token), revokedAt: null }, data: { lastHeartbeatAt: now } });
+    return { receivedAt: now.toISOString() };
+  }
+
   async submit(id: string) {
     const attempt = await this.expire(id);
     if (!attempt) return null;
@@ -256,6 +263,12 @@ export class PrismaAttemptPort implements AttemptPort {
   }
 
   async getResult(attemptId:string,token:string){const session=await prisma.attemptResultSession.findFirst({where:{attemptId,tokenHash:tokenHash(token),revokedAt:null,expiresAt:{gt:new Date()}},include:{attempt:{include:{session:{include:{subject:true}},questions:{orderBy:{orderIndex:'asc'},include:{grade:true}}}}}});const attempt=session?.attempt;if(!attempt||!attempt.session.resultsPublishedAt||!['AUTO_GRADED','GRADED'].includes(attempt.gradingStatus))return null;const max=attempt.questions.reduce((sum,question)=>sum+Number(question.maxPoints),0);const fullReview=attempt.session.resultReleaseMode==='FULL_REVIEW';return {attemptId:attempt.id,subject:attempt.session.subject.code,sessionTitle:attempt.session.title,finalScore:attempt.finalScore===null?null:Number(attempt.finalScore),maxScore:max,percentage:attempt.finalScore===null?null:Number(attempt.finalScore)/max*100,questions:fullReview?attempt.questions.map(question=>({id:question.id,order:question.orderIndex,points:question.grade?.finalScore===null||question.grade?.finalScore===undefined?null:Number(question.grade.finalScore),maxPoints:Number(question.maxPoints),feedback:question.grade?.feedback??null})):[]};}
+
+  async expireDue() {
+    const due = await prisma.attempt.findMany({ where: { status: 'IN_PROGRESS', expiresAt: { lte: new Date() } }, select: { id: true } });
+    await Promise.all(due.map((attempt) => this.expire(attempt.id)));
+    return due.length;
+  }
 
   private async expire(id: string) {
     const attempt = await prisma.attempt.findUnique({ where: { id } });

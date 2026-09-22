@@ -3,7 +3,7 @@
 @import "@tapizlabs/ui/tailwind-theme.css";
 @import "@tapizlabs/ui/fonts.css";
 @source "./**/*.{ts,tsx}";
-@source "../../../node_modules/@tapizlabs/ui/dist/index.js";
+@source "../node_modules/@tapizlabs/ui/dist/index.js";
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root { color-scheme: light; }
@@ -99,6 +99,12 @@ tbody tr:hover { background: color-mix(in srgb,var(--tapiz-bg-surface-muted) 65%
 .review-fields { display:grid; grid-template-columns:150px minmax(0,1fr); gap:12px; align-items:end; }
 .review-fields label { display:grid; gap:5px; }
 .review-rail { position:sticky; top:20px; }
+.monitor-summary { display:flex; flex-wrap:wrap; gap:1px; margin-bottom:20px; border:1px solid var(--border); background:var(--border); }
+.monitor-summary span { flex:1 1 120px; padding:14px 16px; background:var(--surface); color:var(--muted); font-size:13px; }
+.monitor-summary strong { display:block; color:var(--foreground); font-size:20px; line-height:1.15; }
+.signal-timeline { display:grid; gap:12px; margin:0; padding:0; list-style:none; }
+.signal-timeline li { display:grid; gap:2px; border-left:2px solid var(--border); padding-left:10px; font-size:12px; }
+.signal-timeline small { color:var(--muted); }
 .ai-suggestion { margin:0; padding:10px 12px; border:1px solid color-mix(in srgb,var(--tapiz-accent) 28%,var(--tapiz-border-subtle)); background:var(--tapiz-accent-soft); color:var(--tapiz-text-secondary); font-size:12px; }
 .result-score { display:block; font-family:var(--font-display); font-size:34px; letter-spacing:-.04em; }
 .result-feedback { display:grid; gap:8px; margin-top:15px; text-align:left; }

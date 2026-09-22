@@ -9,6 +9,8 @@ export interface AttemptPort {
   authorize(attemptId: string, token: string): Promise<boolean>;
   saveAnswer(input: { attemptId: string; questionId: string; clientRevision: number; answer: AttemptAnswer }): Promise<unknown>;
   recordEvent(input: { attemptId: string; event: AttemptEvent }): Promise<unknown>;
+  heartbeat(attemptId: string, token: string): Promise<{ receivedAt: string }>;
   submit(attemptId: string): Promise<unknown | null>;
   getResult(attemptId: string, token: string): Promise<unknown | null>;
+  expireDue(): Promise<number>;
 }

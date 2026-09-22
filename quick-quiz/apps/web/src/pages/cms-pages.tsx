@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, type SelectHTMLAttributes } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BaseModal, BookOpen, Button, EmptyState, ErrorState, FormError, Input, LoadingState, PageHeader, Plus, Select, StatusBadge, Surface, UploadCloud, Users } from '@tapizlabs/ui';
+import { ArrowLeft, BaseModal, BookOpen, Button, EmptyState, ErrorState, FormError, Input, LoadingState, PageHeader, Plus, StatusBadge, Surface, UploadCloud, Users } from '@tapizlabs/ui';
 import type { CsvRow, Student, Subject } from '../shared/api/types.js';
 import { archiveSubject, createSubject, getSubject, listSubjects, updateSubject, type SubjectInput } from '../features/subject-management/api/subject-api.js';
 import { createStudent, listStudents, updateStudent, type StudentInput } from '../features/student-management/api/student-api.js';
@@ -11,6 +11,7 @@ import { StudentForm } from '../features/student-management/components/student-f
 const message = (reason: unknown) => reason instanceof Error ? reason.message : 'The request could not be completed.';
 const nameOf = (student: Student) => [student.firstName, student.lastName].filter(Boolean).join(' ') || 'Unnamed student';
 const statusVariant = (active: boolean) => active ? 'success' as const : 'inactive' as const;
+const Select = (props: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={`input-field ${props.className ?? ''}`} />;
 
 export function OverviewPage() {
   const subjects = useQuery({ queryKey: ['subjects', 'overview'], queryFn: () => listSubjects('', 'active') });
@@ -47,7 +48,7 @@ export function SubjectsPage({ onOpen }: { onOpen: (id: string) => void }) {
       {subjects.isLoading ? <LoadingState message="Loading subjects…" /> : subjects.isError ? <ErrorState error={subjects.error instanceof Error ? subjects.error : new Error('Unable to load subjects.')} /> : list.length === 0 ? <EmptyState title="No subjects found" description="Create a subject to begin organizing questions and student rosters." action={<Button icon={<Plus size={16} />} onClick={() => setCreating(true)}>New subject</Button>} /> : (
         <Surface padding="none" radius="xl" className="table-surface"><div className="table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Status</th><th>Students</th><th>Updated</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>{list.map((subject) => <tr key={subject.id} className="clickable-row" onClick={() => onOpen(subject.id)}><td><strong>{subject.code}</strong></td><td><div className="primary-cell">{subject.name}<small>{subject.description || 'No description'}</small></div></td><td><StatusBadge label={subject.isActive ? 'Active' : 'Archived'} variant={statusVariant(subject.isActive)} /></td><td>{subject._count?.students ?? '—'}</td><td>{new Date(subject.updatedAt).toLocaleDateString()}</td><td className="row-actions"><Button variant="ghost" size="xs" onClick={(event) => { event.stopPropagation(); setEditing(subject); setError(''); }}>Edit</Button>{subject.isActive && <Button variant="link" size="xs" onClick={(event) => { event.stopPropagation(); setArchiving(subject); }}>Archive</Button>}</td></tr>)}</tbody></table></div></Surface>
       )}
-      <BaseModal isOpen={creating || Boolean(editing)} onClose={() => { setCreating(false); setEditing(undefined); }} title={editing ? 'Edit subject' : 'New subject'} subtitle="Subject codes are normalized and remain stable in historical exam records." size="lg" xShown><SubjectForm subject={editing} busy={save.isPending} error={error} onSave={(input) => save.mutateAsync(input)} onCancel={() => { setCreating(false); setEditing(undefined); }} /></BaseModal>
+      <BaseModal isOpen={creating || Boolean(editing)} onClose={() => { setCreating(false); setEditing(undefined); }} title={editing ? 'Edit subject' : 'New subject'} subtitle="Subject codes are normalized and remain stable in historical exam records." size="lg" xShown footer={<><Button variant="secondary" onClick={() => { setCreating(false); setEditing(undefined); }}>Cancel</Button><Button loading={save.isPending} onClick={() => (document.getElementById('subject-editor-form') as HTMLFormElement | null)?.requestSubmit()}>{editing ? 'Save changes' : 'Create subject'}</Button></>}><SubjectForm formId="subject-editor-form" subject={editing} busy={save.isPending} error={error} onSave={(input) => save.mutateAsync(input)} onCancel={() => { setCreating(false); setEditing(undefined); }} /></BaseModal>
       <ConfirmAction open={Boolean(archiving)} title="Archive subject?" body={`${archiving?.code ?? 'This subject'} will remain in historical records but cannot be used for new assessment work.`} busy={archive.isPending} confirm="Archive subject" onCancel={() => setArchiving(undefined)} onConfirm={() => archiving && archive.mutate(archiving.id)} />
     </section>
   );

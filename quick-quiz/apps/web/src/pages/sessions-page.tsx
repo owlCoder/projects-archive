@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type SelectHTMLAttributes } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, BaseModal, Button, Calendar, CheckCircle, Copy, EmptyState, ErrorState, FieldLabel, FormError, Input, Key, LoadingState, PageHeader, Plus, Select, StatusBadge, Surface, Trash, Users } from '@tapizlabs/ui';
+import { ArrowLeft, BaseModal, Button, Calendar, CheckCircle, Copy, EmptyState, ErrorState, FieldLabel, FormError, Input, Key, LoadingState, PageHeader, Plus, StatusBadge, Surface, Trash, Users } from '@tapizlabs/ui';
 import { listSubjects } from '../features/subject-management/api/subject-api.js';
 import { listStudents } from '../features/student-management/api/student-api.js';
 import { listTemplates } from '../features/template-management/api/template-api.js';
 import { archiveSession, createSession, getSession, listSessions, rotateSessionPasscode, saveSessionDraft, scheduleSession, type SessionDraft } from '../features/session-management/api/session-api.js';
 
 const errorText = (reason: unknown) => reason instanceof Error ? reason.message : 'The request could not be completed.';
+const Select = (props: SelectHTMLAttributes<HTMLSelectElement>) => <select {...props} className={`input-field ${props.className ?? ''}`} />;
 const statusVariant = (status: string) => status === 'OPEN' ? 'active' as const : status === 'SCHEDULED' ? 'info' as const : status === 'DRAFT' ? 'pending' as const : status === 'CLOSED' || status === 'ARCHIVED' ? 'inactive' as const : 'default' as const;
 const toLocalInput = (value?: string) => value ? new Date(value).toISOString().slice(0, 16) : '';
 const fromLocalInput = (value: string) => value ? new Date(value).toISOString() : '';
@@ -23,8 +24,8 @@ function SessionList({ onNew, onOpen }: { onNew: () => void; onOpen: (id: string
   const sessions = useQuery({ queryKey: ['sessions'], queryFn: listSessions });
   return (
     <section className="cms-page">
-      <PageHeader title="Sessions" subtitle="Scheduled sittings" description="Bind a published template version to a roster, access policy and fixed assessment window." icon={<Calendar size={22} />} actions={<Button icon={Plus} onClick={onNew}>Schedule exam</Button>} />
-      {sessions.isLoading ? <LoadingState message="Loading sessions…" /> : sessions.isError ? <ErrorState error={sessions.error instanceof Error ? sessions.error : new Error('Unable to load sessions.')} /> : !sessions.data?.length ? <EmptyState title="No sessions scheduled" description="Create a sitting from a published exam template." action={<Button icon={Plus} onClick={onNew}>Schedule exam</Button>} /> : (
+      <PageHeader title="Sessions" subtitle="Scheduled sittings" description="Bind a published template version to a roster, access policy and fixed assessment window." icon={<Calendar size={22} />} actions={<Button icon={<Plus size={16} />} onClick={onNew}>Schedule exam</Button>} />
+      {sessions.isLoading ? <LoadingState message="Loading sessions…" /> : sessions.isError ? <ErrorState error={sessions.error instanceof Error ? sessions.error : new Error('Unable to load sessions.')} /> : !sessions.data?.length ? <EmptyState title="No sessions scheduled" description="Create a sitting from a published exam template." action={<Button icon={<Plus size={16} />} onClick={onNew}>Schedule exam</Button>} /> : (
         <Surface padding="none" radius="xl" className="table-surface"><div className="table-wrap"><table><thead><tr><th>Session</th><th>Subject</th><th>Opens</th><th>Duration</th><th>Eligibility</th><th>Status</th></tr></thead><tbody>{sessions.data.map((session) => <tr key={session.id} className="clickable-row" onClick={() => onOpen(session.id)}><td><div className="primary-cell"><strong>{session.title}</strong><small>{session.templateVersion?.template?.name ?? 'Template'}</small></div></td><td>{session.subject?.code ?? '—'}</td><td>{new Date(session.opensAt).toLocaleString()}</td><td>{Math.round(session.attemptDurationSeconds / 60)} min</td><td>{session.rosterMode === 'SELECTED_STUDENTS' ? 'Selected students' : 'Active roster'}</td><td><StatusBadge label={session.status} variant={statusVariant(session.status)} /></td></tr>)}</tbody></table></div></Surface>
       )}
     </section>
@@ -41,7 +42,13 @@ function SessionEditor({ sessionId, onBack }: { sessionId: string; onBack: () =>
   const [draft, setDraft] = useState<SessionDraft>(defaultDraft);
   const students = useQuery({ queryKey: ['students', 'session-roster', draft.subjectId], queryFn: () => listStudents('', draft.subjectId), enabled: Boolean(draft.subjectId) && draft.rosterMode === 'SELECTED_STUDENTS' });
   const [error, setError] = useState('');
-  const [oneTimePasscode, setOneTimePasscode] = useState('');
+  const [oneTimePasscode, setOneTimePasscode] = useState(() => {
+    if (isNew) return '';
+    const key = `qq:passcode:${sessionId}`;
+    const value = sessionStorage.getItem(key) ?? '';
+    sessionStorage.removeItem(key);
+    return value;
+  });
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
 
@@ -69,7 +76,7 @@ function SessionEditor({ sessionId, onBack }: { sessionId: string; onBack: () =>
   const editable = isNew || session.data?.status === 'DRAFT';
   const mark = (patch: Partial<SessionDraft>) => { setDraft({ ...draft, ...patch }); setDirty(true); };
 
-  const create = useMutation({ mutationFn: () => createSession(draft), onSuccess: (value) => { setOneTimePasscode(value.passcode ?? ''); setDirty(false); void queryClient.invalidateQueries({ queryKey: ['sessions'] }); void navigate({ to: '/admin/sessions/$sessionId', params: { sessionId: value.session.id } }); }, onError: (reason) => setError(errorText(reason)) });
+  const create = useMutation({ mutationFn: () => createSession(draft), onSuccess: (value) => { if (value.passcode) sessionStorage.setItem(`qq:passcode:${value.session.id}`, value.passcode); setOneTimePasscode(value.passcode ?? ''); setDirty(false); void queryClient.invalidateQueries({ queryKey: ['sessions'] }); void navigate({ to: '/admin/sessions/$sessionId', params: { sessionId: value.session.id } }); }, onError: (reason) => setError(errorText(reason)) });
   const save = useMutation({ mutationFn: () => saveSessionDraft(sessionId, draft), onSuccess: () => { setDirty(false); setError(''); void queryClient.invalidateQueries({ queryKey: ['sessions'] }); void session.refetch(); }, onError: (reason) => setError(errorText(reason)) });
   const schedule = useMutation({ mutationFn: () => scheduleSession(sessionId), onSuccess: () => { setDirty(false); setError(''); void queryClient.invalidateQueries({ queryKey: ['sessions'] }); void session.refetch(); }, onError: (reason) => setError(errorText(reason)) });
   const rotate = useMutation({ mutationFn: () => rotateSessionPasscode(sessionId), onSuccess: (value) => { setOneTimePasscode(value.passcode); void session.refetch(); }, onError: (reason) => setError(errorText(reason)) });
@@ -80,9 +87,9 @@ function SessionEditor({ sessionId, onBack }: { sessionId: string; onBack: () =>
 
   return (
     <section className="cms-page">
-      <Button variant="link" icon={ArrowLeft} onClick={onBack}>Sessions</Button>
-      <PageHeader title={isNew ? 'Schedule exam' : session.data?.title ?? 'Exam session'} subtitle={isNew ? 'Draft sitting' : `${session.data?.subject?.code ?? 'Session'} · ${session.data?.templateVersion?.template?.name ?? 'Template'}`} description={isNew ? 'Choose a published template, define eligibility and configure the sitting window.' : `This sitting uses template version ${session.data?.templateVersion?.versionNumber ?? '—'} and ${session.data?.candidateQuestions?.length ?? 0} frozen rule-candidate rows.`} icon={<Calendar size={22} />} meta={!isNew ? <div className="header-meta"><StatusBadge label={session.data?.status ?? 'DRAFT'} variant={statusVariant(session.data?.status ?? 'DRAFT')} />{dirty ? <StatusBadge label="Unsaved changes" variant="warning" /> : null}</div> : <StatusBadge label="Draft" variant="pending" />} actions={<>{isNew ? <Button loading={create.isPending} onClick={() => create.mutate()}>Create draft</Button> : editable ? <Button variant="secondary" loading={save.isPending} onClick={() => save.mutate()}>Save draft</Button> : null}{!isNew && session.data?.status === 'DRAFT' ? <Button loading={schedule.isPending} onClick={() => schedule.mutate()}>Schedule</Button> : null}{!isNew && session.data?.status !== 'ARCHIVED' ? <Button variant="ghost" icon={Trash} onClick={() => setArchiveOpen(true)}>Archive</Button> : null}</>} />
-      {oneTimePasscode ? <Surface padding="lg" radius="xl" className="passcode-reveal"><div><p className="eyebrow">ONE-TIME PASSCODE</p><h2>{oneTimePasscode}</h2><p>This plaintext value is shown only now. Store or distribute it securely.</p></div><Button variant="secondary" icon={Copy} onClick={() => void navigator.clipboard.writeText(oneTimePasscode)}>Copy passcode</Button></Surface> : null}
+      <Button variant="link" icon={<ArrowLeft size={16} />} onClick={onBack}>Sessions</Button>
+      <PageHeader title={isNew ? 'Schedule exam' : session.data?.title ?? 'Exam session'} subtitle={isNew ? 'Draft sitting' : `${session.data?.subject?.code ?? 'Session'} · ${session.data?.templateVersion?.template?.name ?? 'Template'}`} description={isNew ? 'Choose a published template, define eligibility and configure the sitting window.' : `This sitting uses template version ${session.data?.templateVersion?.versionNumber ?? '—'} and ${session.data?.candidateQuestions?.length ?? 0} frozen rule-candidate rows.`} icon={<Calendar size={22} />} meta={!isNew ? <div className="header-meta"><StatusBadge label={session.data?.status ?? 'DRAFT'} variant={statusVariant(session.data?.status ?? 'DRAFT')} />{dirty ? <StatusBadge label="Unsaved changes" variant="warning" /> : null}</div> : <StatusBadge label="Draft" variant="pending" />} actions={<>{!isNew ? <Button variant="secondary" onClick={() => void navigate({ to: '/admin/sessions/$sessionId/monitor', params: { sessionId } })}>Live monitor</Button> : null}{isNew ? <Button loading={create.isPending} onClick={() => create.mutate()}>Create draft</Button> : editable ? <Button variant="secondary" loading={save.isPending} onClick={() => save.mutate()}>Save draft</Button> : null}{!isNew && session.data?.status === 'DRAFT' ? <Button loading={schedule.isPending} onClick={() => schedule.mutate()}>Schedule</Button> : null}{!isNew && session.data?.status !== 'ARCHIVED' ? <Button variant="ghost" icon={<Trash size={16} />} onClick={() => setArchiveOpen(true)}>Archive</Button> : null}</>} />
+      {oneTimePasscode ? <Surface padding="lg" radius="xl" className="passcode-reveal"><div><p className="eyebrow">ONE-TIME PASSCODE</p><h2>{oneTimePasscode}</h2><p>This plaintext value is shown only now. Store or distribute it securely.</p></div><Button variant="secondary" icon={<Copy size={16} />} onClick={() => void navigator.clipboard.writeText(oneTimePasscode)}>Copy passcode</Button></Surface> : null}
       <div className="session-layout">
         <div className="session-main">
           <Surface padding="lg" radius="xl" className="form-section"><div><p className="eyebrow">BASICS</p><h2>Assessment</h2></div><div className="two-col"><div><FieldLabel htmlFor="session-subject">Subject</FieldLabel><Select id="session-subject" disabled={!editable || !isNew} value={draft.subjectId} onChange={(event) => mark({ subjectId: event.target.value, templateVersionId: '', selectedStudentIds: [] })}><option value="">Choose subject…</option>{subjects.data?.map((subject) => <option key={subject.id} value={subject.id}>{subject.code} — {subject.name}</option>)}</Select></div><div><FieldLabel htmlFor="session-template">Published template</FieldLabel><Select id="session-template" disabled={!editable} value={draft.templateVersionId} onChange={(event) => mark({ templateVersionId: event.target.value })}><option value="">Choose template…</option>{publishedTemplates.map((template) => <option key={template.currentVersion!.id} value={template.currentVersion!.id}>{template.name} · v{template.currentVersion!.versionNumber}</option>)}</Select></div></div><div><FieldLabel htmlFor="session-title">Session title</FieldLabel><Input id="session-title" disabled={!editable} value={draft.title} onChange={(event) => mark({ title: event.target.value })} placeholder="OIB · Theory test 1" /></div></Surface>

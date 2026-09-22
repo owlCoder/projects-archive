@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
 
 process.env.DATABASE_URL ??= 'postgresql://quickquiz:quickquiz@localhost:5433/quickquiz?schema=public';
 const { prisma } = await import('./prisma.js');
+const { PrismaAttemptPort } = await import('../modules/attempts/infrastructure/prisma-attempt-port.js');
+const { PrismaSessionMonitorPort } = await import('../modules/monitoring/infrastructure/prisma-session-monitor-port.js');
 let subjectId = '';
 
 beforeAll(async () => {
@@ -21,5 +24,22 @@ describe('PostgreSQL attempt persistence', () => {
     expect(stale.count).toBe(0);
     const saved = await prisma.answer.findUniqueOrThrow({where:{attemptQuestionId:question.id}});
     expect(saved.answerJson).toEqual({text:'new'});
+  });
+
+  it('persists heartbeats and exposes only neutral operational monitor data', async () => {
+    const student = await prisma.student.create({data:{indexCanonical:`HB-${Date.now()}/2026`,indexDisplay:'HB'}});
+    await prisma.enrollment.create({data:{subjectId,studentId:student.id}});
+    const session = await prisma.examSession.create({data:{subjectId,title:'Heartbeat integration',opensAt:new Date(Date.now()-1000),closesAt:new Date(Date.now()+60000),attemptDurationSeconds:60}});
+    const attempt = await prisma.attempt.create({data:{examSessionId:session.id,studentId:student.id,randomSeed:'heartbeat-seed',startedAt:new Date(),expiresAt:new Date(Date.now()+60000)}});
+    const token = 'integration-heartbeat-token';
+    await prisma.attemptSession.create({data:{attemptId:attempt.id,tokenHash:createHash('sha256').update(token).digest('hex'),expiresAt:new Date(Date.now()+60000)}});
+    const result = await new PrismaAttemptPort().heartbeat(attempt.id,token);
+    expect(result.receivedAt).toMatch(/T/);
+    const persisted = await prisma.attemptSession.findFirstOrThrow({where:{attemptId:attempt.id}});
+    expect(persisted.lastHeartbeatAt).not.toBeNull();
+    const monitor = await new PrismaSessionMonitorPort().get(session.id);
+    expect(monitor?.summary).toMatchObject({started:1,active:1});
+    expect(monitor?.summary.eligible).toBeGreaterThanOrEqual(1);
+    expect(monitor?.students.find((item) => item.indexDisplay === 'HB')).toMatchObject({heartbeat:'RECENT',signalCount:0});
   });
 });

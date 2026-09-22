@@ -106,7 +106,11 @@ test('admin can publish a template and schedule a session with a one-time passco
   await page.getByLabel('Session title').fill(sessionName);
   await page.getByRole('button', { name: 'Create draft' }).click();
   await expect(page.getByText('ONE-TIME PASSCODE')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage).filter((key) => key.startsWith('qq:passcode:')).length)).toBe(0);
   await page.getByRole('button', { name: 'Schedule' }).click();
   await expect(page.getByText('SCHEDULED', { exact: true })).toBeVisible();
   await expect(page.getByText('Candidate revision pools frozen')).toBeVisible();
+  await page.getByRole('button', { name: 'Live monitor' }).click();
+  await expect(page.getByRole('heading', { name: 'Live session monitor' })).toBeVisible();
+  await expect(page.getByLabel('Session monitor summary')).toContainText('eligible');
 });
