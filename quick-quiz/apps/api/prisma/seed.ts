@@ -28,7 +28,6 @@ async function seed() {
     const studentIndex = `RA-${String(index + 101)}/2023`;
     const student = await db.student.upsert({
       where: { indexCanonical: studentIndex },
-      update: {},
       update: { indexDisplay: studentIndex, firstName, lastName }, create: { indexCanonical: studentIndex, indexDisplay: studentIndex, firstName, lastName },
     });
     await db.enrollment.upsert({
@@ -44,6 +43,7 @@ async function seed() {
     const question = await db.question.create({ data: { subjectId: subject.id, status: QuestionStatus.PUBLISHED, createdByAdminId: admin.id } });
     const type = index % 8 === 0 ? QuestionType.LONG_TEXT : index % 7 === 0 ? QuestionType.SHORT_TEXT : index % 3 === 0 ? QuestionType.MULTIPLE_CHOICE : QuestionType.SINGLE_CHOICE;
     const choice = type === QuestionType.SINGLE_CHOICE || type === QuestionType.MULTIPLE_CHOICE;
+    const trueFalse = choice && index % 5 === 0;
     const topic = topics[(index - 1) % topics.length]!;
     const revision = await db.questionRevision.create({
       data: {
@@ -55,11 +55,14 @@ async function seed() {
         difficulty: (index % 3) + 1,
         defaultPoints: 2,
         createdByAdminId: admin.id,
-        optionsJson: choice ? [
+        optionsJson: choice ? (trueFalse ? [
+          { id: 'a', text: 'Tačno' },
+          { id: 'b', text: 'Netačno' },
+        ] : [
           { id: 'a', text: 'Primena najmanjih privilegija i redovna provera pristupa' },
           { id: 'b', text: 'Isključivanje evidencije događaja radi manjeg obima podataka' },
           { id: 'c', text: 'Deljenje jednog trajnog administratorskog naloga' },
-        ] : undefined,
+        ]) : undefined,
         gradingKeyJson: choice ? { correctOptionIds: ['a'], scoringMode: 'ALL_OR_NOTHING' } : undefined,
         rubricJson: choice ? undefined : {
           criteria: [{

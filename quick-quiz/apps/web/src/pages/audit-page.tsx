@@ -48,7 +48,7 @@ export function AuditPage() {
         <Input aria-label="Filter audit action" value={action} onChange={(event) => { setAction(event.target.value); resetPage(); }} placeholder="Action, e.g. RESULTS_RELEASED" />
         <Input aria-label="Filter entity type" value={entityType} onChange={(event) => { setEntityType(event.target.value); resetPage(); }} placeholder="Entity type" />
       </div>
-      {query.isLoading ? <LoadingState message="Loading audit history…" /> : query.isError ? <ErrorState error={query.error as Error} /> : !query.data?.items.length ? <EmptyState title="No audit events" description="Actions matching these filters will appear here." /> : (
+      {query.isLoading ? <LoadingState message="Učitavanje audit history…" /> : query.isError ? <ErrorState error={query.error as Error} /> : !query.data?.items.length ? <EmptyState title="No audit events" description="Radnje matching these filters will appear here." /> : (
         <Surface padding="none" radius="xl" className="table-surface audit-surface">
           <div className="table-wrap">
             <table>
