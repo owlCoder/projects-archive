@@ -1,0 +1,10 @@
+.exam-topbar time.critical {
+  color: var(--tapiz-danger, #c2413b);
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+
+.exam-topbar time.warning,
+.exam-topbar time.critical {
+  font-variant-numeric: tabular-nums;
+}
