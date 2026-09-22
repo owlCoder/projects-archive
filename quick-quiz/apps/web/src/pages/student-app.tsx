@@ -14,7 +14,7 @@ export function StudentApp() {
   const [stage, setStage] = useState<'entry' | 'sessions' | 'preflight' | 'exam' | 'receipt'>('entry');
   const [attempt, setAttempt] = useState<Attempt>();
   const [current, setCurrent] = useState(0);
-  const [save, setSave] = useState('Saved');
+  const [save, setSave] = useState('Sačuvano');
   const [message, setMessage] = useState('');
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sessionId, setSessionId] = useState('');
@@ -29,13 +29,13 @@ export function StudentApp() {
   async function persistAnswer(questionId: string, answer: Record<string, unknown>, clientRevision = Date.now()) {
     if (!attempt) return;
     writeLocalDraft(attempt.id, questionId, answer, clientRevision);
-    setSave(navigator.onLine ? 'Saving…' : 'Offline');
+    setSave(navigator.onLine ? 'Čuvanje…' : 'Van mreže');
     try {
       await api(`/api/v1/student/attempts/${attempt.id}/answers/${questionId}`, { method: 'PUT', body: JSON.stringify({ clientRevision, answer }) });
       clearLocalDraft(attempt.id, questionId, clientRevision);
-      setSave('Saved');
+      setSave('Sačuvano');
     } catch {
-      setSave(navigator.onLine ? 'Unsynced' : 'Offline');
+      setSave(navigator.onLine ? 'Nije sinhronizovano' : 'Van mreže');
     }
   }
 
@@ -58,8 +58,8 @@ export function StudentApp() {
       const pending = getPendingDrafts(attempt.id, attempt.questions.map((item) => item.id));
       for (const draft of pending) {
         void api(`/api/v1/student/attempts/${attempt.id}/answers/${draft.questionId}`, { method: 'PUT', body: JSON.stringify({ clientRevision: draft.clientRevision, answer: draft.answer }) })
-          .then(() => { clearLocalDraft(attempt.id, draft.questionId, draft.clientRevision); setSave('Saved'); })
-          .catch(() => setSave('Unsynced'));
+          .then(() => { clearLocalDraft(attempt.id, draft.questionId, draft.clientRevision); setSave('Sačuvano'); })
+          .catch(() => setSave('Nije sinhronizovano'));
       }
     };
     window.addEventListener('blur', blur); window.addEventListener('focus', focus); window.addEventListener('copy', copy); window.addEventListener('paste', paste); window.addEventListener('online', reconnected);
@@ -73,7 +73,7 @@ export function StudentApp() {
     if (!pending.length) return;
     const byQuestion = new Map(pending.map((draft) => [draft.questionId, draft]));
     setAttempt((currentAttempt) => currentAttempt ? { ...currentAttempt, questions: currentAttempt.questions.map((item) => byQuestion.has(item.id) ? { ...item, answer: byQuestion.get(item.id)!.answer } : item) } : currentAttempt);
-    setSave(navigator.onLine ? 'Saving…' : 'Offline');
+    setSave(navigator.onLine ? 'Čuvanje…' : 'Van mreže');
     if (navigator.onLine) {
       for (const draft of pending) void persistAnswer(draft.questionId, draft.answer, draft.clientRevision);
     }
@@ -89,7 +89,7 @@ export function StudentApp() {
       setSessions(result.sessions);
       setSessionId(result.sessions[0]?.id ?? '');
       setStage('sessions');
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to continue'); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Nastavak nije moguć.'); }
   };
   const start = async () => {
     try {
@@ -98,7 +98,7 @@ export function StudentApp() {
       setAttempt(nextAttempt);
       setCurrent(0);
       setStage('exam');
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Unable to start the exam.'); }
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Pokretanje testa nije uspelo.'); }
   };
   const question = attempt?.questions[current];
   const saveChoice = (answer: Record<string, unknown>) => { if (!question) return; setLocalAnswer(question.id, answer); void persistAnswer(question.id, answer); };
@@ -108,7 +108,7 @@ export function StudentApp() {
     const clientRevision = Date.now();
     setLocalAnswer(question.id, answer);
     writeLocalDraft(attempt.id, question.id, answer, clientRevision);
-    setSave(navigator.onLine ? 'Saving…' : 'Offline');
+    setSave(navigator.onLine ? 'Čuvanje…' : 'Van mreže');
     if (textSaveTimer.current) clearTimeout(textSaveTimer.current);
     textSaveTimer.current = setTimeout(() => void persistAnswer(question.id, answer, clientRevision), 700);
   };
@@ -123,25 +123,25 @@ export function StudentApp() {
       }
       await api(`/api/v1/student/attempts/${attempt.id}/submit`, { method: 'POST', body: '{}' });
       clearAttemptDrafts(attempt.id, attempt.questions.map((item) => item.id));
-      setSave('Saved');
+      setSave('Sačuvano');
       setSubmitOpen(false);
       setStage('receipt');
     } catch {
-      setSave(navigator.onLine ? 'Unsynced' : 'Offline');
+      setSave(navigator.onLine ? 'Nije sinhronizovano' : 'Van mreže');
       setSubmitOpen(false);
     }
   };
   const remainingSeconds = attempt ? Math.max(0, Math.ceil((new Date(attempt.expiresAt).getTime() - now) / 1000)) : 0;
   const timeLabel = `${String(Math.floor(remainingSeconds / 60)).padStart(2, '0')}:${String(remainingSeconds % 60).padStart(2, '0')}`;
 
-  if (stage === 'entry') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry"><p className="eyebrow">EXAM ACCESS</p><h1>Enter your student index</h1><p className="student-lead">We use your index only to find sittings you are eligible to take.</p><label className="student-field">Student index<Input value={index} onChange={(event) => setIndex(event.target.value)} placeholder="SW-42/2024" /></label>{message ? <p role="alert" className="student-error">{message}</p> : null}<Button size="lg" onClick={() => void begin()}>Continue</Button></div></StudentFrame>;
-  if (stage === 'sessions') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry wide"><p className="eyebrow">AVAILABLE NOW</p><h1>Choose a sitting</h1>{sessions.length === 0 ? <Surface padding="lg" radius="xl"><p className="muted">No open sessions are available for this index.</p><Button variant="secondary" onClick={() => setStage('entry')}>Try another index</Button></Surface> : <div className="session-list">{sessions.map((session) => <Surface key={session.id} padding="lg" radius="xl" className="student-session"><div><StatusBadge label={session.subject} variant="info" /><h2>{session.title}</h2><p>{session.durationMinutes ? `${session.durationMinutes} minutes · ` : ''}{session.passcodeRequired ? 'Passcode required' : 'No passcode required'}</p></div><Button onClick={() => { setSessionId(session.id); setStage('preflight'); }}>Continue</Button></Surface>)}</div>}</div></StudentFrame>;
-  if (stage === 'preflight') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry wide"><p className="eyebrow">BEFORE YOU BEGIN</p><h1>{selectedSession?.title ?? 'Exam preflight'}</h1><div className="preflight-grid"><Surface padding="lg" radius="xl"><Clock size={20} /><strong>{selectedSession?.durationMinutes ?? 'Timed'} minute assessment</strong><p>Time is enforced by the server, not by this browser clock.</p></Surface><Surface padding="lg" radius="xl"><CheckCircle size={20} /><strong>Answers save automatically</strong><p>Text answers are debounced and unsent drafts are recovered locally after a refresh or reconnect.</p></Surface></div><InfoBanner title="Review signals only" description="Focus and visibility events may be recorded for assistant review. They never automatically deduct points." />{selectedSession?.passcodeRequired ? <label className="student-field">Session passcode<Input value={passcode} onChange={(event) => setPasscode(event.target.value)} autoComplete="off" /></label> : null}{message ? <p role="alert" className="student-error">{message}</p> : null}<div className="student-actions"><Button variant="secondary" onClick={() => setStage('sessions')}>Back</Button><Button size="lg" onClick={() => void start()}>Start exam</Button></div></div></StudentFrame>;
+  if (stage === 'entry') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry"><p className="eyebrow">PRISTUP TESTU</p><h1>Unesite broj indeksa</h1><p className="student-lead">Broj indeksa se koristi samo za pronalaženje testova kojima možete pristupiti.</p><label className="student-field">Broj indeksa<Input value={index} onChange={(event) => setIndex(event.target.value)} placeholder="RA-101/2023" /></label>{message ? <p role="alert" className="student-error">{message}</p> : null}<Button size="lg" onClick={() => void begin()}>Nastavi</Button></div></StudentFrame>;
+  if (stage === 'sessions') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry wide"><p className="eyebrow">DOSTUPNO SADA</p><h1>Izaberite test</h1>{sessions.length === 0 ? <Surface padding="lg" radius="xl"><p className="muted">Nema otvorenih testova za ovaj broj indeksa.</p><Button variant="secondary" onClick={() => setStage('entry')}>Unesite drugi indeks</Button></Surface> : <div className="session-list">{sessions.map((session) => <Surface key={session.id} padding="lg" radius="xl" className="student-session"><div><StatusBadge label={session.subject} variant="info" /><h2>{session.title}</h2><p>{session.durationMinutes ? `${session.durationMinutes} minuta · ` : ''}{session.passcodeRequired ? 'Potrebna je šifra testa' : 'Šifra testa nije potrebna'}</p></div><Button onClick={() => { setSessionId(session.id); setStage('preflight'); }}>Nastavi</Button></Surface>)}</div>}</div></StudentFrame>;
+  if (stage === 'preflight') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry wide"><p className="eyebrow">PRE POČETKA</p><h1>{selectedSession?.title ?? 'Priprema testa'}</h1><div className="preflight-grid"><Surface padding="lg" radius="xl"><Clock size={20} /><strong>{selectedSession?.durationMinutes ?? 'Ograničeno'} minuta za rad</strong><p>Vreme kontroliše server, a ne sat u pregledaču.</p></Surface><Surface padding="lg" radius="xl"><CheckCircle size={20} /><strong>Odgovori se čuvaju automatski</strong><p>Tekstualni odgovori se čuvaju sa malim odlaganjem i vraćaju nakon osvežavanja ili ponovnog povezivanja.</p></Surface></div><InfoBanner title="Signali služe samo za pregled" description="Događaji fokusa i vidljivosti mogu biti evidentirani za pregled asistenta. Nikada automatski ne umanjuju poene." />{selectedSession?.passcodeRequired ? <label className="student-field">Šifra testa<Input value={passcode} onChange={(event) => setPasscode(event.target.value)} autoComplete="off" /></label> : null}{message ? <p role="alert" className="student-error">{message}</p> : null}<div className="student-actions"><Button variant="secondary" onClick={() => setStage('sessions')}>Nazad</Button><Button size="lg" onClick={() => void start()}>Započni test</Button></div></div></StudentFrame>;
   if (stage === 'receipt') return <StudentFrame theme={theme} onTheme={() => setTheme(theme === 'light' ? 'dark' : 'light')}><div className="student-entry receipt"><span className="receipt-mark"><CheckCircle size={30} /></span><p className="eyebrow">SUBMITTED</p><h1>{result ? 'Result available' : 'Submission received'}</h1>{result ? <><p className="student-lead">{result.subject} · {result.sessionTitle}</p><Surface padding="lg" radius="xl"><strong className="result-score">{result.finalScore ?? '—'} / {result.maxScore}</strong><p className="muted">{result.percentage === null ? 'Awaiting final review.' : `${result.percentage.toFixed(1)}%`}</p>{result.questions.some(question => question.feedback) ? <div className="result-feedback">{result.questions.filter(question => question.feedback).map(question => <p key={question.order}><strong>Question {question.order + 1}:</strong> {question.feedback}</p>)}</div> : null}</Surface></> : <><p className="student-lead">Your answers were received. Results are not yet available; text answers may wait for assistant review.</p><StatusBadge label="Submitted" variant="success" /></>}</div></StudentFrame>;
   if (!attempt || !question) return null;
   const answered = attempt.questions.filter((item) => item.answer).length;
   const timerTone = remainingSeconds < 60 ? 'critical' : remainingSeconds < 300 ? 'warning' : '';
-  return <section className="exam-shell"><header className="exam-topbar"><div className="exam-identity"><span className="brand-mark"><GraduationCap size={17} /></span><span><strong>Quick Quiz</strong><small>{selectedSession?.subject ?? 'Exam'} · {selectedSession?.title ?? 'Assessment'}</small></span></div><span className={`save-state ${save !== 'Saved' ? 'pending' : ''}`}>{save === 'Saved' ? '✓ Saved' : save}</span><time className={timerTone}>{timeLabel}</time></header><nav className="question-nav" aria-label="Question navigation">{attempt.questions.map((item, indexValue) => <button className={indexValue === current ? 'current' : item.answer ? 'answered' : ''} onClick={() => setCurrent(indexValue)} key={item.id}><span>{String(indexValue + 1).padStart(2, '0')}</span>{item.answer ? <CheckCircle size={13} /> : null}</button>)}</nav><main className="exam-question"><div className="question-meta">Question {current + 1} of {attempt.questions.length}<span>{question.maxPoints} points</span></div><h1>{question.prompt}</h1>{question.helperText ? <p className="question-helper">{question.helperText}</p> : null}<div className="answer-area">{question.options?.map((choice, indexValue) => <label className="exam-option" key={choice.id}><input type={question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'} name={question.id} checked={question.type === 'MULTIPLE_CHOICE' ? ((question.answer?.selectedOptionIds as string[] | undefined) ?? []).includes(choice.id) : question.answer?.selectedOptionId === choice.id} onChange={(event) => saveChoice(question.type === 'MULTIPLE_CHOICE' ? { selectedOptionIds: event.target.checked ? [...((question.answer?.selectedOptionIds as string[] | undefined) ?? []), choice.id] : ((question.answer?.selectedOptionIds as string[] | undefined) ?? []).filter((id) => id !== choice.id) } : { selectedOptionId: choice.id })} /><span className="choice-letter">{String.fromCharCode(65 + indexValue)}</span><span>{choice.text}</span></label>)}{!question.options?.length ? <Textarea rows={question.type === 'LONG_TEXT' ? 10 : 5} value={(question.answer?.text as string | undefined) ?? ''} onChange={(event) => saveText(event.target.value)} placeholder="Type your answer…" /> : null}</div><footer className="exam-actions"><Button variant="secondary" disabled={!current} onClick={() => setCurrent(current - 1)}>Previous</Button><span>{answered} of {attempt.questions.length} answered</span>{current < attempt.questions.length - 1 ? <Button onClick={() => setCurrent(current + 1)}>Next</Button> : <Button onClick={() => setSubmitOpen(true)}>Submit test</Button>}</footer></main><BaseModal isOpen={submitOpen} onClose={() => setSubmitOpen(false)} title="Submit test?" subtitle={`${answered} of ${attempt.questions.length} questions are answered.`} size="sm" footer={<><Button variant="secondary" onClick={() => setSubmitOpen(false)}>Continue test</Button><Button onClick={() => void submit()}>Submit test</Button></>}><p className="muted">After submission you cannot change your answers.</p></BaseModal></section>;
+  return <section className="exam-shell"><header className="exam-topbar"><div className="exam-identity"><span className="brand-mark"><GraduationCap size={17} /></span><span><strong>Quick Quiz</strong><small>{selectedSession?.subject ?? 'Test'} · {selectedSession?.title ?? 'Provera znanja'}</small></span></div><span className={`save-state ${save !== 'Sačuvano' ? 'pending' : ''}`}>{save === 'Sačuvano' ? '✓ Sačuvano' : save}</span><time className={timerTone}>{timeLabel}</time></header><nav className="question-nav" aria-label="Navigacija kroz pitanja">{attempt.questions.map((item, indexValue) => <button className={indexValue === current ? 'current' : item.answer ? 'answered' : ''} onClick={() => setCurrent(indexValue)} key={item.id}><span>{String(indexValue + 1).padStart(2, '0')}</span>{item.answer ? <CheckCircle size={13} /> : null}</button>)}</nav><main className="exam-question"><div className="question-meta">Pitanje {current + 1} od {attempt.questions.length}<span>{question.maxPoints} poena</span></div><h1>{question.prompt}</h1>{question.helperText ? <p className="question-helper">{question.helperText}</p> : null}<div className="answer-area">{question.options?.map((choice, indexValue) => <label className="exam-option" key={choice.id}><input type={question.type === 'MULTIPLE_CHOICE' ? 'checkbox' : 'radio'} name={question.id} checked={question.type === 'MULTIPLE_CHOICE' ? ((question.answer?.selectedOptionIds as string[] | undefined) ?? []).includes(choice.id) : question.answer?.selectedOptionId === choice.id} onChange={(event) => saveChoice(question.type === 'MULTIPLE_CHOICE' ? { selectedOptionIds: event.target.checked ? [...((question.answer?.selectedOptionIds as string[] | undefined) ?? []), choice.id] : ((question.answer?.selectedOptionIds as string[] | undefined) ?? []).filter((id) => id !== choice.id) } : { selectedOptionId: choice.id })} /><span className="choice-letter">{String.fromCharCode(65 + indexValue)}</span><span>{choice.text}</span></label>)}{!question.options?.length ? <Textarea rows={question.type === 'LONG_TEXT' ? 10 : 5} value={(question.answer?.text as string | undefined) ?? ''} onChange={(event) => saveText(event.target.value)} placeholder="Unesite odgovor…" /> : null}</div><footer className="exam-actions"><Button variant="secondary" disabled={!current} onClick={() => setCurrent(current - 1)}>Prethodno</Button><span>{answered} od {attempt.questions.length} odgovoreno</span>{current < attempt.questions.length - 1 ? <Button onClick={() => setCurrent(current + 1)}>Sledeće</Button> : <Button onClick={() => setSubmitOpen(true)}>Predaj test</Button>}</footer></main><BaseModal isOpen={submitOpen} onClose={() => setSubmitOpen(false)} title="Predati test?" subtitle={`${answered} od ${attempt.questions.length} pitanja ima odgovor.`} size="sm" footer={<><Button variant="secondary" onClick={() => setSubmitOpen(false)}>Nastavi rad</Button><Button onClick={() => void submit()}>Predaj test</Button></>}><p className="muted">Nakon predaje više ne možete menjati odgovore.</p></BaseModal></section>;
 }
 
 function StudentFrame({ theme, onTheme, children }: { theme: string; onTheme: () => void; children: ReactNode }) {

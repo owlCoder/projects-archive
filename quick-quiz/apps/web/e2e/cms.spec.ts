@@ -8,29 +8,29 @@ const csvIndex = `SW-${(Date.now() + 1) % 1_000_000}/2026`;
 
 async function login(page: import('@playwright/test').Page) {
   await page.goto('/admin');
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Prijava' })).toBeVisible();
+  await page.getByLabel('Imejl').fill(email);
+  await page.getByLabel('Lozinka').fill(password);
+  await page.getByRole('button', { name: 'Prijavi se' }).click();
+  await expect(page.getByRole('heading', { name: 'Pregled' })).toBeVisible();
 }
 
 test('unauthenticated CMS access is guarded and login/logout are server-backed', async ({ page }) => {
   await page.goto('/admin/subjects');
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('wrong password');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('alert')).toContainText('incorrect');
+  await expect(page.getByRole('heading', { name: 'Prijava' })).toBeVisible();
+  await page.getByLabel('Imejl').fill(email);
+  await page.getByLabel('Lozinka').fill('wrong password');
+  await page.getByRole('button', { name: 'Prijavi se' }).click();
+  await expect(page.getByRole('alert')).toContainText('nisu ispravni');
   await login(page);
-  await page.getByRole('button', { name: 'Log out' }).click();
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  await page.getByRole('button', { name: 'Odjava' }).click();
+  await expect(page.getByRole('heading', { name: 'Prijava' })).toBeVisible();
 });
 
 test('admin can manage a subject, student, enrollment and CSV roster', async ({ page }) => {
   await login(page);
   const code = suffix.slice(0, 12).toUpperCase();
-  await page.getByRole('button', { name: 'Subjects' }).click();
+  await page.getByRole('button', { name: 'Predmeti' }).click();
   await page.getByRole('button', { name: 'New subject' }).click();
   await page.getByLabel('Code').fill(code);
   await page.getByLabel('Name').fill(`E2E subject ${suffix}`);
@@ -41,14 +41,14 @@ test('admin can manage a subject, student, enrollment and CSV roster', async ({ 
   await page.getByRole('button', { name: 'Save changes' }).click();
   await page.getByText(code, { exact: true }).click();
   await page.getByRole('tab', { name: /Roster/ }).click();
-  await page.getByRole('button', { name: 'Students' }).click();
+  await page.getByRole('button', { name: 'Studenti' }).click();
   await page.getByRole('button', { name: 'New student' }).click();
   await page.getByLabel('Student index').fill(studentIndex);
   await page.getByLabel('First name').fill('E2E');
   await page.getByLabel('Last name').fill('Student');
   await page.getByRole('button', { name: 'Create student' }).click();
   await expect(page.getByText(studentIndex, { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Subjects' }).click();
+  await page.getByRole('button', { name: 'Predmeti' }).click();
   await page.getByText(code, { exact: true }).click();
   await page.getByRole('tab', { name: /Roster/ }).click();
   await page.getByLabel('Add an existing student').selectOption({ label: `${studentIndex} — E2E Student` });
@@ -68,7 +68,7 @@ test('admin can manage a subject, student, enrollment and CSV roster', async ({ 
 
 test('admin can author and publish a single-choice question', async ({ page }) => {
   await login(page);
-  await page.getByRole('button', { name: 'Question bank' }).click();
+  await page.getByRole('button', { name: 'Baza pitanja' }).click();
   await page.getByRole('button', { name: 'New question' }).click();
   await page.getByLabel('Subject').selectOption({ label: 'OIB — Osnove informacione bezbednosti' });
   await page.getByLabel('Prompt').fill(`Which control protects a test account ${suffix}?`);
@@ -86,7 +86,7 @@ test('admin can publish a template and schedule a session with a one-time passco
   await login(page);
   const templateName = `E2E template ${suffix}`;
   const sessionName = `E2E sitting ${suffix}`;
-  await page.getByRole('button', { name: 'Exam templates' }).click();
+  await page.getByRole('button', { name: 'Šabloni' }).click();
   await page.getByRole('button', { name: 'New template' }).click();
   await page.getByLabel('Subject').selectOption({ label: 'OIB — Osnove informacione bezbednosti' });
   await page.getByLabel('Name').fill(templateName);
@@ -99,7 +99,7 @@ test('admin can publish a template and schedule a session with a one-time passco
   await page.getByRole('button', { name: 'Publish version' }).click();
   await expect(page.getByText('PUBLISHED', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Sessions' }).click();
+  await page.getByRole('button', { name: 'Testovi' }).click();
   await page.getByRole('button', { name: 'Schedule exam' }).click();
   await page.getByLabel('Subject').selectOption({ label: 'OIB — Osnove informacione bezbednosti' });
   await page.getByLabel('Published template').selectOption({ label: `${templateName} · v1` });

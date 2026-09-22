@@ -28,7 +28,7 @@ function QuestionList({ onOpen }: { onOpen: (id: string) => void }) {
 
   return (
     <section className="cms-page">
-      <PageHeader title="Question bank" subtitle="Versioned authoring" description="Published revisions stay immutable. Draft the next revision without changing questions already used in exams." icon={<Clipboard size={22} />} actions={<Button icon={<Plus size={16} />} onClick={() => onOpen('new')}>New question</Button>} />
+      <PageHeader title="Baza pitanja" subtitle="Verzionisanje pitanja" description="Objavljene verzije ostaju nepromenjene. Pripremite novu radnu verziju bez izmene pitanja koja su već korišćena na testovima." icon={<Clipboard size={22} />} actions={<Button icon={<Plus size={16} />} onClick={() => onOpen('new')}>Novo pitanje</Button>} />
       <Surface padding="sm" radius="xl" className="filter-grid">
         <Input aria-label="Search questions" placeholder="Search prompt or topic" value={search} onChange={(event) => setSearch(event.target.value)} />
         <Select aria-label="Subject" value={subjectId} onChange={(event) => setSubjectId(event.target.value)}><option value="">All subjects</option>{subjects.data?.map((subject) => <option key={subject.id} value={subject.id}>{subject.code}</option>)}</Select>

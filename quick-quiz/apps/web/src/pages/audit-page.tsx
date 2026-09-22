@@ -42,7 +42,7 @@ export function AuditPage() {
 
   return (
     <section className="cms-page">
-      <PageHeader title="Audit log" subtitle="Traceable academic operations" description="Review sensitive authoring, scheduling, grading and result-release actions without exposing credentials or access tokens." icon={<Shield size={22} />} />
+      <PageHeader title="Dnevnik aktivnosti" subtitle="Evidencija administrativnih radnji" description="Pregledajte izmene, zakazivanja, ocenjivanje i objavljivanje rezultata bez izlaganja pristupnih podataka." icon={<Shield size={22} />} />
       <div className="audit-toolbar">
         <Input aria-label="Search audit log" value={search} onChange={(event) => { setSearch(event.target.value); resetPage(); }} placeholder="Search action or entity ID" />
         <Input aria-label="Filter audit action" value={action} onChange={(event) => { setAction(event.target.value); resetPage(); }} placeholder="Action, e.g. RESULTS_RELEASED" />
