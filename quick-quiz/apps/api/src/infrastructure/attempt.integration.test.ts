@@ -81,6 +81,39 @@ describe('PostgreSQL attempt persistence', () => {
     await expect(port.start({sessionId:session.id,index})).rejects.toThrow('Iskorišćen je maksimalan broj pokušaja.');
   });
 
+  it('enforces HIDDEN, SCORE_ONLY and FULL_REVIEW for private student results', async () => {
+    const suffix = String(Date.now()).slice(-6);
+    const student = await prisma.student.create({data:{indexCanonical:`RP-${suffix}/26`,indexDisplay:`RP-${suffix}/26`}});
+    const port = new PrismaAttemptPort();
+
+    async function createResultFixture(mode: 'HIDDEN' | 'SCORE_ONLY' | 'FULL_REVIEW', title: string) {
+      const session = await prisma.examSession.create({data:{subjectId,title,status:'CLOSED',opensAt:new Date(Date.now()-120000),closesAt:new Date(Date.now()-60000),attemptDurationSeconds:60,resultReleaseMode:mode,resultsPublishedAt:new Date()}});
+      const attempt = await prisma.attempt.create({data:{examSessionId:session.id,studentId:student.id,status:'SUBMITTED',gradingStatus:'GRADED',randomSeed:`seed-${mode}`,startedAt:new Date(Date.now()-110000),expiresAt:new Date(Date.now()-70000),submittedAt:new Date(Date.now()-80000),finalScore:1.5}});
+      const question = await prisma.attemptQuestion.create({data:{attemptId:attempt.id,orderIndex:0,sourceQuestionId:`source-${mode}`,maxPoints:2,presentationSnapshotJson:{type:'SHORT_TEXT',prompt:'Studentsko pitanje'},gradingSnapshotJson:{rubric:{internalNote:'privatna-rubrika'},correctOptionIds:['tajna']}}});
+      await prisma.questionGrade.create({data:{attemptQuestionId:question.id,assistantScore:1.5,finalScore:1.5,maxPoints:2,feedback:'Kratka povratna informacija',reviewStatus:'ASSISTANT_FINAL'}});
+      const token = `result-token-${mode}-${suffix}`;
+      await prisma.attemptResultSession.create({data:{attemptId:attempt.id,tokenHash:createHash('sha256').update(token).digest('hex'),expiresAt:new Date(Date.now()+60000)}});
+      return {attemptId:attempt.id,token};
+    }
+
+    const hidden = await createResultFixture('HIDDEN','Skriven rezultat');
+    const scoreOnly = await createResultFixture('SCORE_ONLY','Samo poeni');
+    const fullReview = await createResultFixture('FULL_REVIEW','Pun pregled');
+
+    expect(await port.getResult(hidden.attemptId,hidden.token)).toBeNull();
+
+    const scorePayload = await port.getResult(scoreOnly.attemptId,scoreOnly.token) as {finalScore:number;maxScore:number;percentage:number;questions:unknown[]}|null;
+    expect(scorePayload).toMatchObject({finalScore:1.5,maxScore:2,percentage:75,questions:[]});
+
+    const reviewPayload = await port.getResult(fullReview.attemptId,fullReview.token) as {finalScore:number;questions:Array<{points:number;maxPoints:number;feedback:string|null}>}|null;
+    expect(reviewPayload?.finalScore).toBe(1.5);
+    expect(reviewPayload?.questions).toEqual([{id:expect.any(String),order:0,points:1.5,maxPoints:2,feedback:'Kratka povratna informacija'}]);
+    const serialized = JSON.stringify(reviewPayload);
+    expect(serialized).not.toContain('gradingSnapshotJson');
+    expect(serialized).not.toContain('correctOptionIds');
+    expect(serialized).not.toContain('privatna-rubrika');
+  });
+
   it('never exposes grading snapshots or rubric material in the student attempt payload', async () => {
     const suffix = String(Date.now()).slice(-6);
     const index = `SAFE-${suffix}/26`;
