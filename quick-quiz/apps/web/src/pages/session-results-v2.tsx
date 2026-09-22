@@ -22,10 +22,20 @@ const slug = (value: string) => value
   .replace(/đ/g, 'dj')
   .replace(/[^a-z0-9]+/g, '-')
   .replace(/^-+|-+$/g, '');
-const label = (value: string) => ({ GRADED: 'Ocenjeno', AUTO_GRADED: 'Automatski ocenjeno', NEEDS_REVIEW: 'Čeka pregled', SUBMITTED: 'Predato', AUTO_SUBMITTED: 'Automatski predato', IN_PROGRESS: 'U toku' }[value] ?? value.replaceAll('_', ' '));
+const label = (value: string) => ({
+  GRADED: 'Ocenjeno',
+  AUTO_GRADED: 'Automatski ocenjeno',
+  NEEDS_REVIEW: 'Čeka pregled',
+  NOT_READY: 'Nije spremno',
+  SUBMITTED: 'Predato',
+  AUTO_SUBMITTED: 'Automatski predato',
+  IN_PROGRESS: 'U toku',
+  INVALIDATED: 'Poništeno',
+}[value] ?? value.replaceAll('_', ' '));
 const variant = (value: string) => value === 'GRADED' || value === 'AUTO_GRADED' ? 'success' as const : value === 'NEEDS_REVIEW' ? 'warning' as const : 'default' as const;
 const maxScore = (row: ResultRow) => row.questions.reduce((sum, question) => sum + Number(question.maxPoints ?? question.maxPoeni ?? 0), 0);
 const fallbackScore = (row: ResultRow) => row.questions.reduce((sum, question) => sum + Number(question.grade?.finalScore ?? 0), 0);
+const isGraded = (row: ResultRow) => row.gradingStatus === 'GRADED' || row.gradingStatus === 'AUTO_GRADED';
 
 export function SessionResultsV2({ sessionId }: { sessionId: string }) {
   const navigate = useNavigate();
@@ -54,14 +64,15 @@ export function SessionResultsV2({ sessionId }: { sessionId: string }) {
   const published = Boolean(session.data.resultsPublishedAt);
   const releaseMode = session.data.resultReleaseMode ?? 'HIDDEN';
   const rows = results.data ?? [];
-  const graded = rows.filter((row) => row.gradingStatus === 'GRADED' || row.gradingStatus === 'AUTO_GRADED').length;
-  const readyForRelease = rows.length > 0 && graded === rows.length && releaseMode !== 'HIDDEN';
+  const relevantRows = rows.filter((row) => row.status !== 'INVALIDATED');
+  const graded = relevantRows.filter(isGraded).length;
+  const readyForRelease = relevantRows.length > 0 && relevantRows.every((row) => row.status !== 'IN_PROGRESS' && isGraded(row)) && releaseMode !== 'HIDDEN';
   const releaseMessage = releaseMode === 'HIDDEN'
     ? 'Politika rezultata je podešena na „Skriveno“. Promenite je na „Samo poeni“ ili „Pun pregled“ u podešavanjima testa pre objavljivanja.'
-    : rows.length === 0
-      ? 'Rezultati mogu da se objave tek kada postoji najmanje jedan predat i ocenjen pokušaj.'
-      : graded !== rows.length
-        ? `Završeno je ocenjivanje ${graded} od ${rows.length} pokušaja. Objavljivanje je dostupno kada svi pokušaji budu ocenjeni.`
+    : relevantRows.length === 0
+      ? 'Rezultati mogu da se objave tek kada postoji najmanje jedan važeći predat i ocenjen pokušaj.'
+      : !readyForRelease
+        ? `Završeno je ocenjivanje ${graded} od ${relevantRows.length} važećih pokušaja. Objavljivanje je dostupno kada svi aktivni pokušaji budu predati i ocenjeni.`
         : null;
 
   const copy = async () => {
@@ -84,7 +95,7 @@ export function SessionResultsV2({ sessionId }: { sessionId: string }) {
     {release.isError ? <InfoBanner title="Objavljivanje nije uspelo" description={(release.error as Error).message} /> : null}
 
     <div className="dossier-summary">
-      <Surface padding="md" radius="lg"><small>Predati pokušaji</small><strong>{rows.length}</strong></Surface>
+      <Surface padding="md" radius="lg"><small>Važeći pokušaji</small><strong>{relevantRows.length}</strong></Surface>
       <Surface padding="md" radius="lg"><small>Završeno ocenjivanje</small><strong>{graded}</strong></Surface>
       <Surface padding="md" radius="lg"><small>Objavljivanje</small><strong>{published ? new Date(session.data.resultsPublishedAt!).toLocaleString('sr-Latn-RS') : 'Čeka odluku asistenta'}</strong></Surface>
     </div>
