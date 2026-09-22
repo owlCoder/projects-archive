@@ -56,7 +56,7 @@ describe('PostgreSQL attempt persistence', () => {
     expect(monitor?.students.find((item) => item.indexDisplay === 'HB')).toMatchObject({heartbeat:'RECENT',signalCount:0});
   });
 
-  it('creates sequential attempts up to the configured limit and then rejects another start', async () => {
+  it('creates sequential attempts up to the configured limit while repeated start resumes the active retry', async () => {
     const suffix = String(Date.now()).slice(-6);
     const index = `MA-${suffix}/26`;
     const student = await prisma.student.create({data:{indexCanonical:index,indexDisplay:index}});
@@ -70,10 +70,14 @@ describe('PostgreSQL attempt persistence', () => {
     const first = await port.start({sessionId:session.id,index}) as {id:string};
     await port.submit(first.id);
     const second = await port.start({sessionId:session.id,index}) as {id:string};
+    const resumedSecond = await port.start({sessionId:session.id,index}) as {id:string};
 
     expect(second.id).not.toBe(first.id);
+    expect(resumedSecond.id).toBe(second.id);
     const persisted = await prisma.attempt.findMany({where:{examSessionId:session.id,studentId:student.id},orderBy:{attemptNumber:'asc'},select:{attemptNumber:true,status:true}});
     expect(persisted.map((attempt) => attempt.attemptNumber)).toEqual([1,2]);
+
+    await port.submit(second.id);
     await expect(port.start({sessionId:session.id,index})).rejects.toThrow('Iskorišćen je maksimalan broj pokušaja.');
   });
 });
