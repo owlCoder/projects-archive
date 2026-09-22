@@ -1,6 +1,6 @@
 export type AttemptAnswer = Record<string, unknown>;
 export type AttemptEvent = { type: string; occurredAtClient?: string; metadata?: Record<string, unknown> };
-export type StartAttemptInput = { sessionId: string; index: string; passcode?: string };
+export type StartAttemptInput = { sessionId: string; index: string; firstName?: string; lastName?: string; passcode?: string };
 export interface AttemptPort {
   discover(index: string): Promise<unknown>;
   validateAccess(input: StartAttemptInput): Promise<unknown>;
