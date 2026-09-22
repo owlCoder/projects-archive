@@ -56,7 +56,7 @@ function selectFrozen(rows: FrozenRow[], rules: RuleCount[], seed: string): Froz
   }
 
   if (!walk(0)) return null;
-  return [...rules].sort((left, right) => left.orderIndex - right.orderIndex).flatMap((rule) => chosen.get(rule.order.orderIndex) ?? []);
+  return [...rules].sort((left, right) => left.orderIndex - right.orderIndex).flatMap((rule) => chosen.get(rule.orderIndex) ?? []);
 }
 
 export class PrismaAttemptPort implements AttemptPort {
