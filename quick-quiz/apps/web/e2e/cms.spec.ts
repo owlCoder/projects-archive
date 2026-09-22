@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-const email = 'assistant@quickquiz.local';
-const password = 'ChangeMe-QuickQuiz-2026!';
+const envExample = readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8');
+const demoValue = (name: string) => envExample.match(new RegExp(`^${name}="?([^"\\n]+)"?$`, 'm'))?.[1] ?? '';
+const email = demoValue('ADMIN_SEED_EMAIL');
+const password = demoValue('ADMIN_SEED_PASSWORD');
 const suffix = `E2E${Date.now()}`;
 const csvIndex = `SW-${(Date.now() + 1) % 1_000_000}/2026`;
 
@@ -18,7 +21,7 @@ test('unauthenticated CMS access is guarded and login/logout are server-backed',
   await page.goto('/admin/subjects');
   await expect(page.getByRole('heading', { name: 'Prijava' })).toBeVisible();
   await page.getByLabel('Imejl').fill(email);
-  await page.getByLabel('Lozinka').fill('wrong password');
+  await page.getByLabel('Lozinka').fill('pogresna-lozinka');
   await page.getByRole('button', { name: 'Prijavi se' }).click();
   await expect(page.getByRole('alert')).toContainText('nisu ispravni');
   await login(page);
@@ -63,7 +66,7 @@ test('admin can author and publish a single-choice question', async ({ page }) =
   await page.getByRole('button', { name: 'Sačuvaj radnu verziju' }).click();
   await expect(page.getByRole('heading', { name: 'Uređivanje pitanja' })).toBeVisible();
   await page.getByRole('button', { name: 'Objavi' }).click();
-  await expect(page.getByText('PUBLISHED', { exact: true })).toBeVisible();
+  await expect(page.getByText('Objavljeno', { exact: true }).first()).toBeVisible();
 });
 
 test('admin can publish a template and schedule an open session with a one-time passcode', async ({ page }) => {
