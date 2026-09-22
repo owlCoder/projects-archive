@@ -3,7 +3,9 @@ import type { AuthPort } from '../../auth/domain/auth-port.js';
 import { ExportAiReview, ExportResultsCsv, GetAttemptReview, ImportAiReview, ListResults, ListReviewQueue, PreviewAiReview, ReleaseResults, ResultReleaseError, SaveQuestionReview } from '../application/grading-handlers.js';
 import type { GradingPort, TextReviewInput } from '../domain/grading-port.js';
 
-export function registerGradingRoutes(app: FastifyInstance, auth: AuthPort, port: GradingPort) {
+type BeforeRead = () => Promise<void>;
+
+export function registerGradingRoutes(app: FastifyInstance, auth: AuthPort, port: GradingPort, beforeRead: BeforeRead = async () => {}) {
   const queue = new ListReviewQueue(port);
   const review = new GetAttemptReview(port);
   const save = new SaveQuestionReview(port);
@@ -17,6 +19,7 @@ export function registerGradingRoutes(app: FastifyInstance, auth: AuthPort, port
 
   app.get('/api/v1/admin/grading', async (request, reply) => {
     if (!await admin(request.cookies.qq_admin)) return reply.status(401).send();
+    await beforeRead();
     return queue.execute(request.query as { subjectId?: string; sessionId?: string; search?: string; status?: string });
   });
   app.get('/api/v1/admin/grading/ai/export', async (request, reply) => {
@@ -37,6 +40,7 @@ export function registerGradingRoutes(app: FastifyInstance, auth: AuthPort, port
   });
   app.get('/api/v1/admin/grading/:attemptId', async (request, reply) => {
     if (!await admin(request.cookies.qq_admin)) return reply.status(401).send();
+    await beforeRead();
     return await review.execute((request.params as { attemptId: string }).attemptId) ?? reply.status(404).send();
   });
   app.put('/api/v1/admin/grading/questions/:questionId', async (request, reply) => {
@@ -50,16 +54,19 @@ export function registerGradingRoutes(app: FastifyInstance, auth: AuthPort, port
   });
   app.get('/api/v1/admin/results/:sessionId/export.csv', async (request, reply) => {
     if (!await admin(request.cookies.qq_admin)) return reply.status(401).send();
+    await beforeRead();
     reply.type('text/csv; charset=utf-8').header('content-disposition', 'attachment; filename="quick-quiz-results.csv"');
     return exportCsv.execute((request.params as { sessionId: string }).sessionId);
   });
   app.get('/api/v1/admin/results/:sessionId', async (request, reply) => {
     if (!await admin(request.cookies.qq_admin)) return reply.status(401).send();
+    await beforeRead();
     return results.execute((request.params as { sessionId: string }).sessionId);
   });
   app.post('/api/v1/admin/results/:sessionId/release', async (request, reply) => {
     const actor = await admin(request.cookies.qq_admin);
     if (!actor) return reply.status(401).send();
+    await beforeRead();
     try {
       return await release.execute(actor.id, (request.params as { sessionId: string }).sessionId);
     } catch (error) {
