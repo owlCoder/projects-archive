@@ -20,12 +20,12 @@ export function validateSession(input: SessionDraft) {
   const errors: string[] = [];
   const open = new Date(input.opensAt);
   const close = new Date(input.closesAt);
-  if (!input.subjectId) errors.push('Subject is required.');
-  if (!input.templateVersionId) errors.push('A published template version is required.');
-  if (!input.title.trim()) errors.push('Session title is required.');
-  if (Number.isNaN(open.valueOf()) || Number.isNaN(close.valueOf()) || close <= open) errors.push('Session close time must be after open time.');
-  if (!Number.isInteger(input.attemptDurationSeconds) || input.attemptDurationSeconds <= 0) errors.push('Attempt duration must be a positive whole number of seconds.');
-  if (!Number.isInteger(input.maxAttemptsPerStudent) || input.maxAttemptsPerStudent < 1) errors.push('Maximum attempts must be at least one.');
-  if (input.rosterMode === 'SELECTED_STUDENTS' && !input.selectedStudentIds?.length) errors.push('Select at least one eligible student.');
+  if (!input.subjectId) errors.push('Izaberite predmet.');
+  if (!input.templateVersionId) errors.push('Izaberite objavljenu verziju šablona.');
+  if (!input.title.trim()) errors.push('Unesite naziv testa.');
+  if (Number.isNaN(open.valueOf()) || Number.isNaN(close.valueOf()) || close <= open) errors.push('Vreme zatvaranja testa mora biti posle vremena otvaranja.');
+  if (!Number.isInteger(input.attemptDurationSeconds) || input.attemptDurationSeconds <= 0) errors.push('Trajanje pokušaja mora biti pozitivan ceo broj sekundi.');
+  if (!Number.isInteger(input.maxAttemptsPerStudent) || input.maxAttemptsPerStudent < 1) errors.push('Maksimalan broj pokušaja mora biti najmanje jedan.');
+  if (input.rosterMode === 'SELECTED_STUDENTS' && !input.selectedStudentIds?.length) errors.push('Izaberite najmanje jednog studenta za ograničen pristup.');
   return errors;
 }
