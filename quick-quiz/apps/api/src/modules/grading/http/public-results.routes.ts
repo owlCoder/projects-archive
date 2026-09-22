@@ -15,14 +15,14 @@ export function registerPublicResultRoutes(app: FastifyInstance) {
     const subject = await prisma.subject.findFirst({ where: { code: { equals: subjectCode, mode: 'insensitive' } } });
     if (!subject) return reply.status(404).send();
     const sessions = await prisma.examSession.findMany({
-      where: { subjectId: subject.id, resultsPublishedAt: { not: null } },
+      where: { subjectId: subject.id, resultsPublishedAt: { not: null }, resultReleaseMode: { not: 'HIDDEN' } },
       orderBy: [{ resultsPublishedAt: 'desc' }, { opensAt: 'desc' }],
     });
     const session = sessions.find((candidate) => publicResultSlug(candidate.title) === sessionSlug);
     if (!session) return reply.status(404).send();
 
     const attempts = await prisma.attempt.findMany({
-      where: { examSessionId: session.id, submittedAt: { not: null }, status: { not: 'INVALIDATED' } },
+      where: { examSessionId: session.id, submittedAt: { not: null }, status: { not: 'INVALIDATED' }, gradingStatus: { in: ['AUTO_GRADED', 'GRADED'] } },
       include: { student: true, questions: { select: { maxPoints: true } } },
       orderBy: { student: { indexCanonical: 'asc' } },
     });
