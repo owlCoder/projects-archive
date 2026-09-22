@@ -1,52 +1,160 @@
 /* Presentation polish layered on top of the Quick Quiz Academic Precision theme.
-   These rules intentionally mirror only the useful application-level refinements
-   from tapiz-lms; @tapizlabs/ui remains the source of truth for primitives. */
+   The application owns the page rhythm while @tapizlabs/ui remains the source of
+   truth for primitives. Selected interaction/layout refinements mirror the proven
+   tapiz-lms integration so the shared design system behaves consistently. */
+
+:root {
+  --qq-content-max: 90rem;
+  --qq-reading-max: 54rem;
+  --qq-shadow-soft: 0 10px 30px color-mix(in srgb, var(--tapiz-text-primary) 5%, transparent);
+  --qq-shadow-float: 0 24px 70px color-mix(in srgb, #000 18%, transparent);
+}
+
 html {
   scrollbar-gutter: stable;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
   min-width: 320px;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--tapiz-accent) 3.5%, transparent), transparent 28rem),
+    var(--tapiz-bg-page);
+}
+
+::selection {
+  background: color-mix(in srgb, var(--tapiz-accent) 24%, transparent);
+}
+
+button,
+a,
+input,
+textarea,
+select,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Keep the package toast away from page edges, matching the mature tapiz-lms app. */
+.pointer-events-none.fixed.z-9999.flex.justify-center {
+  bottom: 1.5rem !important;
+  left: 1rem !important;
+  right: 1rem !important;
+  top: auto !important;
+}
+
+@media (min-width: 48rem) {
+  .pointer-events-none.fixed.z-9999.flex.justify-center {
+    bottom: auto !important;
+    left: auto !important;
+    right: 2rem !important;
+    top: 2rem !important;
+    justify-content: flex-end !important;
+  }
+}
+
+/* CMS shell */
+.cms-layout {
+  min-height: 100dvh;
 }
 
 .cms-sidebar {
-  background: var(--tapiz-bg-surface);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--tapiz-bg-surface) 98%, var(--tapiz-accent) 2%), var(--tapiz-bg-surface));
   box-shadow: 8px 0 32px color-mix(in srgb, var(--tapiz-text-primary) 4%, transparent);
 }
 
 .cms-brand {
-  border-bottom: 1px solid var(--tapiz-border-subtle);
   margin-bottom: 12px;
   padding-bottom: 18px;
+  border-bottom: 1px solid var(--tapiz-border-subtle);
+}
+
+.cms-brand .brand-mark {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tapiz-accent) 8%, transparent);
+}
+
+.cms-nav-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.cms-nav-list::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 .cms-nav {
   min-height: 42px;
+  position: relative;
+}
+
+.cms-nav::after {
+  content: "";
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 2px;
+  border-radius: 99px;
+  background: transparent;
+  transition: background-color 120ms ease;
+}
+
+.cms-nav.active::after {
+  background: var(--tapiz-accent);
 }
 
 .cms-nav:focus-visible,
-.clickable-row:focus-visible {
+.clickable-row:focus-visible,
+.tabs button:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--tapiz-accent) 65%, transparent);
   outline-offset: 2px;
 }
 
 .cms-main {
-  background: var(--tapiz-bg-page);
+  min-width: 0;
+  background: transparent;
 }
 
 .cms-page {
-  max-width: 1440px;
+  width: min(var(--qq-content-max), 100%);
+  max-width: var(--qq-content-max);
   padding-top: 28px;
 }
 
+/* Make page identity feel deliberate without turning the product into a card dashboard. */
+.cms-page > [class*="page-header"] {
+  position: relative;
+  margin-bottom: 1.25rem;
+}
+
+.cms-page > [class*="page-header"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -0.7rem;
+  width: 3rem;
+  height: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tapiz-accent) 72%, transparent);
+}
+
+/* Operational surfaces */
 .table-surface,
 .form-section,
 .review-question,
 .question-form,
-.session-main > [class*="surface"] {
-  border-color: color-mix(in srgb, var(--tapiz-border-subtle) 85%, transparent);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--tapiz-text-primary) 4%, transparent);
+.session-main > [class*="surface"],
+.audit-surface {
+  border-color: color-mix(in srgb, var(--tapiz-border-subtle) 88%, transparent);
+  box-shadow: var(--qq-shadow-soft);
+}
+
+.table-surface,
+.audit-surface {
+  overflow: hidden;
 }
 
 .table-wrap {
@@ -57,6 +165,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 2;
+  backdrop-filter: blur(10px);
 }
 
 th {
@@ -68,23 +177,141 @@ td {
   line-height: 1.45;
 }
 
-.monitor-summary {
-  border-color: var(--tapiz-border-subtle);
-  background: var(--tapiz-border-subtle);
-  border-radius: 12px;
-  overflow: hidden;
+tbody tr {
+  transition: background-color 100ms ease, box-shadow 100ms ease;
 }
 
-.monitor-summary span {
-  background: var(--tapiz-bg-surface);
+tbody tr:hover {
+  background: color-mix(in srgb, var(--tapiz-accent) 3.5%, var(--tapiz-bg-surface-muted));
+}
+
+.clickable-row:hover {
+  box-shadow: inset 2px 0 var(--tapiz-accent);
+}
+
+.primary-cell strong {
+  letter-spacing: -.01em;
+}
+
+/* Forms */
+.form-section {
+  scroll-margin-top: 1rem;
+}
+
+.form-section h2,
+.section-heading h2,
+.editor h2 {
+  text-wrap: balance;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-offset: 1px;
+}
+
+.setting-row {
+  min-height: 48px;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tapiz-border-subtle);
+}
+
+.setting-row:last-child {
+  border-bottom: 0;
+}
+
+.setting-row > span {
+  display: grid;
+  gap: 2px;
+}
+
+.setting-row small {
   color: var(--tapiz-text-muted);
 }
 
-.monitor-summary strong {
-  color: var(--tapiz-text-primary);
+/* Modals: preserve Tapiz flex/scroll semantics and add the same refined overlay treatment used in tapiz-lms. */
+div[role="dialog"][aria-modal="true"] {
+  backdrop-filter: blur(8px) saturate(112%);
+}
+
+div[role="dialog"][aria-modal="true"] > div {
+  box-shadow: var(--qq-shadow-float);
+}
+
+div[role="dialog"][aria-modal="true"] > div > div:first-of-type {
+  background: color-mix(in srgb, var(--tapiz-bg-surface) 97%, var(--tapiz-accent) 3%);
+}
+
+/* SidePanel treatment, copied conceptually from the shared Tapiz LMS integration. */
+div[role="dialog"][aria-modal="true"]:has(> div.h-full.w-full.flex-col.overflow-hidden) {
+  background: color-mix(in srgb, var(--tapiz-bg-page) 70%, transparent) !important;
+}
+
+div[role="dialog"][aria-modal="true"] > div.h-full.w-full.flex-col.overflow-hidden {
+  border-left: 1px solid var(--tapiz-border-strong);
+  background:
+    radial-gradient(circle at 12% 0%, color-mix(in srgb, var(--tapiz-accent) 7%, transparent), transparent 30%),
+    var(--tapiz-bg-surface-raised) !important;
+}
+
+/* Overview / monitoring */
+.overview-grid {
+  gap: 16px;
+}
+
+.overview-value,
+.result-score,
+.monitor-summary strong,
+.exam-timer {
   font-variant-numeric: tabular-nums;
 }
 
+.monitor-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin-bottom: 20px;
+  overflow: hidden;
+  border: 1px solid var(--tapiz-border-subtle);
+  border-radius: 12px;
+  background: var(--tapiz-border-subtle);
+}
+
+.monitor-summary span {
+  flex: 1 1 120px;
+  padding: 14px 16px;
+  background: var(--tapiz-bg-surface);
+  color: var(--tapiz-text-muted);
+  font-size: 13px;
+}
+
+.monitor-summary strong {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--tapiz-text-primary);
+  font-size: 20px;
+  line-height: 1.15;
+}
+
+.signal-timeline li {
+  position: relative;
+  border-left-color: var(--tapiz-border-strong);
+}
+
+.signal-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 5px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--tapiz-bg-surface);
+  border-radius: 50%;
+  background: var(--tapiz-accent);
+}
+
+/* Audit */
 .audit-toolbar {
   display: grid;
   grid-template-columns: minmax(280px, 1.5fr) minmax(210px, .8fr) minmax(180px, .65fr);
@@ -94,8 +321,8 @@ td {
 
 .audit-time {
   white-space: nowrap;
-  font-variant-numeric: tabular-nums;
   color: var(--tapiz-text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .audit-metadata {
@@ -117,6 +344,63 @@ td {
   font-size: 12px;
 }
 
+/* Login */
+.login-page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 50% -15%, color-mix(in srgb, var(--tapiz-accent) 13%, transparent), transparent 32rem),
+    linear-gradient(180deg, color-mix(in srgb, var(--tapiz-bg-page) 97%, var(--tapiz-accent) 3%), var(--tapiz-bg-page));
+}
+
+.login-panel {
+  width: min(100%, 29rem);
+  border-color: color-mix(in srgb, var(--tapiz-accent) 14%, var(--tapiz-border-subtle));
+  box-shadow: 0 24px 64px color-mix(in srgb, #000 12%, transparent);
+}
+
+.login-heading h1 {
+  text-wrap: balance;
+}
+
+/* Student exam environment */
+.exam-topbar {
+  box-shadow: 0 1px 0 var(--tapiz-border-subtle), 0 8px 28px color-mix(in srgb, var(--tapiz-text-primary) 3%, transparent);
+}
+
+.exam-question {
+  width: min(100%, 62rem);
+  margin-inline: auto;
+}
+
+.exam-option {
+  transition: border-color 120ms ease, background-color 120ms ease, transform 120ms ease;
+}
+
+.exam-option:hover {
+  border-color: color-mix(in srgb, var(--tapiz-accent) 38%, var(--tapiz-border-strong));
+  background: color-mix(in srgb, var(--tapiz-accent) 4%, var(--tapiz-bg-surface));
+}
+
+.exam-option:has(input:checked) {
+  border-color: color-mix(in srgb, var(--tapiz-accent) 56%, var(--tapiz-border-strong));
+  background: var(--tapiz-accent-soft);
+}
+
+.exam-option:has(input:focus-visible) {
+  outline: 2px solid color-mix(in srgb, var(--tapiz-accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.exam-timer {
+  white-space: nowrap;
+}
+
+.student-response,
+.result-feedback {
+  overflow-wrap: anywhere;
+}
+
+/* Thin branded scrollbars. Chromium intentionally keeps the native width rules from Tapiz LMS. */
 @supports (-moz-appearance: none) {
   * {
     scrollbar-width: thin;
@@ -152,7 +436,8 @@ td {
   background-clip: padding-box;
 }
 
-@media (max-width: 1100px) {
+/* Responsive CMS: preserve density, then switch to a horizontal navigation rail rather than a broken sidebar. */
+@media (max-width: 68.75rem) {
   .audit-toolbar {
     grid-template-columns: 1fr 1fr;
   }
@@ -160,24 +445,118 @@ td {
   .audit-toolbar > :first-child {
     grid-column: 1 / -1;
   }
+
+  .review-layout,
+  .question-workspace,
+  .session-layout,
+  .template-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .review-rail,
+  .question-rail,
+  .session-rail,
+  .template-rail {
+    position: static !important;
+  }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 48rem) {
+  .cms-layout {
+    display: block;
+  }
+
+  .cms-sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    width: 100%;
+    height: auto;
+    padding: 9px 12px 8px;
+    border-right: 0;
+    border-bottom: 1px solid var(--tapiz-border-subtle);
+    box-shadow: 0 10px 32px color-mix(in srgb, #000 8%, transparent);
+  }
+
+  .cms-brand {
+    margin: 0;
+    padding: 3px 4px 9px;
+    border-bottom: 0;
+  }
+
+  .cms-brand small,
+  .sidebar-bottom {
+    display: none;
+  }
+
+  .cms-nav-list {
+    display: flex;
+    gap: 4px;
+    margin-inline: -2px;
+    padding: 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .cms-nav {
+    min-height: 36px;
+    grid-template-columns: 17px auto;
+    flex: 0 0 auto;
+    padding-inline: 9px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+
+  .cms-nav::after {
+    display: none;
+  }
+
   .cms-page {
     padding: 22px 14px 48px;
   }
 
+  .data-toolbar,
+  .filter-grid,
+  .roster-controls,
+  .two-col,
+  .three-col,
+  .review-fields,
   .audit-toolbar {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 
   .audit-toolbar > :first-child {
     grid-column: auto;
   }
 
-  .audit-pager {
-    align-items: flex-start;
+  .audit-pager,
+  .overview-workspace,
+  .student-session,
+  .passcode-reveal {
+    align-items: stretch;
     flex-direction: column;
+  }
+
+  .row-actions {
+    min-width: 10rem;
+  }
+
+  .table-wrap {
+    margin-inline: -1px;
+  }
+
+  .login-page {
+    padding: 18px 14px;
+  }
+
+  .exam-topbar {
+    gap: 10px;
+    padding-inline: 14px;
+  }
+
+  .exam-question {
+    padding-inline: 14px;
   }
 }
 
