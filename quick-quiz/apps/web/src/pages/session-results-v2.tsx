@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ArrowLeft, Button, Copy, EmptyState, ErrorState, Input, LoadingState, PageHeader, StatusBadge, Surface } from '@tapizlabs/ui';
+import { ArrowLeft, Button, Copy, EmptyState, ErrorState, InfoBanner, Input, LoadingState, PageHeader, StatusBadge, Surface } from '@tapizlabs/ui';
 import { getSession } from '../features/session-management/api/session-api.js';
 import { api } from '../shared/api/client.js';
 
@@ -52,7 +52,17 @@ export function SessionResultsV2({ sessionId }: { sessionId: string }) {
   const publicPath = `/${subjectCode.toLowerCase()}/${slug(session.data.title)}/rezultati`;
   const publicUrl = typeof window === 'undefined' ? publicPath : `${window.location.origin}${publicPath}`;
   const published = Boolean(session.data.resultsPublishedAt);
-  const graded = (results.data ?? []).filter((row) => row.gradingStatus === 'GRADED' || row.gradingStatus === 'AUTO_GRADED').length;
+  const releaseMode = session.data.resultReleaseMode ?? 'HIDDEN';
+  const rows = results.data ?? [];
+  const graded = rows.filter((row) => row.gradingStatus === 'GRADED' || row.gradingStatus === 'AUTO_GRADED').length;
+  const readyForRelease = rows.length > 0 && graded === rows.length && releaseMode !== 'HIDDEN';
+  const releaseMessage = releaseMode === 'HIDDEN'
+    ? 'Politika rezultata je podešena na „Skriveno“. Promenite je na „Samo poeni“ ili „Pun pregled“ u podešavanjima testa pre objavljivanja.'
+    : rows.length === 0
+      ? 'Rezultati mogu da se objave tek kada postoji najmanje jedan predat i ocenjen pokušaj.'
+      : graded !== rows.length
+        ? `Završeno je ocenjivanje ${graded} od ${rows.length} pokušaja. Objavljivanje je dostupno kada svi pokušaji budu ocenjeni.`
+        : null;
 
   const copy = async () => {
     await navigator.clipboard.writeText(publicUrl);
@@ -67,17 +77,20 @@ export function SessionResultsV2({ sessionId }: { sessionId: string }) {
       subtitle={`${subjectCode} · rezultati testa`}
       description="Pregledajte ocene, izvezite tabelu i objavite javnu stranicu sa rezultatima po broju indeksa. Tačni odgovori i interne rubrike se ne objavljuju."
       meta={<StatusBadge label={published ? 'Objavljeno studentima' : 'Nije objavljeno'} variant={published ? 'success' : 'pending'} />}
-      actions={<div className="flex gap-2"><Button variant="secondary" onClick={() => window.open(`/api/v1/admin/results/${sessionId}/export.csv`, '_blank')}>Izvezi CSV</Button><Button loading={release.isPending} onClick={() => release.mutate()}>Objavi rezultate</Button></div>}
+      actions={<div className="flex gap-2"><Button variant="secondary" onClick={() => window.open(`/api/v1/admin/results/${sessionId}/export.csv`, '_blank')}>Izvezi CSV</Button><Button loading={release.isPending} disabled={published || !readyForRelease} onClick={() => release.mutate()}>{published ? 'Rezultati su objavljeni' : 'Objavi rezultate'}</Button></div>}
     />
 
+    {releaseMessage ? <InfoBanner title="Objavljivanje još nije spremno" description={releaseMessage} /> : null}
+    {release.isError ? <InfoBanner title="Objavljivanje nije uspelo" description={(release.error as Error).message} /> : null}
+
     <div className="dossier-summary">
-      <Surface padding="md" radius="lg"><small>Predati pokušaji</small><strong>{results.data?.length ?? 0}</strong></Surface>
+      <Surface padding="md" radius="lg"><small>Predati pokušaji</small><strong>{rows.length}</strong></Surface>
       <Surface padding="md" radius="lg"><small>Završeno ocenjivanje</small><strong>{graded}</strong></Surface>
       <Surface padding="md" radius="lg"><small>Objavljivanje</small><strong>{published ? new Date(session.data.resultsPublishedAt!).toLocaleString('sr-Latn-RS') : 'Čeka odluku asistenta'}</strong></Surface>
     </div>
 
     <Surface padding="lg" radius="xl" className="result-share-panel">
-      <div><p className="eyebrow">JAVNI LINK</p><h2>{published ? 'Rezultati su dostupni studentima' : 'Link će proraditi nakon objave'}</h2><p>Na javnoj strani prikazuju se broj indeksa, poeni i procenat. Ime, prezime, odgovori, tačni odgovori i rubrike nisu deo javnog prikaza.</p></div>
+      <div><p className="eyebrow">JAVNI LINK</p><h2>{published ? 'Rezultati su dostupni studentima' : releaseMode === 'HIDDEN' ? 'Javna objava je isključena' : 'Link će proraditi nakon objave'}</h2><p>Na javnoj strani prikazuju se broj indeksa, poeni i procenat. Ime, prezime, odgovori, tačni odgovori i rubrike nisu deo javnog prikaza.</p></div>
       <div className="result-share-row"><Input readOnly value={publicUrl} aria-label="Javni link rezultata" /><Button variant="secondary" icon={<Copy size={16} />} disabled={!published} onClick={() => void copy()}>{copied ? 'Kopirano' : 'Kopiraj link'}</Button></div>
       {published ? <Button variant="link" onClick={() => window.open(publicPath, '_blank')}>Otvori javnu stranicu rezultata</Button> : null}
     </Surface>
