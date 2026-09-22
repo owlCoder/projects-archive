@@ -56,7 +56,7 @@ function selectFrozen(rows: FrozenRow[], rules: RuleCount[], seed: string): Froz
   }
 
   if (!walk(0)) return null;
-  return [...rules].sort((left, right) => left.orderIndex - right.orderIndex).flatMap((rule) => chosen.get(rule.orderIndex) ?? []);
+  return [...rules].sort((left, right) => left.orderIndex - right.orderIndex).flatMap((rule) => chosen.get(rule.order.orderIndex) ?? []);
 }
 
 export class PrismaAttemptPort implements AttemptPort {
@@ -268,7 +268,32 @@ export class PrismaAttemptPort implements AttemptPort {
     return { status: graded.status, autoScore: Number(graded.autoScore), submittedAt: graded.submittedAt?.toISOString() ?? new Date().toISOString(), resultToken };
   }
 
-  async getResult(attemptId:string,token:string){const session=await prisma.attemptResultSession.findFirst({where:{attemptId,tokenHash:tokenHash(token),revokedAt:null,expiresAt:{gt:new Date()}},include:{attempt:{include:{session:{include:{subject:true}},questions:{orderBy:{orderIndex:'asc'},include:{grade:true}}}}}});const attempt=session?.attempt;if(!attempt||!attempt.session.resultsPublishedAt||!['AUTO_GRADED','GRADED'].includes(attempt.gradingStatus))return null;const max=attempt.questions.reduce((sum,question)=>sum+Number(question.maxPoints),0);const fullReview=attempt.session.resultReleaseMode==='FULL_REVIEW';return {attemptId:attempt.id,subject:attempt.session.subject.code,sessionTitle:attempt.session.title,finalScore:attempt.finalScore===null?null:Number(attempt.finalScore),maxScore:max,percentage:attempt.finalScore===null?null:Number(attempt.finalScore)/max*100,questions:fullReview?attempt.questions.map(question=>({id:question.id,order:question.orderIndex,points:question.grade?.finalScore===null||question.grade?.finalScore===undefined?null:Number(question.grade.finalScore),maxPoints:Number(question.maxPoints),feedback:question.grade?.feedback??null})):[]};}
+  async getResult(attemptId: string, token: string) {
+    const resultSession = await prisma.attemptResultSession.findFirst({
+      where: { attemptId, tokenHash: tokenHash(token), revokedAt: null, expiresAt: { gt: new Date() } },
+      include: { attempt: { include: { session: { include: { subject: true } }, questions: { orderBy: { orderIndex: 'asc' }, include: { grade: true } } } } },
+    });
+    const attempt = resultSession?.attempt;
+    if (!attempt || !attempt.session.resultsPublishedAt || attempt.session.resultReleaseMode === 'HIDDEN' || !['AUTO_GRADED', 'GRADED'].includes(attempt.gradingStatus)) return null;
+    const max = attempt.questions.reduce((sum, question) => sum + Number(question.maxPoints), 0);
+    const fullReview = attempt.session.resultReleaseMode === 'FULL_REVIEW';
+    const finalScore = attempt.finalScore === null ? null : Number(attempt.finalScore);
+    return {
+      attemptId: attempt.id,
+      subject: attempt.session.subject.code,
+      sessionTitle: attempt.session.title,
+      finalScore,
+      maxScore: max,
+      percentage: finalScore === null || max <= 0 ? null : finalScore / max * 100,
+      questions: fullReview ? attempt.questions.map((question) => ({
+        id: question.id,
+        order: question.orderIndex,
+        points: question.grade?.finalScore === null || question.grade?.finalScore === undefined ? null : Number(question.grade.finalScore),
+        maxPoints: Number(question.maxPoints),
+        feedback: question.grade?.feedback ?? null,
+      })) : [],
+    };
+  }
 
   async expireDue() {
     const due = await prisma.attempt.findMany({ where: { status: 'IN_PROGRESS', expiresAt: { lte: new Date() } }, select: { id: true } });
