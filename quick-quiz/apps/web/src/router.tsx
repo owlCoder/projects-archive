@@ -1,27 +1,35 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Outlet, createRootRoute, createRoute, createRouter, RouterProvider, useNavigate, useParams, useRouterState } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LoadingState } from '@tapizlabs/ui';
 import { getCurrentAdmin, logoutAdmin } from './features/admin-auth/api/auth-api.js';
 import { LoginForm } from './features/admin-auth/components/login-form.js';
 import { CmsShell, type CmsSection } from './widgets/cms-shell.js';
-import { PredmetDetailPage, PredmetsPage } from './pages/cms-pages.js';
-import { OverviewV2 } from './pages/overview-v2.js';
-import { StudentsDirectoryPage, StudentDossierPage } from './pages/students-directory-page.js';
-import { QuestionBankPage } from './pages/question-bank-page.js';
-import { QuestionBankHubPage } from './pages/question-bank-hub-page.js';
-import { QuestionImportPage } from './pages/question-import-page.js';
-import { ŠablonsPage } from './pages/templates-page.js';
-import { SessionsHubPage } from './pages/sessions-hub-page.js';
-import { SessionsPage } from './pages/sessions-page.js';
-import { SessionMonitorPage } from './pages/session-monitor-page.js';
-import { AttemptReviewPage, GradingPage } from './pages/grading-pages.js';
-import { ResultsHubPage } from './pages/results-hub-page.js';
-import { SessionResultsV2 } from './pages/session-results-v2.js';
-import { AuditPage } from './pages/audit-page.js';
-import { StudentAppV2 } from './pages/student-app-v2.js';
-import { PublicResultsPage } from './pages/public-results-page.js';
 import type { Admin } from './shared/api/types.js';
+
+const PredmetsPage = lazy(() => import('./pages/cms-pages.js').then((module) => ({ default: module.PredmetsPage })));
+const PredmetDetailPage = lazy(() => import('./pages/cms-pages.js').then((module) => ({ default: module.PredmetDetailPage })));
+const OverviewV2 = lazy(() => import('./pages/overview-v2.js').then((module) => ({ default: module.OverviewV2 })));
+const StudentsDirectoryPage = lazy(() => import('./pages/students-directory-page.js').then((module) => ({ default: module.StudentsDirectoryPage })));
+const StudentDossierPage = lazy(() => import('./pages/students-directory-page.js').then((module) => ({ default: module.StudentDossierPage })));
+const QuestionBankPage = lazy(() => import('./pages/question-bank-page.js').then((module) => ({ default: module.QuestionBankPage })));
+const QuestionBankHubPage = lazy(() => import('./pages/question-bank-hub-page.js').then((module) => ({ default: module.QuestionBankHubPage })));
+const QuestionImportPage = lazy(() => import('./pages/question-import-page.js').then((module) => ({ default: module.QuestionImportPage })));
+const ŠablonsPage = lazy(() => import('./pages/templates-page.js').then((module) => ({ default: module.ŠablonsPage })));
+const SessionsHubPage = lazy(() => import('./pages/sessions-hub-page.js').then((module) => ({ default: module.SessionsHubPage })));
+const SessionsPage = lazy(() => import('./pages/sessions-page.js').then((module) => ({ default: module.SessionsPage })));
+const SessionMonitorPage = lazy(() => import('./pages/session-monitor-page.js').then((module) => ({ default: module.SessionMonitorPage })));
+const GradingPage = lazy(() => import('./pages/grading-pages.js').then((module) => ({ default: module.GradingPage })));
+const AttemptReviewPage = lazy(() => import('./pages/grading-pages.js').then((module) => ({ default: module.AttemptReviewPage })));
+const ResultsHubPage = lazy(() => import('./pages/results-hub-page.js').then((module) => ({ default: module.ResultsHubPage })));
+const SessionResultsV2 = lazy(() => import('./pages/session-results-v2.js').then((module) => ({ default: module.SessionResultsV2 })));
+const AuditPage = lazy(() => import('./pages/audit-page.js').then((module) => ({ default: module.AuditPage })));
+const StudentAppV2 = lazy(() => import('./pages/student-app-v2.js').then((module) => ({ default: module.StudentAppV2 })));
+const PublicResultsPage = lazy(() => import('./pages/public-results-page.js').then((module) => ({ default: module.PublicResultsPage })));
+
+function RouteFallback() {
+  return <div className="app-loading"><LoadingState message="Učitavanje…" /></div>;
+}
 
 function AdminLogin() {
   const navigate = useNavigate();
@@ -84,7 +92,7 @@ function SessionResultsRoute() { const { sessionId } = useParams({ strict: false
 function AuditRoute() { return <AuditPage />; }
 function PublicResultsRoute() { const { subjectCode, sessionSlug } = useParams({ strict: false }) as { subjectCode: string; sessionSlug: string }; return <PublicResultsPage subjectCode={subjectCode} sessionSlug={sessionSlug} />; }
 
-const rootRoute = createRootRoute({ component: () => <Outlet /> });
+const rootRoute = createRootRoute({ component: () => <Suspense fallback={<RouteFallback />}><Outlet /></Suspense> });
 const studentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: StudentAppV2 });
 const publicResultsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/$subjectCode/$sessionSlug/rezultati', component: PublicResultsRoute });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/admin/login', component: AdminLogin });
