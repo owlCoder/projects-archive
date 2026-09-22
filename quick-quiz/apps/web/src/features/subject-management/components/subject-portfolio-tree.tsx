@@ -15,6 +15,12 @@ const statusLabel = (value: string) => ({
   OPEN: 'Otvoreno',
   CLOSED: 'Zatvoreno',
 }[value] ?? value);
+const questionTypeLabel = (value: string) => ({
+  SINGLE_CHOICE: 'Jedan tačan odgovor',
+  MULTIPLE_CHOICE: 'Višestruki izbor',
+  SHORT_TEXT: 'Kratak tekst',
+  LONG_TEXT: 'Duži tekst',
+}[value] ?? value);
 
 const statusVariant = (value: string) => value === 'PUBLISHED' || value === 'OPEN'
   ? 'success' as const
@@ -67,7 +73,7 @@ export function SubjectPortfolioTree({ subjectId }: { subjectId?: string }) {
         <div className="hierarchy-children">
           <details className="hierarchy-branch" open>
             <summary><span className="hierarchy-title"><strong>Baza pitanja</strong><small>Pitanja su grupisana po oblastima</small></span><span className="hierarchy-meta">{subjectQuestions.length}</span></summary>
-            {topics.length ? <div className="hierarchy-children">{topics.map(([topic, topicQuestions]) => <details className="hierarchy-group" key={topic}><summary><span className="hierarchy-title"><strong>{topic}</strong><small>{topicQuestions.length} pitanja</small></span></summary><div className="hierarchy-list">{topicQuestions.map((question) => { const revision = question.revisions[0]; return <div className="hierarchy-leaf" key={question.id}><span className="hierarchy-leaf-copy"><strong>{revision?.prompt ?? 'Pitanje bez teksta'}</strong><small>{revision ? `${revision.type.replaceAll('_', ' ')} · težina ${revision.difficulty} · ${revision.defaultPoints} poena` : 'Bez revizije'}</small></span><div className="hierarchy-actions"><StatusBadge label={statusLabel(question.status)} variant={statusVariant(question.status)} /><Button variant="link" size="xs" onClick={() => void navigate({ to: '/admin/questions/$questionId', params: { questionId: question.id } })}>Otvori</Button></div></div>; })}</div></details>)}</div> : <p className="hierarchy-empty">Nema pitanja za ovaj predmet.</p>}
+            {topics.length ? <div className="hierarchy-children">{topics.map(([topic, topicQuestions]) => <details className="hierarchy-group" key={topic}><summary><span className="hierarchy-title"><strong>{topic}</strong><small>{topicQuestions.length} pitanja</small></span></summary><div className="hierarchy-list">{topicQuestions.map((question) => { const revision = question.revisions[0]; return <div className="hierarchy-leaf" key={question.id}><span className="hierarchy-leaf-copy"><strong>{revision?.prompt ?? 'Pitanje bez teksta'}</strong><small>{revision ? `${questionTypeLabel(revision.type)} · težina ${revision.difficulty} · ${revision.defaultPoints} poena` : 'Bez revizije'}</small></span><div className="hierarchy-actions"><StatusBadge label={statusLabel(question.status)} variant={statusVariant(question.status)} /><Button variant="link" size="xs" onClick={() => void navigate({ to: '/admin/questions/$questionId', params: { questionId: question.id } })}>Otvori</Button></div></div>; })}</div></details>)}</div> : <p className="hierarchy-empty">Nema pitanja za ovaj predmet.</p>}
           </details>
 
           <details className="hierarchy-branch">
