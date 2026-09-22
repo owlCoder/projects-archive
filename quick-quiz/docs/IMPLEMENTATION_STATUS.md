@@ -1,23 +1,52 @@
 # Implementation status
 
-- [x] compatible workspace baseline and lint toolchain
-- [x] PostgreSQL Prisma schema, migration, and deterministic development seed
-- [ ] production PostgreSQL repositories and application use cases
-- [ ] administrator authentication and authorization
-- [ ] subjects and students/roster CMS with CSV validation
-- [ ] question bank revisions and all question types
-- [ ] template builder and immutable versions
-- [ ] session scheduling, policies, roster and passcodes
-- [ ] persistent student discovery, eligibility and start flow
-- [ ] immutable attempt snapshots and deterministic randomization
-- [ ] persisted autosave, local recovery and reconnect queue
-- [ ] durable worker expiry and race-safe finalization
-- [ ] automatic grading and manual text review
-- [ ] AI JSONL suggestions workflow
-- [ ] results release and CSV/XLSX/JSON export
-- [ ] live monitor, anti-cheat events and audit viewer
-- [ ] complete Academic Precision CMS/student UI and responsive QA
-- [ ] unit, database integration, API security and concurrency tests
-- [ ] Playwright end-to-end coverage and visual QA
-- [ ] complete README and ADR set
-- [ ] clean full verification, commit and push
+Quick Quiz is now a **presentation-ready MVP**. The core examination lifecycle is implemented end-to-end and `main` is protected by CI that runs migrations, seed, lint, typecheck, API tests, build and Playwright.
+
+## Implemented
+
+- [x] compatible pnpm workspace, Node 24 and TypeScript 5.9 toolchain
+- [x] PostgreSQL + Prisma schema, migrations and deterministic development seed
+- [x] administrator authentication, persisted sessions and protected CMS routes
+- [x] subjects, students, enrollments, roster management and server-authoritative CSV import
+- [x] revisioned Question Bank with all four question types
+- [x] immutable published question revisions and student-safe serializers
+- [x] exam templates, immutable template versions and rule-based question selection
+- [x] session scheduling, roster policies, one-time passcodes and frozen candidate revision pools
+- [x] student discovery, eligibility validation, secure attempt sessions and start/resume flow
+- [x] immutable attempt snapshots and deterministic question/option randomization
+- [x] server-persisted answer revisions with debounced student text autosave
+- [x] server-authoritative timer, defensive expiry and durable polling worker
+- [x] automatic choice grading and assistant-controlled text review
+- [x] suggestion-only AI JSONL export / preview / import workflow
+- [x] result release, secured student result access and CSV export
+- [x] live session monitor, heartbeat freshness and neutral anti-cheat signal timeline
+- [x] audit API and CMS audit viewer
+- [x] TanStack Router CMS navigation
+- [x] `@tapizlabs/ui` design-system integration with Academic Precision light/dark presentation styling
+- [x] GitHub Actions verification on clean PostgreSQL
+- [x] focused Playwright coverage for the principal CMS and session flows
+- [x] presentation walkthrough documentation
+
+## Intentionally deferred until after the professor presentation
+
+These are hardening/QA items rather than blockers for demonstrating the architecture and product direction:
+
+- [ ] richer offline answer queue/recovery beyond the current immediate local draft + debounced persistence behavior
+- [ ] broader concurrency/security regression matrix beyond the current focused integration coverage
+- [ ] exhaustive cross-browser/mobile visual QA and accessibility audit
+- [ ] additional result export formats such as XLSX/JSON (CSV is implemented)
+- [ ] production deployment/observability configuration
+- [ ] final decomposition of a few remaining large page files where it improves maintainability
+- [ ] expanded realistic QA/test fixtures supplied for the final course demo
+
+## Demo readiness
+
+For the current presentation the complete narrative is available:
+
+`Student access → attempt → autosave/timer → submit → live monitor → grading → result release → audit`
+
+and the authoring narrative is available:
+
+`Subject/roster → Question Bank → Template version → Scheduled session → frozen candidate pool`
+
+See [`PRESENTATION.md`](./PRESENTATION.md) for the recommended walkthrough.
