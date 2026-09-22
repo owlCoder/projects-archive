@@ -7,6 +7,7 @@ import './presentation-polish.css';
 import './student-reliability.css';
 import './student-dossier.css';
 import './public-results.css';
+import './question-import.css';
 import { AppRouter } from './router.js';
 
 applyTapizSkin('ocean');
