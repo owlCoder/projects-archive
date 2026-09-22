@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, BaseModal, BookOpen, Button, EmptyState, ErrorState, FormError, Input, LoadingState, PageHeader, Plus, StatusBadge, Surface, UploadCloud } from '@tapizlabs/ui';
 import type { CsvRow, Student, Subject } from '../shared/api/types.js';
 import { archiveSubject, createSubject, getSubject, listSubjects, updateSubject, type SubjectInput } from '../features/subject-management/api/subject-api.js';
+import { SubjectPortfolioTree } from '../features/subject-management/components/subject-portfolio-tree.js';
 import { listStudents } from '../features/student-management/api/student-api.js';
 import { addEnrollment, confirmCsv, listRoster, previewCsv, removeEnrollment } from '../features/roster-management/api/roster-api.js';
 import { PredmetForm } from '../features/subject-management/components/subject-form.js';
@@ -47,14 +48,14 @@ export function PredmetsPage({ onOpen }: { onOpen: (id: string) => void }) {
 
 export function PredmetDetailPage({ subjectId, onBack }: { subjectId: string; onBack: () => void }) {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<'general' | 'roster'>('general');
+  const [tab, setTab] = useState<'general' | 'structure' | 'roster'>('structure');
   const [error, setError] = useState('');
   const [studentId, setStudentId] = useState('');
   const [importOpen, setImportOpen] = useState(false);
   const [removing, setRemoving] = useState<Student>();
   const subject = useQuery({ queryKey: ['subject', subjectId], queryFn: () => getSubject(subjectId) });
   const roster = useQuery({ queryKey: ['roster', subjectId], queryFn: () => listRoster(subjectId), enabled: tab === 'roster' });
-  const students = useQuery({ queryKey: ['students', 'all'], queryFn: () => listStudents() });
+  const students = useQuery({ queryKey: ['students', 'all'], queryFn: () => listStudents(), enabled: tab === 'roster' });
   const save = useMutation({ mutationFn: (input: SubjectInput) => updateSubject(subjectId, input), onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['subject', subjectId] }), onError: (reason) => setError(message(reason)) });
   const enroll = useMutation({ mutationFn: () => addEnrollment(subjectId, studentId), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['roster', subjectId] }); setStudentId(''); }, onError: (reason) => setError(message(reason)) });
   const remove = useMutation({ mutationFn: (id: string) => removeEnrollment(subjectId, id), onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['roster', subjectId] }); setRemoving(undefined); } });
@@ -66,8 +67,8 @@ export function PredmetDetailPage({ subjectId, onBack }: { subjectId: string; on
     <section className="cms-page">
       <Button variant="link" icon={<ArrowLeft size={16} />} onClick={onBack}>Predmeti</Button>
       <PageHeader title={subject.data.name} subtitle={`Predmet · ${subject.data.code}`} description={subject.data.description || 'Opis predmeta nije dodat.'} icon={<BookOpen size={22} />} meta={<StatusBadge label={subject.data.isActive ? 'Aktivno' : 'Arhivirano'} variant={statusVariant(subject.data.isActive)} />} />
-      <div className="tabs" role="tablist"><button role="tab" aria-selected={tab === 'general'} onClick={() => setTab('general')}>Osnovno</button><button role="tab" aria-selected={tab === 'roster'} onClick={() => setTab('roster')}>Opcioni spisak <span>{subject.data._count?.students ?? ''}</span></button></div>
-      {tab === 'general' ? <Surface padding="lg" radius="xl"><PredmetForm subject={subject.data} busy={save.isPending} error={error} onSave={(input) => save.mutateAsync(input)} onCancel={onBack} /></Surface> : <>
+      <div className="tabs" role="tablist"><button role="tab" aria-selected={tab === 'structure'} onClick={() => setTab('structure')}>Struktura</button><button role="tab" aria-selected={tab === 'general'} onClick={() => setTab('general')}>Podešavanja</button><button role="tab" aria-selected={tab === 'roster'} onClick={() => setTab('roster')}>Opcioni spisak <span>{subject.data._count?.students ?? ''}</span></button></div>
+      {tab === 'structure' ? <SubjectPortfolioTree subjectId={subjectId} /> : tab === 'general' ? <Surface padding="lg" radius="xl"><PredmetForm subject={subject.data} busy={save.isPending} error={error} onSave={(input) => save.mutateAsync(input)} onCancel={onBack} /></Surface> : <>
         <Surface padding="md" radius="xl" variant="muted" className="subject-open-access-note"><div><strong>Spisak nije potreban za uobičajen otvoren test</strong><p>Studenti se sami evidentiraju unosom broja indeksa, imena i prezimena. Ovaj spisak koristite samo kada želite test ograničen na unapred izabrane studente.</p></div></Surface>
         <Surface padding="sm" radius="xl" className="roster-controls"><Select aria-label="Dodaj postojećeg studenta" value={studentId} onChange={(event) => setStudentId(event.target.value)}><option value="">Dodaj postojećeg studenta…</option>{(students.data ?? []).filter((student) => !activeIds.has(student.id)).map((student) => <option key={student.id} value={student.id}>{student.indexDisplay} — {nameOf(student)}</option>)}</Select><Button icon={<Plus size={16} />} disabled={!studentId} loading={enroll.isPending} onClick={() => enroll.mutate()}>Dodaj na spisak</Button><Button variant="secondary" icon={<UploadCloud size={16} />} onClick={() => setImportOpen(true)}>Uvezi CSV</Button></Surface>
         <FormError message={error} />
