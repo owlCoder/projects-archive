@@ -6,7 +6,7 @@ import { getStudentHistory, type StudentHistoryAttempt, type StudentHistoryQuest
 
 const dateTime = (value?: string | null) => value ? new Date(value).toLocaleString('sr-Latn-RS') : '—';
 const statusLabel = (value: string) => ({ IN_PROGRESS: 'U toku', SUBMITTED: 'Predato', AUTO_SUBMITTED: 'Automatski predato', GRADED: 'Ocenjeno', INVALIDATED: 'Poništeno', NEEDS_REVIEW: 'Čeka pregled', AUTO_GRADED: 'Automatski ocenjeno', NOT_READY: 'Nije spremno' }[value] ?? value);
-const statusVariant = (value: string) => value === 'GRADED' || value === 'AUTO_GRADED' ? 'success' as const : value === 'IN_PROGRESS' ? 'active' as const : value === 'NEEDS_REVIEW' ? 'warning' as const : value === 'INVALIDATED' ? 'danger' as const : 'default' as const;
+const statusVariant = (value: string) => value === 'GRADED' || value === 'AUTO_GRADED' ? 'success' as const : value === 'IN_PROGRESS' ? 'active' as const : value === 'NEEDS_REVIEW' ? 'warning' as const : value === 'INVALIDATED' ? 'inactive' as const : 'default' as const;
 
 function answerText(question: StudentHistoryQuestion) {
   const answer = question.answer;
