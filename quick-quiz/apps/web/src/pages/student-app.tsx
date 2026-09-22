@@ -77,8 +77,6 @@ export function StudentApp() {
     if (navigator.onLine) {
       for (const draft of pending) void persistAnswer(draft.questionId, draft.answer, draft.clientRevision);
     }
-  // Recovery runs when a concrete attempt is opened; question edits do not retrigger it.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, attempt?.id]);
   useEffect(() => () => { if (textSaveTimer.current) clearTimeout(textSaveTimer.current); }, []);
   useEffect(() => { if (stage !== 'receipt' || !attempt) return; void api<ReleasedResult>(`/api/v1/student/attempts/${attempt.id}/result`).then(setResult).catch(() => setResult(undefined)); }, [stage, attempt]);
