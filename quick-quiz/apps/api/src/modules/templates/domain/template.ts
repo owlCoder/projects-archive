@@ -101,27 +101,27 @@ export function validateTemplateRules(draft: TemplateDraft, candidates: Candidat
   const candidateCounts: Record<number, number> = {};
   let maxScore = 0;
 
-  if (!draft.subjectId) errors.push('Subject is required.');
-  if (!draft.name.trim()) errors.push('Template name is required.');
-  if (!draft.rules.length) errors.push('At least one selection rule is required.');
+  if (!draft.subjectId) errors.push('Izaberite predmet.');
+  if (!draft.name.trim()) errors.push('Unesite naziv šablona.');
+  if (!draft.rules.length) errors.push('Dodajte najmanje jedno pravilo izbora.');
 
   const seenOrder = new Set<number>();
   for (const rule of draft.rules) {
     const pool = candidates.filter((candidate) => matchesRule(candidate, rule));
     candidateCounts[rule.orderIndex] = pool.length;
     maxScore += Math.max(0, rule.count) * Math.max(0, rule.pointsEach);
-    if (seenOrder.has(rule.orderIndex)) errors.push(`Rule order ${rule.orderIndex + 1} is duplicated.`);
+    if (seenOrder.has(rule.orderIndex)) errors.push(`Redosled pravila ${rule.orderIndex + 1} je dupliran.`);
     seenOrder.add(rule.orderIndex);
-    if (!Number.isInteger(rule.count) || rule.count < 1) errors.push(`Rule ${rule.orderIndex + 1} count must be a positive integer.`);
-    if (!(rule.pointsEach > 0)) errors.push(`Rule ${rule.orderIndex + 1} points must be positive.`);
-    if (rule.difficultyMin !== undefined && (rule.difficultyMin < 1 || rule.difficultyMin > 3)) errors.push(`Rule ${rule.orderIndex + 1} minimum difficulty must be 1–3.`);
-    if (rule.difficultyMax !== undefined && (rule.difficultyMax < 1 || rule.difficultyMax > 3)) errors.push(`Rule ${rule.orderIndex + 1} maximum difficulty must be 1–3.`);
-    if (rule.difficultyMin !== undefined && rule.difficultyMax !== undefined && rule.difficultyMin > rule.difficultyMax) errors.push(`Rule ${rule.orderIndex + 1} difficulty range is invalid.`);
-    if (pool.length < rule.count) errors.push(`Rule ${rule.orderIndex + 1} has ${pool.length} candidates but needs ${rule.count}.`);
+    if (!Number.isInteger(rule.count) || rule.count < 1) errors.push(`Broj pitanja u pravilu ${rule.orderIndex + 1} mora biti pozitivan ceo broj.`);
+    if (!(rule.pointsEach > 0)) errors.push(`Broj poena u pravilu ${rule.orderIndex + 1} mora biti veći od nule.`);
+    if (rule.difficultyMin !== undefined && (rule.difficultyMin < 1 || rule.difficultyMin > 3)) errors.push(`Minimalna težina u pravilu ${rule.orderIndex + 1} mora biti od 1 do 3.`);
+    if (rule.difficultyMax !== undefined && (rule.difficultyMax < 1 || rule.difficultyMax > 3)) errors.push(`Maksimalna težina u pravilu ${rule.orderIndex + 1} mora biti od 1 do 3.`);
+    if (rule.difficultyMin !== undefined && rule.difficultyMax !== undefined && rule.difficultyMin > rule.difficultyMax) errors.push(`Opseg težine u pravilu ${rule.orderIndex + 1} nije ispravan.`);
+    if (pool.length < rule.count) errors.push(`Pravilo ${rule.orderIndex + 1} ima ${pool.length} dostupnih pitanja, a zahteva ${rule.count}.`);
   }
 
-  if (draft.rules.some((rule) => rule.count > 0) && candidates.length === 0) errors.push('No published questions are available for this subject.');
-  if (!errors.length && !selectVariant(draft.rules, candidates, 'feasibility')) errors.push('Selection rules overlap in a way that cannot produce a unique question set.');
+  if (draft.rules.some((rule) => rule.count > 0) && candidates.length === 0) errors.push('Za ovaj predmet nema objavljenih pitanja.');
+  if (!errors.length && !selectVariant(draft.rules, candidates, 'feasibility')) errors.push('Pravila se preklapaju tako da nije moguće izabrati jedinstven skup pitanja.');
 
   const questionCount = draft.rules.reduce((sum, rule) => sum + Math.max(0, rule.count), 0);
   return { valid: errors.length === 0, questionCount, maxScore, candidateCounts, errors, warnings };
