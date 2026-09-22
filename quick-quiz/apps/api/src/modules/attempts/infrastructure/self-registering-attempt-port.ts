@@ -77,6 +77,10 @@ export class SelfRegisteringAttemptPort extends PrismaAttemptPort {
           disclosure: 'Događaji fokusa i vidljivosti beleže se kao signali za pregled asistenta.',
         };
       }
+      if (existing?.status === 'IN_PROGRESS' && existing.expiresAt <= now) {
+        // Reuse the base adapter's authoritative expiry/finalization path before enforcing attempt limits.
+        await this.get(existing.id);
+      }
       const attempts = await prisma.attempt.count({ where: { examSessionId: session.id, studentId: student.id } });
       if (attempts >= session.maxAttemptsPerStudent) throw new Error('Iskorišćen je maksimalan broj pokušaja.');
     }
