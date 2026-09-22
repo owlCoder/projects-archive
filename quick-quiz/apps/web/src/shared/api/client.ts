@@ -10,7 +10,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!response.ok) {
     const body = await response.json().catch(() => null) as { error?: { message?: string } } | null;
-    throw new ApiError(response.status, body?.error?.message ?? (response.status === 401 ? 'Your administrator session has expired.' : 'The request could not be completed.'));
+    throw new ApiError(response.status, body?.error?.message ?? (response.status === 401 ? 'Administratorska sesija je istekla. Prijavite se ponovo.' : 'Zahtev nije moguće izvršiti. Pokušajte ponovo.'));
   }
   return response.status === 204 ? undefined as T : response.json() as Promise<T>;
 }
