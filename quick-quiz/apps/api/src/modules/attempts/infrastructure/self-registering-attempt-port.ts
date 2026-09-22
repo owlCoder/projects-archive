@@ -67,9 +67,10 @@ export class SelfRegisteringAttemptPort extends PrismaAttemptPort {
 
     if (student) {
       const existing = await prisma.attempt.findFirst({
-        where: { examSessionId: session.id, studentId: student.id, attemptNumber: 1 },
+        where: { examSessionId: session.id, studentId: student.id, status: 'IN_PROGRESS' },
+        orderBy: { attemptNumber: 'desc' },
       });
-      if (existing?.status === 'IN_PROGRESS' && existing.expiresAt > now) {
+      if (existing && existing.expiresAt > now) {
         return {
           allowed: true,
           decision: 'RESUME_EXISTING',
@@ -77,7 +78,7 @@ export class SelfRegisteringAttemptPort extends PrismaAttemptPort {
           disclosure: 'Događaji fokusa i vidljivosti beleže se kao signali za pregled asistenta.',
         };
       }
-      if (existing?.status === 'IN_PROGRESS' && existing.expiresAt <= now) {
+      if (existing && existing.expiresAt <= now) {
         // Reuse the base adapter's authoritative expiry/finalization path before enforcing attempt limits.
         await this.get(existing.id);
       }
