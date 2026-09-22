@@ -100,8 +100,13 @@ export class PrismaAttemptPort implements AttemptPort {
     return { allowed: true, decision: 'START_NEW', durationMinutes: Math.round(session.attemptDurationSeconds / 60), disclosure: 'Focus and visibility events are recorded as review signals.' };
   }
 
-  async start(input: StartAttemptInput) {
+  async start(input: StartAttemptInput): Promise<unknown> {
     const normalized = normalizeStudentIndex(input.index);
+    const previous = await prisma.attempt.findFirst({ where: { examSessionId: input.sessionId, student: { indexCanonical: normalized }, status: 'IN_PROGRESS', expiresAt: { lte: new Date() } }, select: { id: true } });
+    if (previous) {
+      await this.expire(previous.id);
+      return this.start(input);
+    }
     return prisma.$transaction(async (db) => {
       const now = new Date();
       const session = await db.examSession.findUnique({
@@ -121,7 +126,6 @@ export class PrismaAttemptPort implements AttemptPort {
       if (!eligible) throw new Error('You are not eligible for this session.');
 
       let existing = await db.attempt.findFirst({ where: { examSessionId: session.id, studentId: student.id, attemptNumber: 1 }, include: { questions: { include: { answer: true }, orderBy: { orderIndex: 'asc' } } } });
-      if (existing?.status === 'IN_PROGRESS' && existing.expiresAt <= now) existing = await db.attempt.update({ where: { id: existing.id }, data: { status: 'AUTO_SUBMITTED', submittedAt: now }, include: { questions: { include: { answer: true }, orderBy: { orderIndex: 'asc' } } } });
       if (existing?.status === 'IN_PROGRESS') {
         const token = randomBytes(32).toString('base64url');
         await db.attemptSession.updateMany({ where: { attemptId: existing.id, revokedAt: null }, data: { revokedAt: now } });

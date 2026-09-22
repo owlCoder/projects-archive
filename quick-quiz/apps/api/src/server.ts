@@ -17,6 +17,9 @@ import { PrismaTemplatePort } from './modules/templates/infrastructure/prisma-te
 import { registerSessionRoutes } from './modules/sessions/http/session.routes.js';
 import { PrismaSessionPort } from './modules/sessions/infrastructure/prisma-session-port.js';
 import { registerGradingRoutes } from './modules/grading/http/grading.routes.js';
+import { PrismaGradingPort } from './modules/grading/infrastructure/prisma-grading.js';
+import { registerAuditRoutes } from './modules/audit/http/audit.routes.js';
+import { PrismaAuditPort } from './modules/audit/infrastructure/prisma-audit-port.js';
 import { registerMonitoringRoutes } from './modules/monitoring/http/monitoring.routes.js';
 import { PrismaSessionMonitorPort } from './modules/monitoring/infrastructure/prisma-session-monitor-port.js';
 
@@ -32,7 +35,8 @@ export function buildServer() {
   registerQuestionRoutes(app,new PrismaQuestionPort(),new PrismaAuthPort());
   registerTemplateRoutes(app,new PrismaTemplatePort(),new PrismaAuthPort());
   registerSessionRoutes(app,new PrismaSessionPort(),new PrismaAuthPort());
-  registerGradingRoutes(app,new PrismaAuthPort());
+  registerGradingRoutes(app,new PrismaAuthPort(),new PrismaGradingPort());
+  registerAuditRoutes(app,new PrismaAuditPort(),new PrismaAuthPort());
   registerMonitoringRoutes(app,new PrismaSessionMonitorPort(),new PrismaAuthPort());
   return app;
 }
