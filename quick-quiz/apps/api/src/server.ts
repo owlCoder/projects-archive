@@ -3,6 +3,7 @@ import cors from '@fastify/cors';
 import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
 import { registerAttemptRoutes } from './modules/attempts/http/attempt.routes.js';
+import type { AttemptPort } from './modules/attempts/domain/attempt-port.js';
 import { SelfRegisteringAttemptPort } from './modules/attempts/infrastructure/self-registering-attempt-port.js';
 import { PrismaAuthPort } from './modules/auth/infrastructure/prisma-auth-port.js';
 import { registerAuthRoutes } from './modules/auth/http/auth.routes.js';
@@ -26,23 +27,55 @@ import { PrismaAuditPort } from './modules/audit/infrastructure/prisma-audit-por
 import { registerMonitoringRoutes } from './modules/monitoring/http/monitoring.routes.js';
 import { PrismaSessionMonitorPort } from './modules/monitoring/infrastructure/prisma-session-monitor-port.js';
 
+const MAINTENANCE_INTERVAL_MS = 10_000;
+
+function createOpportunisticMaintenance(port: AttemptPort) {
+  let nextAllowedAt = 0;
+  let inFlight: Promise<void> | null = null;
+
+  return async () => {
+    const now = Date.now();
+    if (now < nextAllowedAt) return;
+    if (inFlight) return inFlight;
+
+    nextAllowedAt = now + MAINTENANCE_INTERVAL_MS;
+    inFlight = port.expireDue().then(() => undefined).finally(() => {
+      inFlight = null;
+    });
+    return inFlight;
+  };
+}
+
 export function buildServer() {
-  const app=Fastify({logger:false});
-  app.register(cookie);app.register(cors,{origin:process.env.API_ORIGIN??'http://localhost:5173',credentials:true});app.register(rateLimit,{max:300,timeWindow:'1 minute'});
-  app.addHook('onRequest',async(request,reply)=>{ reply.header('x-request-id',request.id); });
-  app.get('/api/v1/health',async()=>({ok:true,serverTime:new Date().toISOString()}));
-  registerAttemptRoutes(app,new SelfRegisteringAttemptPort());
-  registerAuthRoutes(app,new PrismaAuthPort());
-  registerSubjectRoutes(app,new PrismaSubjectPort(),new PrismaAuthPort());
-  registerStudentRoutes(app,new PrismaStudentPort(),new PrismaAuthPort());
-  registerStudentHistoryRoutes(app,new PrismaStudentHistoryPort(),new PrismaAuthPort());
-  registerQuestionRoutes(app,new PrismaQuestionPort(),new PrismaAuthPort());
-  registerTemplateRoutes(app,new PrismaTemplatePort(),new PrismaAuthPort());
-  registerSessionRoutes(app,new PrismaSessionPort(),new PrismaAuthPort());
-  registerGradingRoutes(app,new PrismaAuthPort(),new PrismaGradingPort());
+  const app = Fastify({ logger: false });
+  const authPort = new PrismaAuthPort();
+  const attemptPort = new SelfRegisteringAttemptPort();
+  const runMaintenance = createOpportunisticMaintenance(attemptPort);
+
+  app.register(cookie);
+  app.register(cors, { origin: process.env.API_ORIGIN ?? 'http://localhost:5173', credentials: true });
+  app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
+  app.addHook('onRequest', async (request, reply) => {
+    reply.header('x-request-id', request.id);
+  });
+  app.get('/api/v1/health', async () => ({ ok: true, serverTime: new Date().toISOString() }));
+
+  registerAttemptRoutes(app, attemptPort);
+  registerAuthRoutes(app, authPort);
+  registerSubjectRoutes(app, new PrismaSubjectPort(), authPort);
+  registerStudentRoutes(app, new PrismaStudentPort(), authPort);
+  registerStudentHistoryRoutes(app, new PrismaStudentHistoryPort(), authPort);
+  registerQuestionRoutes(app, new PrismaQuestionPort(), authPort);
+  registerTemplateRoutes(app, new PrismaTemplatePort(), authPort);
+  registerSessionRoutes(app, new PrismaSessionPort(), authPort);
+  registerGradingRoutes(app, authPort, new PrismaGradingPort(), runMaintenance);
   registerPublicResultRoutes(app);
-  registerAuditRoutes(app,new PrismaAuditPort(),new PrismaAuthPort());
-  registerMonitoringRoutes(app,new PrismaSessionMonitorPort(),new PrismaAuthPort());
+  registerAuditRoutes(app, new PrismaAuditPort(), authPort);
+  registerMonitoringRoutes(app, new PrismaSessionMonitorPort(), authPort, runMaintenance);
   return app;
 }
-const app=buildServer();if(import.meta.url===`file://${process.argv[1]}`)app.listen({port:3001,host:'0.0.0.0'});
+
+const app = buildServer();
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await app.listen({ port: 3001, host: '0.0.0.0' });
+}
