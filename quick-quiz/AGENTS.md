@@ -8,7 +8,8 @@ Read before editing this repository.
 2. `docs/ARCHITECTURE.md`
 3. `docs/DESIGN_SYSTEM.md`
 4. `docs/DATA_MODEL.md`
-5. `docs/TERRA_PROMPT.md` for the current full-MVP implementation mission
+5. `docs/ADMIN_INFORMATION_ARCHITECTURE.md`
+6. `docs/TERRA_PROMPT.md` for the current full-MVP implementation mission
 
 If code and docs conflict during the initial implementation, fix the code to match the docs unless an ADR explicitly records a justified change.
 
@@ -28,6 +29,9 @@ If code and docs conflict during the initial implementation, fix the code to mat
 - Backend modular Clean Architecture.
 - One primary responsibility per file.
 - No mega pages/services/repositories.
+- Open student self-registration is the default examination workflow. Assistants must not be forced to pre-create or manually enroll every student for ordinary tests; restricted rosters are optional.
+- `/admin/students` is an automatically populated student directory/dossier, not a mandatory pre-test setup screen.
+- Prefer contextual hierarchy where records naturally belong together: `Predmet → pitanja → šabloni → testovi → rezultati` and `Student → predmet → test → pokušaj`. Keep flat tables for global search/filter workflows.
 - Server-authoritative timing, attempt state and grading.
 - Immutable attempt snapshots.
 - Correct answer keys must never reach student API payloads.
