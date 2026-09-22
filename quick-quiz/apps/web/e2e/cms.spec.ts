@@ -42,11 +42,11 @@ test('admin can manage a subject and optionally import a closed roster by CSV', 
   await page.getByLabel('Naziv').fill(`Izmenjen predmet ${suffix}`);
   await page.getByRole('button', { name: 'Sačuvaj izmene' }).click();
   await page.getByText(code, { exact: true }).click();
-  await page.getByRole('tab', { name: /Spisak/ }).click();
+  await page.getByRole('tab', { name: /spisak/i }).click();
   await page.getByRole('button', { name: 'Uvezi CSV' }).click();
   await page.locator('input[type=file]').setInputFiles({ name: 'roster.csv', mimeType: 'text/csv', buffer: Buffer.from(`index,firstName,lastName\n${csvIndex},Csv,Student\n,Missing,Index`) });
-  await expect(page.getByText('READY', { exact: true })).toBeVisible();
-  await expect(page.getByText('INVALID', { exact: true })).toBeVisible();
+  await expect(page.getByText('Spremno', { exact: true })).toBeVisible();
+  await expect(page.getByText('Neispravno', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Potvrdi uvoz' }).click();
   await expect(page.getByRole('heading', { name: 'Uvoz je završen' })).toBeVisible();
   await page.getByRole('button', { name: 'Završeno' }).click();
