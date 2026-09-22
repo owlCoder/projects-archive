@@ -44,7 +44,7 @@ async function ensureSelectedStudentsAreEligible(input: SessionDraft) {
   if (input.rosterMode !== 'SELECTED_STUDENTS') return;
   const ids = [...new Set(input.selectedStudentIds ?? [])];
   const count = await prisma.enrollment.count({ where: { subjectId: input.subjectId, studentId: { in: ids }, isActive: true } });
-  if (count !== ids.length) throw new Error('Selected students must belong to the active subject roster.');
+  if (count !== ids.length) throw new Error('Izabrani studenti moraju biti na aktivnom spisku ovog predmeta.');
 }
 
 export class PrismaSessionPort implements SessionPort {
@@ -71,7 +71,7 @@ export class PrismaSessionPort implements SessionPort {
     if (errors.length) throw new Error(errors.join(' '));
     await ensureSelectedStudentsAreEligible(input);
     const template = await prisma.examTemplateVersion.findUnique({ where: { id: input.templateVersionId }, include: { template: true } });
-    if (!template?.publishedAt || template.template.subjectId !== input.subjectId) throw new Error('A published template version for the selected subject is required.');
+    if (!template?.publishedAt || template.template.subjectId !== input.subjectId) throw new Error('Izaberite objavljenu verziju šablona koja pripada ovom predmetu.');
     const passcode = input.passcodeEnabled ? code() : undefined;
     const data = {
       subjectId: input.subjectId,
@@ -106,11 +106,11 @@ export class PrismaSessionPort implements SessionPort {
     if (errors.length) throw new Error(errors.join(' '));
     await ensureSelectedStudentsAreEligible(input);
     const template = await prisma.examTemplateVersion.findUnique({ where: { id: input.templateVersionId }, include: { template: true } });
-    if (!template?.publishedAt || template.template.subjectId !== input.subjectId) throw new Error('A published template version for the selected subject is required.');
+    if (!template?.publishedAt || template.template.subjectId !== input.subjectId) throw new Error('Izaberite objavljenu verziju šablona koja pripada ovom predmetu.');
     return prisma.$transaction(async (db) => {
       const current = await db.examSession.findUniqueOrThrow({ where: { id } });
-      if (current.status !== 'DRAFT') throw new Error('Only draft sessions can be edited.');
-      if (input.passcodeEnabled && !current.passcodeHash) throw new Error('Generate a passcode before enabling passcode access.');
+      if (current.status !== 'DRAFT') throw new Error('Možete menjati samo test koji je još u radnoj verziji.');
+      if (input.passcodeEnabled && !current.passcodeHash) throw new Error('Generišite šifru testa pre nego što uključite pristup pomoću šifre.');
       const session = await db.examSession.update({
         where: { id },
         data: {
@@ -139,9 +139,9 @@ export class PrismaSessionPort implements SessionPort {
 
   async schedule(actorId: string, id: string) {
     const session = await prisma.examSession.findUniqueOrThrow({ where: { id }, include: { templateVersion: { include: { template: true, rules: true } } } });
-    if (session.status !== 'DRAFT') throw new Error('Only draft sessions can be scheduled.');
-    if (!session.templateVersion?.publishedAt || session.templateVersion.template.subjectId !== session.subjectId) throw new Error('Session requires a published matching template version.');
-    if (session.closesAt <= session.opensAt || session.attemptDurationSeconds <= 0) throw new Error('Session timing is invalid.');
+    if (session.status !== 'DRAFT') throw new Error('Možete zakazati samo test koji je još u radnoj verziji.');
+    if (!session.templateVersion?.publishedAt || session.templateVersion.template.subjectId !== session.subjectId) throw new Error('Test mora koristiti objavljenu verziju šablona za isti predmet.');
+    if (session.closesAt <= session.opensAt || session.attemptDurationSeconds <= 0) throw new Error('Vremenska podešavanja testa nisu ispravna.');
     const templateRules = rules(session.templateVersion.rules);
     const candidates = await candidateRows(session.subjectId);
     const draft: TemplateDraft = {
@@ -163,7 +163,7 @@ export class PrismaSessionPort implements SessionPort {
 
     return prisma.$transaction(async (db) => {
       const current = await db.examSession.findUniqueOrThrow({ where: { id } });
-      if (current.status !== 'DRAFT') throw new Error('Session was already scheduled.');
+      if (current.status !== 'DRAFT') throw new Error('Test je u međuvremenu već zakazan. Osvežite stranicu.');
       await db.examSessionCandidate.deleteMany({ where: { examSessionId: id } });
       await db.examSessionCandidate.createMany({ data: frozenPool });
       const updated = await db.examSession.update({ where: { id }, data: { status: 'SCHEDULED' } });
@@ -176,7 +176,7 @@ export class PrismaSessionPort implements SessionPort {
     const passcode = code();
     const session = await prisma.$transaction(async (db) => {
       const current = await db.examSession.findUniqueOrThrow({ where: { id } });
-      if (current.status === 'ARCHIVED' || current.status === 'CLOSED') throw new Error('Passcode cannot be rotated for a closed session.');
+      if (current.status === 'ARCHIVED' || current.status === 'CLOSED') throw new Error('Šifru nije moguće promeniti za zatvoren ili arhiviran test.');
       const updated = await db.examSession.update({ where: { id }, data: { passcodeEnabled: true, passcodeHash: await argon2.hash(passcode), passcodeVersion: { increment: 1 } } });
       await db.auditEvent.create({ data: { actorAdminId: actorId, action: 'SESSION_PASSCODE_ROTATED', entityType: 'ExamSession', entityId: id, metadataJson: { passcodeVersion: current.passcodeVersion + 1 } } });
       return updated;
