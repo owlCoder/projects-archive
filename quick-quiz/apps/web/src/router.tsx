@@ -13,7 +13,8 @@ import { QuestionImportPage } from './pages/question-import-page.js';
 import { ŠablonsPage } from './pages/templates-page.js';
 import { SessionsPage } from './pages/sessions-page.js';
 import { SessionMonitorPage } from './pages/session-monitor-page.js';
-import { AttemptReviewPage, GradingPage, ResultsPage, SessionResultsPage } from './pages/grading-pages.js';
+import { AttemptReviewPage, GradingPage, ResultsPage } from './pages/grading-pages.js';
+import { SessionResultsV2 } from './pages/session-results-v2.js';
 import { AuditPage } from './pages/audit-page.js';
 import { StudentAppV2 } from './pages/student-app-v2.js';
 import { PublicResultsPage } from './pages/public-results-page.js';
@@ -76,7 +77,7 @@ function SessionMonitorRoute() { const { sessionId } = useParams({ strict: false
 function GradingRoute() { return <GradingPage />; }
 function AttemptReviewRoute() { const { attemptId } = useParams({ strict: false }) as { attemptId: string }; return <AttemptReviewPage attemptId={attemptId} />; }
 function ResultsRoute() { return <ResultsPage />; }
-function SessionResultsRoute() { const { sessionId } = useParams({ strict: false }) as { sessionId: string }; return <SessionResultsPage sessionId={sessionId} />; }
+function SessionResultsRoute() { const { sessionId } = useParams({ strict: false }) as { sessionId: string }; return <SessionResultsV2 sessionId={sessionId} />; }
 function AuditRoute() { return <AuditPage />; }
 function PublicResultsRoute() { const { subjectCode, sessionSlug } = useParams({ strict: false }) as { subjectCode: string; sessionSlug: string }; return <PublicResultsPage subjectCode={subjectCode} sessionSlug={sessionSlug} />; }
 
