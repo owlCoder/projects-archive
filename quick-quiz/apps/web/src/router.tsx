@@ -12,6 +12,7 @@ import { QuestionBankPage } from './pages/question-bank-page.js';
 import { QuestionBankHubPage } from './pages/question-bank-hub-page.js';
 import { QuestionImportPage } from './pages/question-import-page.js';
 import { ŠablonsPage } from './pages/templates-page.js';
+import { SessionsHubPage } from './pages/sessions-hub-page.js';
 import { SessionsPage } from './pages/sessions-page.js';
 import { SessionMonitorPage } from './pages/session-monitor-page.js';
 import { AttemptReviewPage, GradingPage } from './pages/grading-pages.js';
@@ -72,7 +73,7 @@ function QuestionDetailRoute() { const navigate = useNavigate(); const { questio
 function ŠablonsRoute() { return <ŠablonsPage />; }
 function ŠablonNewRoute() { return <ŠablonsPage templateId="new" />; }
 function ŠablonDetailRoute() { const { templateId } = useParams({ strict: false }) as { templateId: string }; return <ŠablonsPage templateId={templateId} />; }
-function SessionsRoute() { return <SessionsPage />; }
+function SessionsRoute() { return <SessionsHubPage />; }
 function SessionNewRoute() { return <SessionsPage sessionId="new" />; }
 function SessionDetailRoute() { const { sessionId } = useParams({ strict: false }) as { sessionId: string }; return <SessionsPage sessionId={sessionId} />; }
 function SessionMonitorRoute() { const { sessionId } = useParams({ strict: false }) as { sessionId: string }; return <SessionMonitorPage sessionId={sessionId} />; }
