@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GradingPort } from '../domain/grading-port.js';
-import { ReleaseResults, ResultReleaseError } from './grading-handlers.js';
+import { ReleaseResults } from './grading-handlers.js';
 
 function portWithRows(rows: unknown[]) {
   const releaseResults = vi.fn(async () => ({ released: true }));
@@ -14,7 +14,7 @@ function portWithRows(rows: unknown[]) {
 describe('result release policy', () => {
   it('rejects hidden results even when grading is complete', async () => {
     const { port, releaseResults } = portWithRows([{ status: 'SUBMITTED', gradingStatus: 'GRADED', session: { resultReleaseMode: 'HIDDEN' } }]);
-    await expect(new ReleaseResults(port).execute('admin-1', 'session-1')).rejects.toMatchObject<ResultReleaseError>({ code: 'RESULTS_HIDDEN' });
+    await expect(new ReleaseResults(port).execute('admin-1', 'session-1')).rejects.toMatchObject({ code: 'RESULTS_HIDDEN' });
     expect(releaseResults).not.toHaveBeenCalled();
   });
 
@@ -23,7 +23,7 @@ describe('result release policy', () => {
       { status: 'SUBMITTED', gradingStatus: 'GRADED', session: { resultReleaseMode: 'SCORE_ONLY' } },
       { status: 'IN_PROGRESS', gradingStatus: 'NOT_READY', session: { resultReleaseMode: 'SCORE_ONLY' } },
     ]);
-    await expect(new ReleaseResults(port).execute('admin-1', 'session-1')).rejects.toMatchObject<ResultReleaseError>({ code: 'RESULTS_NOT_READY' });
+    await expect(new ReleaseResults(port).execute('admin-1', 'session-1')).rejects.toMatchObject({ code: 'RESULTS_NOT_READY' });
     expect(releaseResults).not.toHaveBeenCalled();
   });
 
@@ -40,7 +40,7 @@ describe('result release policy', () => {
 
   it('rejects release when there are no publishable attempts', async () => {
     const { port, releaseResults } = portWithRows([{ status: 'INVALIDATED', gradingStatus: 'GRADED', session: { resultReleaseMode: 'SCORE_ONLY' } }]);
-    await expect(new ReleaseResults(port).execute('admin-1', 'session-1')).rejects.toMatchObject<ResultReleaseError>({ code: 'RESULTS_NOT_READY' });
+    await expect(new ReleaseResults(port).execute('admin-1', 'session-1')).rejects.toMatchObject({ code: 'RESULTS_NOT_READY' });
     expect(releaseResults).not.toHaveBeenCalled();
   });
 });
