@@ -14,6 +14,7 @@ import { SessionMonitorPage } from './pages/session-monitor-page.js';
 import { AttemptReviewPage, GradingPage, ResultsPage, SessionResultsPage } from './pages/grading-pages.js';
 import { AuditPage } from './pages/audit-page.js';
 import { StudentAppV2 } from './pages/student-app-v2.js';
+import { PublicResultsPage } from './pages/public-results-page.js';
 import type { Admin } from './shared/api/types.js';
 
 function AdminLogin() {
@@ -74,9 +75,11 @@ function AttemptReviewRoute() { const { attemptId } = useParams({ strict: false 
 function ResultsRoute() { return <ResultsPage />; }
 function SessionResultsRoute() { const { sessionId } = useParams({ strict: false }) as { sessionId: string }; return <SessionResultsPage sessionId={sessionId} />; }
 function AuditRoute() { return <AuditPage />; }
+function PublicResultsRoute() { const { subjectCode, sessionSlug } = useParams({ strict: false }) as { subjectCode: string; sessionSlug: string }; return <PublicResultsPage subjectCode={subjectCode} sessionSlug={sessionSlug} />; }
 
 const rootRoute = createRootRoute({ component: () => <Outlet /> });
 const studentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: StudentAppV2 });
+const publicResultsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/$subjectCode/$sessionSlug/rezultati', component: PublicResultsRoute });
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/admin/login', component: AdminLogin });
 const adminRoute = createRoute({ getParentRoute: () => rootRoute, path: '/admin', component: AdminLayout });
 const adminIndexRoute = createRoute({ getParentRoute: () => adminRoute, path: '/', component: OverviewPage });
@@ -99,6 +102,6 @@ const attemptReviewRoute = createRoute({ getParentRoute: () => adminRoute, path:
 const resultsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/results', component: ResultsRoute });
 const sessionResultsRoute = createRoute({ getParentRoute: () => adminRoute, path: '/results/$sessionId', component: SessionResultsRoute });
 const auditRoute = createRoute({ getParentRoute: () => adminRoute, path: '/audit', component: AuditRoute });
-const routeTree = rootRoute.addChildren([studentRoute, loginRoute, adminRoute.addChildren([adminIndexRoute, subjectsRoute, subjectDetailRoute, studentsRoute, studentDetailRoute, questionsRoute, questionNewRoute, questionDetailRoute, templatesRoute, templatesNewRoute, templateDetailRoute, sessionsRoute, sessionsNewRoute, sessionDetailRoute, sessionMonitorRoute, gradingRoute, attemptReviewRoute, resultsRoute, sessionResultsRoute, auditRoute])]);
+const routeTree = rootRoute.addChildren([studentRoute, publicResultsRoute, loginRoute, adminRoute.addChildren([adminIndexRoute, subjectsRoute, subjectDetailRoute, studentsRoute, studentDetailRoute, questionsRoute, questionNewRoute, questionDetailRoute, templatesRoute, templatesNewRoute, templateDetailRoute, sessionsRoute, sessionsNewRoute, sessionDetailRoute, sessionMonitorRoute, gradingRoute, attemptReviewRoute, resultsRoute, sessionResultsRoute, auditRoute])]);
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });
 export function AppRouter() { return <RouterProvider router={router} />; }
