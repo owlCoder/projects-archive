@@ -100,3 +100,27 @@ test('admin can publish a template and schedule an open session with a one-time 
   await expect(page.getByRole('heading', { name: 'Praćenje uživo' })).toBeVisible();
   await expect(page.getByLabel('Sažetak praćenja')).toContainText('evidentirano');
 });
+
+test('student can self-register for an open test and appears in the student dossier', async ({ page }) => {
+  const index = `OPEN-${Date.now() % 1_000_000}/2026`;
+  await page.goto('/');
+  await page.getByLabel('Ime').fill('Maja');
+  await page.getByLabel('Prezime').fill('Testić');
+  await page.getByLabel('Broj indeksa').fill(index);
+  await page.getByRole('button', { name: 'Pronađi testove' }).click();
+  const card = page.locator('.student-session').filter({ hasText: 'OIB – Probni test' });
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Nastavi' }).click();
+  await page.getByLabel('Šifra testa').fill('OIB-PROBA');
+  await page.getByRole('button', { name: 'Započni test' }).click();
+  await expect(page.locator('.exam-question h1')).toBeVisible();
+
+  await login(page);
+  await page.getByRole('button', { name: 'Studenti' }).click();
+  await page.getByPlaceholder(/Pretraži po indeksu/).fill(index);
+  await expect(page.getByText(index, { exact: true })).toBeVisible();
+  await page.getByText(index, { exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Maja Testić' })).toBeVisible();
+  await expect(page.getByText('OIB', { exact: true })).toBeVisible();
+  await expect(page.getByText('OIB – Probni test', { exact: true })).toBeVisible();
+});
