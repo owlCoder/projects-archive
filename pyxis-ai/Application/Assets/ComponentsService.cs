@@ -5,7 +5,7 @@ using Pyxis.Domain.Security;
 
 namespace Pyxis.Application.Assets;
 
-public sealed class ComponentsService(IAssetsRepository repo, AssetAccess access, AssetChanges changes, UseCases useCases)
+public sealed class ComponentsService(IComponentStore repo, AssetAccess access, AssetChanges changes, UseCases useCases)
 {
     private const int MaxComponents = 100;
 

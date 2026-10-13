@@ -25,11 +25,19 @@ public static class ServiceRegistration
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAuditOutbox, AuditOutbox>();
         services.AddScoped<IAuditSink, TransactionalAuditSink>();
-        services.AddScoped<ISitesRepository, SitesRepository>();
-        services.AddScoped<ISpacesRepository, SpacesRepository>();
-        services.AddScoped<IRacksRepository, RacksRepository>();
-        services.AddScoped<IAssetsRepository, AssetsRepository>();
+        services.AddRepository<SitesRepository>();
+        services.AddRepository<SpacesRepository>();
+        services.AddRepository<RacksRepository>();
+        services.AddRepository<AssetsRepository>();
         return services;
+    }
+
+    // One scoped instance per request serves the module's repository interface and each narrower store it implements.
+    private static void AddRepository<TRepository>(this IServiceCollection services) where TRepository : class
+    {
+        services.AddScoped<TRepository>();
+        foreach (var contract in typeof(TRepository).GetInterfaces())
+            services.AddScoped(contract, provider => provider.GetRequiredService<TRepository>());
     }
 
     public static IServiceCollection AddUseCases(this IServiceCollection services)

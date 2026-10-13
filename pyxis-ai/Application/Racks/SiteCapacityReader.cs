@@ -4,7 +4,7 @@ using Pyxis.Contracts;
 
 namespace Pyxis.Application.Racks;
 
-public sealed class SiteCapacityReader(IRacksRepository repo, IZonePlacementPolicy zones, RackLayoutReader layouts) : ISiteCapacityReader
+public sealed class SiteCapacityReader(IRackStore repo, IZonePlacementPolicy zones, RackLayoutReader layouts) : ISiteCapacityReader
 {
     public async Task<CapacityDto> Read(Guid siteId, DateTimeOffset atUtc, CancellationToken ct)
     {

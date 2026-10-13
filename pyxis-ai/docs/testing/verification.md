@@ -59,4 +59,8 @@ Pre izmena: `python3 scripts/dev/check.py full` PASS (13+4+3+36+71 = 127 .NET, 1
 
 Migracije su bajt-identične onima pre izmena. Poređenje OpenAPI snapshot-a pre/posle: nijedna ruta, parametar, request body ni 200 odgovor nisu promenjeni osim `GET /api/me` (anonimna šema preimenovana u `ActorDto`, isti JSON); ProblemDetails odgovori su dodati rutama koje ih ranije nisu dokumentovale. Integracioni testovi nisu menjani osim jednog `using`-a za premešteni `IAuditSink` i razmaka između metoda.
 
-Nije urađeno: ljudski code review i remote CI za ove izmene (PENDING); AI review skripta nije pokretana; izmene nisu commit-ovane.
+Drugi krug istog dana: `RackPage` i `AssetPage` razložene na panele/tabove, repozitorijumski interfejsi podeljeni na uže uloge, skripte u `scripts/dev` prepisane u funkcije. Ponovljen `check.py full` (već sa prepisanim skriptama): PASS, isti brojevi (144 .NET, 11 Vitest, 10 Playwright, OpenAPI/TypeScript check).
+
+Pre-push pokušaj za prvi commit (`896ef44`): full gate PASS, zatim je Codex review prekinut porukom o usage limitu (.local/reviews/20261013T221940Z.log) i hook je blokirao push. To nije review rezultat; nijedan nalaz nije ni prijavljen ni zatvoren.
+
+Nije urađeno: završen AI review, ljudski code review i remote CI za ove izmene (PENDING).

@@ -6,7 +6,7 @@ using Pyxis.Domain.Security;
 
 namespace Pyxis.Application.Racks;
 
-public sealed class PhysicalAssetLocations(IRacksRepository repo, RackAccess access) : IPhysicalAssetLocations
+public sealed class PhysicalAssetLocations(IPlacementStore repo, RackAccess access) : IPhysicalAssetLocations
 {
     public async Task<PhysicalAssetLocation?> Read(Guid assetId, Actor actor, CancellationToken ct) =>
         (await Locate(assetId, actor, ct))?.Location;

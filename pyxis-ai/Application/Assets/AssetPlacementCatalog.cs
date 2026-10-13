@@ -6,7 +6,7 @@ using Pyxis.Domain.Assets;
 namespace Pyxis.Application.Assets;
 
 // The authoritative answer to "what is this asset and may it be placed", served to the racks module.
-public sealed class AssetPlacementCatalog(IAssetsRepository repo, IAssetCatalogAvailability availability) : IAssetCatalogPort
+public sealed class AssetPlacementCatalog(IAssetStore repo, IAssetCatalogAvailability availability) : IAssetCatalogPort
 {
     public async Task<AssetPlacementContract?> Find(Guid id, CancellationToken ct)
     {

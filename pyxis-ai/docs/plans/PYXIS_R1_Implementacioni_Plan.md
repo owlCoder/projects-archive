@@ -63,6 +63,8 @@ flowchart TD
 
 ## 3. Monorepo — organizacija nalik LoggerBlogger primeru
 
+> Važeći raspored projekata je u [ADR0010](../adr/0010-repository-layout-and-use-case-structure.md); stablo ispod je prvobitni plan.
+
 ```text
 pyxis/
 ├── AGENTS.md                          # instrukcije izvršnom agentu

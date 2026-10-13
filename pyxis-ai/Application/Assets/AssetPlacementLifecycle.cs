@@ -3,7 +3,7 @@ using Pyxis.Domain.Assets;
 
 namespace Pyxis.Application.Assets;
 
-public sealed class AssetPlacementLifecycle(IAssetsRepository repo, AssetChanges changes) : IAssetPlacementLifecycle
+public sealed class AssetPlacementLifecycle(IAssetStore repo, AssetChanges changes) : IAssetPlacementLifecycle
 {
     public async Task Installed(Guid assetId, Actor actor, Guid rackId, int startU, CancellationToken ct)
     {

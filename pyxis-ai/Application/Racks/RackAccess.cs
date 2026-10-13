@@ -7,7 +7,7 @@ namespace Pyxis.Application.Racks;
 
 // Resolves a rack together with its zone and applies the zone access rule and parent status checks.
 // Writes call this inside the unit of work, so status and occupancy are judged in the same critical section.
-public sealed class RackAccess(IRacksRepository repo, IZonePlacementPolicy zones)
+public sealed class RackAccess(IRackStore repo, IZonePlacementPolicy zones)
 {
     public Task<ZoneReadContract> Zone(Guid zoneId, CancellationToken ct) => zones.Read(zoneId, ct);
 

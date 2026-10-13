@@ -8,7 +8,7 @@ namespace Pyxis.Application.Assets;
 
 // Lifecycle transitions of one asset, including the asset-centred entry points into rack placement.
 public sealed class AssetLifecycleService(
-    IAssetsRepository repo, AssetAccess access, AssetChanges changes, IPhysicalAssetLocations locations,
+    IRmaStore repo, AssetAccess access, AssetChanges changes, IPhysicalAssetLocations locations,
     PlacementsService placements, IActorContext actors, UseCases useCases)
 {
     public Task<Result<AssetDto>> ChangeStatus(Guid id, AssetStatusInput input, CancellationToken ct) =>
