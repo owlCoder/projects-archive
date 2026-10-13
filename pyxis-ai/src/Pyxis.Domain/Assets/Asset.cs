@@ -127,8 +127,9 @@ public sealed class Asset : Entity
         if (Status is not (LifecycleStatus.Received or LifecycleStatus.Maintenance))
             Invalid();
     }
-    public void OpenRma()
+    public void OpenRma(long version)
     {
+        Text.Version(Version, version);
         if (Status is LifecycleStatus.Retired or LifecycleStatus.Decommissioned or LifecycleStatus.InRepair)
             Invalid();
         Status = LifecycleStatus.Maintenance;

@@ -12,7 +12,7 @@ public sealed record AssetImportDto(Guid Id, int ImportedCount, IReadOnlyList<As
 public sealed record ComponentInput(string Slot, string Name, string Type, string? SerialNumber, int Quantity);
 public sealed record ComponentDto(Guid Id, Guid AssetId, string Slot, string Name, string Type, string? SerialNumber, int Quantity) : IResourceDto;
 public sealed record AssetChangeDto(Guid Id, string Action, string Before, string After, string Detail, Guid ActorId, DateTimeOffset AtUtc, string CorrelationId);
-public sealed record RmaInput(string Reference, string Reason);
+public sealed record RmaInput(string Reference, string Reason, long Version);
 public sealed record RmaResolutionInput(string Resolution, long Version);
 public sealed record RmaDto(Guid Id, Guid AssetId, string Reference, string Reason, string Status, DateTimeOffset OpenedAtUtc, string? Resolution, DateTimeOffset? ResolvedAtUtc, long Version) : IResourceDto;
 

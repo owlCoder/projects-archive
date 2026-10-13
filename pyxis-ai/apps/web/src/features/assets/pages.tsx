@@ -21,8 +21,11 @@ import {
   options,
 } from '../../shared/ui/components';
 import { ImportPanel } from './ImportPanel';
-const types = options('Server', 'GpuServer', 'StorageDevice', 'NetworkDevice', 'Other');
-const purposes = options('IT', 'Network', 'Storage', 'Utilities', 'Mixed');
+import {
+  AssetInventoryForm,
+  assetTypes as types,
+  zonePurposes as purposes,
+} from './AssetInventoryForm';
 const states = [
   'Received',
   'Installed',
@@ -278,61 +281,11 @@ export function AssetPage() {
           <div className="columns">
             <Panel title="Operativne promene">
               <ErrorNotice error={targets.error} />
-              <ActionForm
-                collapsible
+              <AssetInventoryForm
                 key={`metadata-${asset.version}`}
-                title="Podaci opreme"
-                submit="Sačuvaj podatke opreme"
+                asset={asset}
                 disabled={!manage || asset.status === 'Decommissioned'}
-                fields={[
-                  { name: 'code', label: 'Inventarski kod', value: asset.code },
-                  { name: 'name', label: 'Naziv opreme', value: asset.name },
-                  { name: 'type', label: 'Tip opreme', options: types, value: asset.type },
-                  {
-                    name: 'serialNumber',
-                    label: 'Serijski broj',
-                    required: false,
-                    value: asset.serialNumber ?? '',
-                  },
-                  {
-                    name: 'heightU',
-                    label: 'Visina opreme (U)',
-                    type: 'number',
-                    min: 1,
-                    max: 60,
-                    step: '1',
-                    value: String(asset.heightU),
-                  },
-                  {
-                    name: 'weightKg',
-                    label: 'Masa opreme (kg)',
-                    type: 'number',
-                    min: 0,
-                    step: '0.01',
-                    required: false,
-                    value: String(asset.weightKg ?? ''),
-                  },
-                  {
-                    name: 'purpose',
-                    label: 'Kompatibilna namena',
-                    options: purposes,
-                    value: asset.allowedPurposes[0],
-                  },
-                ]}
-                onSubmit={(v) =>
-                  command(`/assets/${id}`, 'PUT', {
-                    asset: {
-                      code: v.code,
-                      name: v.name,
-                      type: v.type,
-                      serialNumber: v.serialNumber?.trim() || null,
-                      heightU: n(v, 'heightU'),
-                      weightKg: optionalNumber(v, 'weightKg'),
-                      allowedPurposes: [v.purpose],
-                    },
-                    version: asset.version,
-                  })
-                }
+                onSubmit={(input) => command(`/assets/${id}`, 'PUT', input)}
               />
 
               {asset.status === 'Received' && (
@@ -582,7 +535,9 @@ export function AssetPage() {
                 { name: 'reference', label: 'RMA referenca' },
                 { name: 'reason', label: 'Opis kvara', type: 'textarea' },
               ]}
-              onSubmit={(v) => command(`/assets/${id}/rmas`, 'POST', v)}
+              onSubmit={(v) =>
+                command(`/assets/${id}/rmas`, 'POST', { ...v, version: asset.version })
+              }
             />
           </Panel>
         )}

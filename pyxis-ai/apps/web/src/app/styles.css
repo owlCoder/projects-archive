@@ -711,3 +711,24 @@ tbody tr:hover {
   padding-bottom: 18px;
   margin-bottom: 18px;
 }
+
+.purpose-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin: 0 0 16px;
+}
+.action-form .purpose-options legend {
+  display: block;
+  padding: 0;
+  margin-bottom: 8px;
+}
+.purpose-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.purpose-options input {
+  width: auto;
+  min-height: auto;
+}

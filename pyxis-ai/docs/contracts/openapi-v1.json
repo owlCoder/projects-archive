@@ -1593,11 +1593,16 @@
           },
           "reference": {
             "type": "string"
+          },
+          "version": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
           "reference",
-          "reason"
+          "reason",
+          "version"
         ],
         "type": "object"
       },

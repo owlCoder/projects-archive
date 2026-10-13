@@ -147,6 +147,7 @@ export function ActionForm({
   onSubmit,
   disabled = false,
   collapsible = false,
+  extraFields,
 }: {
   title: string;
   fields: Field[];
@@ -154,6 +155,7 @@ export function ActionForm({
   onSubmit: (values: Record<string, string>) => Promise<unknown>;
   disabled?: boolean;
   collapsible?: boolean;
+  extraFields?: ReactNode;
 }) {
   const defaults = Object.fromEntries(fields.map((f) => [f.name, f.value ?? '']));
   const {
@@ -242,6 +244,7 @@ export function ActionForm({
             </label>
           ))}
         </div>
+        {extraFields}
         <button className="primary" type="submit">
           {isSubmitting ? 'Čuvanje…' : submit}
         </button>

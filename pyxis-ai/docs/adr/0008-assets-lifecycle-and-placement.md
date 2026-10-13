@@ -6,7 +6,7 @@ Status: implemented, 2026-10-13; human architecture approval PENDING. Supersedes
 
 Assets poseduje autoritativni inventar, komponente, RMA i istoriju; Racks zadržava fizički placement/rezervacije. Koriste portove u Application sloju, jedan EF UOW i postojeću globalnu DB transaction bravu. Rack install/move/fulfil lifecycle callback izvršava se pre zajedničkog commit-a. Retire/RMA ship oslobađaju placement kroz Racks-owned port unutar iste transakcije.
 
-Pre novog FK migracija backfill-uje već postojeće fizičke snapshot-e. Kod LEGACY i tip Other iskreno čuvaju nepoznatu klasifikaciju. OwnerTenant i stare dimenzije se ne menjaju. Nova istorija počinje stvarnim sledećim događajem. Nema hard-delete asset-a.
+Pre novog FK migracija backfill-uje već postojeće fizičke snapshot-e. Kod LEGACY i tip Other iskreno čuvaju nepoznatu klasifikaciju. OwnerTenant i stare dimenzije se ne menjaju. ReceivedAtUtc za legacy red preuzima poznati InstalledAtUtc kao fallback, bez tvrdnje o originalnom datumu prijema. Nova istorija počinje stvarnim sledećim događajem. Nema hard-delete asset-a.
 
 ## Posledice
 

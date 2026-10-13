@@ -59,7 +59,7 @@ public class AssetRulesTests
     public void ShippedAssetCannotBeInstalled()
     {
         var a = New();
-        a.OpenRma();
+        a.OpenRma(1);
         a.ShipForRepair();
         Assert.That(a.CanUsePlacement, Is.False);
         Assert.Throws<RuleViolation>(a.Install);

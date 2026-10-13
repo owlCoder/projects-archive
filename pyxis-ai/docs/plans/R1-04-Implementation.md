@@ -24,7 +24,7 @@ Svi write use-case-ovi dele DB transaction advisory lock sa R1-01–03. Provera 
 
 Asset inventar je platform operativni katalog, zahteva assets:read/manage; tenant profili ga nemaju. Fizička lokacija dodatno proverava infrastructure prava i zone ACL. Own reservation/placement tokovi nastavljaju da proveravaju verifikovani tenant. JWT production ostaje fail-closed; pun IAM nije deo ovog proširenja.
 
-Migracija AssetsLifecycle prvo backfill-uje postojeće placement snapshot-e, pa dodaje FK. Nepoznati originalni tip ostaje Other i kod LEGACY-{uuid}; administrator može klasifikovati uređaj metadata editorom. Ne izmišljaju se stari datumi prijema ili ranija istorija. Test nadogradnje početne baze proverava očuvanje visine, mase, tenant-a i jedne fizičke lokacije.
+Migracija AssetsLifecycle prvo backfill-uje postojeće placement snapshot-e, pa dodaje FK. Nepoznati originalni tip ostaje Other i kod LEGACY-{uuid}; administrator može klasifikovati uređaj metadata editorom. Legacy ReceivedAtUtc preuzima poznati InstalledAtUtc kao migration fallback; to nije dokaz originalnog prijema. Ranija istorija se ne izmišlja. Test nadogradnje početne baze proverava očuvanje visine, mase, tenant-a i jedne fizičke lokacije.
 
 CSV transport je tipizovan JSON nakon lokalnog parsiranja; najviše 1 MB fajl, 100 redova; batch je atomaran. Komponente: najviše 100 po serveru, quantity 1–1024, slot unique po asset-u, serial unique kada postoji; izmene u Received/Maintenance. Inventar/istorija/RMA imaju bounded DB paging. Placement picker vraća najviše 100 aktivnih target rack-ova; veliki katalog i finije brave ostaju dokumentovan dug.
 

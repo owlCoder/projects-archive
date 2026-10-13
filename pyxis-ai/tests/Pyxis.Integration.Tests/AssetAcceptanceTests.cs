@@ -171,12 +171,14 @@ public sealed class AssetAcceptanceTests : ApiFixture
         var rma = await Send(Admin, HttpMethod.Post, $"/assets/{AssetA}/rmas", new
         {
             reference = "RMA-101",
-            reason = "Hardware fault"
+            reason = "Hardware fault",
+            version = 2
         });
         await Error(Admin, HttpMethod.Post, $"/assets/{AssetA}/rmas", new
         {
             reference = "RMA-102",
-            reason = "Duplicate"
+            reason = "Duplicate",
+            version = 2
         }, HttpStatusCode.Conflict, "RMA_ALREADY_OPEN");
         await Error(Admin, HttpMethod.Post, $"/rmas/{Id(rma)}/resolve", new
         {
@@ -366,7 +368,8 @@ public sealed class AssetAcceptanceTests : ApiFixture
         await Send(Admin, HttpMethod.Post, $"/assets/{Id(asset)}/rmas", new
         {
             reference = "RMA-PENDING",
-            reason = "Fault on receipt"
+            reason = "Fault on receipt",
+            version = 1
         });
         await Error(Admin, HttpMethod.Get, $"/racks/{DemoIds.RackOne}/placement-suggestions?assetId={Id(asset)}", null, HttpStatusCode.Conflict, "ASSET_NOT_INSTALLABLE");
     }
@@ -377,13 +380,104 @@ public sealed class AssetAcceptanceTests : ApiFixture
         await Send(Admin, HttpMethod.Post, $"/assets/{AssetA}/rmas", new
         {
             reference = "RMA-PAGE",
-            reason = "Fault"
+            reason = "Fault",
+            version = 1
         });
         var data = await Send(Admin, HttpMethod.Get, $"/assets/{AssetA}/rmas?page=1&pageSize=1");
         Assert.That(data.GetProperty("total").GetInt32(), Is.EqualTo(1));
         var empty = await Send(Admin, HttpMethod.Get, $"/assets/{AssetA}/rmas?page=2&pageSize=1");
         Assert.That(empty.GetProperty("items").GetArrayLength(), Is.Zero);
         await Error(Admin, HttpMethod.Get, $"/assets/{AssetA}/rmas?pageSize=1000", null, HttpStatusCode.UnprocessableEntity, "PAGINATION_INVALID");
+    }
+
+    [Test]
+    public async Task ReviewRmaOpenRejectsStaleAssetVersionWithoutChangingHistory()
+    {
+        var asset = await Send(Admin, HttpMethod.Post, "/assets", Receive());
+        var id = Id(asset);
+        await Send(Admin, HttpMethod.Put, $"/assets/{id}", new
+        {
+            asset = Receive("RENAMED", "NEW-SERIAL"),
+            version = 1
+        });
+        await Error(Admin, HttpMethod.Post, $"/assets/{id}/rmas", new
+        {
+            reference = "STALE-RMA",
+            reason = "Fault",
+            version = 1
+        }, HttpStatusCode.Conflict, "VERSION_CONFLICT");
+        Assert.That((await Send(Admin, HttpMethod.Get, $"/assets/{id}/rmas")).GetProperty("total").GetInt32(), Is.Zero);
+        Assert.That((await Send(Admin, HttpMethod.Get, $"/assets/{id}/history")).GetProperty("total").GetInt32(), Is.EqualTo(2));
+    }
+
+    private sealed class AssetOnlyActor : Pyxis.Application.IActorContext
+    {
+        public Pyxis.Application.Actor Current => new(DemoIds.Admin, null,
+            new HashSet<string> { "assets:read", "assets:manage" },
+            new HashSet<string>(), "asset-only-review-test");
+    }
+
+    [Test]
+    public async Task ReviewAssetOnlyManagerCanWithdrawOrShipUnplacedEquipment()
+    {
+        await using var factory = Factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddScoped<Pyxis.Application.IActorContext>(_ => new AssetOnlyActor())));
+        using var manager = Client("infra-admin", factory);
+        var asset = await Send(manager, HttpMethod.Post, "/assets", Receive());
+        await Send(manager, HttpMethod.Post, $"/assets/{Id(asset)}/retire", new
+        {
+            reason = "Unused",
+            version = 1
+        });
+        var repair = await Send(manager, HttpMethod.Post, "/assets", Receive("REPAIR", "REPAIR-SN"));
+        var rma = await Send(manager, HttpMethod.Post, $"/assets/{Id(repair)}/rmas", new
+        {
+            reference = "UNPLACED-RMA",
+            reason = "Fault",
+            version = 1
+        });
+        await Send(manager, HttpMethod.Post, $"/rmas/{Id(rma)}/ship", new
+        {
+            version = 1
+        });
+        Assert.That((await Send(manager, HttpMethod.Get, $"/assets/{Id(repair)}")).GetProperty("asset").GetProperty("status").GetString(), Is.EqualTo("InRepair"));
+        await Send(Admin, HttpMethod.Post, $"/assets/{AssetA}/install", new
+        {
+            rackId = DemoIds.RackOne,
+            startU = 11,
+            reservationId = (Guid?)null
+        });
+        await Error(manager, HttpMethod.Post, $"/assets/{AssetA}/retire", new
+        {
+            reason = "Forbidden",
+            version = 2
+        }, HttpStatusCode.Forbidden, "FORBIDDEN");
+    }
+
+    [Test]
+    public async Task RmaAcceptsMaximumLengthReasonAndResolutionAndKeepsFullHistory()
+    {
+        var reason = new string('r', 2000);
+        var resolution = new string('s', 2000);
+        var rma = await Send(Admin, HttpMethod.Post, $"/assets/{AssetA}/rmas", new
+        {
+            reference = "LONG-RMA",
+            reason,
+            version = 1
+        });
+        await Send(Admin, HttpMethod.Post, $"/rmas/{Id(rma)}/ship", new
+        {
+            version = 1
+        });
+        await Send(Admin, HttpMethod.Post, $"/rmas/{Id(rma)}/resolve", new
+        {
+            resolution,
+            version = 2
+        });
+        var history = await Send(Admin, HttpMethod.Get, $"/assets/{AssetA}/history");
+        var details = history.GetProperty("items").EnumerateArray().Select(x => x.GetProperty("detail").GetString()).ToArray();
+        Assert.That(details, Does.Contain("LONG-RMA: " + reason));
+        Assert.That(details, Does.Contain("LONG-RMA: " + resolution));
     }
 
 }

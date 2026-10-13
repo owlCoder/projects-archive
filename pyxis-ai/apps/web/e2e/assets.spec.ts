@@ -156,3 +156,27 @@ test('inventory layout stays usable at desktop and mobile widths', async ({ page
     animations: 'disabled',
   });
 });
+
+test('review metadata edits preserve every allowed purpose', async ({ page, request }) => {
+  const asset = await receive(request, 'META-REVIEW-' + Date.now());
+  await page.goto(`/assets/${asset.id}`);
+  await submit(page, 'Podaci opreme', 'Sačuvaj podatke opreme', {
+    'Naziv opreme': 'Renamed server',
+  });
+  const response = await request.get(`/api/v1/assets/${asset.id}`, { headers: admin });
+  const saved = (await response.json()).asset;
+  expect(saved.name).toBe('Renamed server');
+  expect(saved.allowedPurposes).toEqual(['IT', 'Mixed']);
+});
+test('review root tenant navigation waits for loaded permissions', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('pyxis-demo-actor', 'tenant-a'));
+  await page.route('**/api/me', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    await route.continue();
+  });
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/my\/reservations$/);
+  await expect(
+    page.getByRole('heading', { name: 'Moje rack rezervacije', exact: true }),
+  ).toBeVisible();
+});

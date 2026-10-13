@@ -31,7 +31,7 @@ Originalne 24 i dodatnih devet R1-04 kartica imaju izvršiv backend i React UI. 
 
 API v1 rute i pravila su u docs/contracts/R1-01.md, R1-02.md i R1-03.md. Zajednički negativni auth/tenant testovi primenjuju se na sve tri celine: anonymous/read-only writes, TenantCannotReadAdministrativeInventory sa pet putanja, tenant B get/list/cancel/fulfil/move A, spoofed Role/Tenant body, produkcioni JWT negativni testovi. Testovi DB/audit rollback-a i Testcontainers race-a zaista koriste PostgreSQL.
 
-Komanda: `python3 scripts/dev/check.py full`. Rezultat 2026-10-13: Domain34 + Application13 + Contracts3 + Architecture4 + Integration59 =113 .NET; React11; Chromium E2E8, svi prolaze. Lint/typecheck/build/format prolaze, bez build warnings, npm audit/NuGet advisory bez prijavljenih ranjivosti. Izvodi su u verification.md; sirovi rezultati .local su ignorisani. Ovo su reprezentativni automatizovani scenariji i ne tvrdimo proizvoljnih 100% coverage ili potpuno ručno QA odobrenje.
+Komanda: `python3 scripts/dev/check.py full`. Rezultat 2026-10-13: Domain34 + Application13 + Contracts3 + Architecture4 + Integration62 =116 .NET; React11; Chromium E2E10, svi prolaze. Lint/typecheck/build/format prolaze, bez build warnings, npm audit/NuGet advisory bez prijavljenih ranjivosti. Izvodi su u verification.md; sirovi rezultati .local su ignorisani. Ovo su reprezentativni automatizovani scenariji i ne tvrdimo proizvoljnih 100% coverage ili potpuno ručno QA odobrenje.
 
 ## R1-04 · dodatnih šest Core i tri Extension
 
@@ -47,4 +47,6 @@ Komanda: `python3 scripts/dev/check.py full`. Rezultat 2026-10-13: Domain34 + Ap
 | R104-US08 | Extension | `/assets, /assets/:id` | ComponentSlotsAreScopedAndOperationalChangesRequireMaintenance; E2E server components and RMA shipping and return use the real lifecycle |
 | R104-US09 | Extension | `/assets, /assets/:id` | RmaShippingReleasesRackAndRepairReturnRequiresReinstallation; RmaHistoryIsPagedAndRejectsUnboundedRequests; E2E server components and RMA shipping and return use the real lifecycle |
 
-Finalni izvršeni full run: 113 .NET +11 React +8 E2E PASS; detalji i review stanje u verification.md. Originalni scope dokumenti/24 kartice ostaju izvorni plan, a R1-04 dopuna je zaseban dokument.
+Finalni izvršeni full run: 116 .NET +11 React +10 E2E PASS; detalji i review stanje u verification.md. Originalni scope dokumenti/24 kartice ostaju izvorni plan, a R1-04 dopuna je zaseban dokument.
+
+Review regresije: RMA stale version, asset-only unplaced release, maximum RMA text history i E2E metadata multi-purpose/root tenant. Failing-before/passing-after izvodi su u verification.md.

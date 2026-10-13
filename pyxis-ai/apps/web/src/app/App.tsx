@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router';
 import { ActorContext, NotifyContext, useApi } from '../shared/api/client';
 import type { AnonymousTypeOfGuidAndGuidAndIReadOnlySetOfstringAndIReadOnlySetOfstringAndboolean as Me } from '../shared/api/contracts';
-import { ErrorNotice } from '../shared/ui/components';
+import { ErrorNotice, Loading } from '../shared/ui/components';
 import { SitesPage, SitePage, RegionsPage } from '../features/sites/pages';
 import { BuildingPage, RoomPage, ZonePage } from '../features/spaces/pages';
 import { AssetsPage, AssetPage } from '../features/assets/pages';
@@ -81,7 +81,16 @@ function Shell({
           )}
           <ErrorNotice error={me.error} />
           <Routes>
-            <Route path="/" element={<Navigate to={isTenant ? '/my/reservations' : '/sites'} />} />
+            <Route
+              path="/"
+              element={
+                me.isPending ? (
+                  <Loading />
+                ) : me.data ? (
+                  <Navigate replace to={isTenant ? '/my/reservations' : '/sites'} />
+                ) : null
+              }
+            />
             <Route path="/sites" element={<SitesPage />} />
             <Route path="/sites/:id" element={<SitePage />} />
             <Route path="/assets" element={<AssetsPage />} />

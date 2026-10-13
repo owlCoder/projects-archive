@@ -112,7 +112,7 @@ public sealed class AssetChange : Entity
         Action = action;
         Before = before;
         After = after;
-        Detail = Text.Required(detail, 2000);
+        Detail = Text.Required(detail, 10000);
         ActorId = actorId;
         Text.Utc(atUtc);
         AtUtc = atUtc;

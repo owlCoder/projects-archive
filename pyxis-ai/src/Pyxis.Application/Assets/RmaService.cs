@@ -30,7 +30,7 @@ public sealed class RmaService(IAssetsRepository repo, IActorContext actors, IUn
             Flow.Require(!await repo.HasActiveRma(assetId, token), "RMA_ALREADY_OPEN", "An RMA is already active.");
             var rma = new RmaCase(assetId, input.Reference, input.Reason, clock.GetUtcNow());
             var before = asset.Status;
-            asset.OpenRma();
+            asset.OpenRma(input.Version);
             repo.Add(rma);
             changes.Record(asset, actor, "RmaOpened", before, $"{rma.Reference}: {rma.Reason}");
             return rma.Dto();

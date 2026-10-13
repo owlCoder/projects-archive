@@ -17,9 +17,9 @@ public sealed class PhysicalAssetLocations(IRacksRepository repo, IZonePlacement
     }
     public async Task Release(Guid assetId, Actor actor, CancellationToken ct)
     {
-        actor.Require("infrastructure:manage");
         if (await Read(assetId, actor, ct) is null)
             return;
+        actor.Require("infrastructure:manage");
         var placement = Flow.Found(await repo.PlacementByAsset(assetId, ct));
         repo.Remove(placement);
     }
