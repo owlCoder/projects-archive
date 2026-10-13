@@ -22,5 +22,5 @@ public interface IZonePlacementPolicy
 }
 public interface IZoneInventoryReader
 {
-    Task<ZoneInventoryDto> Read(Guid zoneId, CancellationToken ct);
+    Task<ZoneInventoryDto> Read(Guid zoneId, int page, int size, CancellationToken ct);
 }

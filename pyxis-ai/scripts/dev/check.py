@@ -35,7 +35,7 @@ if args.scope == 'full':
 run(['dotnet', 'format', 'PYXIS.slnx', '--verify-no-changes', '--no-restore', '--verbosity', 'quiet'])
 if args.scope == 'full':
     run(['dotnet', 'build', 'PYXIS.slnx', '-c', 'Release', '--no-restore', '--verbosity', 'quiet'])
-    run(['dotnet', 'test', 'PYXIS.slnx', '-c', 'Release', '--no-build', '--logger', 'trx', '--results-directory', '.local/test-results', '--verbosity', 'quiet'])
+    run(['dotnet', 'test', 'PYXIS.slnx', '-c', 'Release', '--no-build', '--logger', 'trx', '--results-directory', '.local/test-results', '--verbosity', 'normal'])
 else:
     for project in ('Domain', 'Application', 'Contracts', 'Architecture'):
         run(['dotnet', 'test', f'tests/Pyxis.{project}.Tests', '-c', 'Release', '--no-restore', '--verbosity', 'quiet'])

@@ -23,7 +23,8 @@ public sealed class AcceptanceTests : ApiFixture
         await DemoSeed.Run(scope.ServiceProvider);
         Assert.That(await db.Sites.CountAsync(), Is.EqualTo(2));
         Assert.That(await db.Racks.CountAsync(), Is.EqualTo(3));
-        Assert.That((await db.Database.GetAppliedMigrationsAsync()).Count(), Is.EqualTo(2));
+        Assert.That(await db.Database.GetAppliedMigrationsAsync(), Is.EquivalentTo(db.Database.GetMigrations()));
+        Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.Empty);
     }
     [Test]
     public async Task ThreeSprintDemoUsesApplicationPoliciesAndIsIdempotent()
@@ -724,4 +725,119 @@ public sealed class AcceptanceTests : ApiFixture
     {
         public Task Append(AuditEnvelope e, CancellationToken ct) => throw new AppFault("AUDIT_UNAVAILABLE", "Audit unavailable.", ErrorKind.Unavailable);
     }
+    [Test]
+    public async Task ReviewInventoryResolvesOnlyAssetsInTheRequestedRackPage()
+    {
+        await Send(Admin, HttpMethod.Post, $"/racks/{DemoIds.RackTwo}/placements", new
+        {
+            assetId = AssetA,
+            startU = 11,
+            reservationId = (Guid?)null
+        });
+        Factory.Services.GetRequiredService<Pyxis.Infrastructure.ExternalAssets.DemoAssetCatalog>().IsAvailable = false;
+        var first = await Send(Admin, HttpMethod.Get, $"/zones/{ZoneId}/inventory?page=1&pageSize=1");
+        Assert.That(first.GetProperty("dataCompleteness").GetString(), Is.EqualTo("Complete"));
+        Assert.That(first.GetProperty("placements").GetArrayLength(), Is.Zero);
+        Assert.That(first.GetProperty("totalRacks").GetInt32(), Is.EqualTo(2));
+        var second = await Send(Admin, HttpMethod.Get, $"/zones/{ZoneId}/inventory?page=2&pageSize=1");
+        Assert.That(second.GetProperty("dataCompleteness").GetString(), Is.EqualTo("Partial"));
+    }
+
+    [Test]
+    public async Task ReviewReservationHistoryIsPagedAndLayoutContainsOnlyItsInstant()
+    {
+        for (var i = 0; i < 5; i++)
+        {
+            var old = await Send(Admin, HttpMethod.Post, $"/racks/{DemoIds.RackOne}/reservations", Window(21));
+            await Send(Admin, HttpMethod.Post, $"/rack-reservations/{Id(old)}/cancel");
+        }
+        await Send(Admin, HttpMethod.Post, $"/racks/{DemoIds.RackOne}/reservations", Window(1));
+        await Send(Admin, HttpMethod.Post, $"/racks/{DemoIds.RackOne}/reservations", Window(11, from: DateTimeOffset.UtcNow.AddDays(1), until: DateTimeOffset.UtcNow.AddDays(2)));
+        var layout = await Send(Admin, HttpMethod.Get, $"/racks/{DemoIds.RackOne}/layout");
+        Assert.That(layout.GetProperty("reservations").GetArrayLength(), Is.EqualTo(1));
+        Assert.That(layout.GetProperty("capacity").GetProperty("reservedU").GetInt32(), Is.EqualTo(4));
+        var history = await Send(Admin, HttpMethod.Get, $"/racks/{DemoIds.RackOne}/reservations?page=1&pageSize=2");
+        Assert.That(history.GetProperty("total").GetInt32(), Is.EqualTo(7));
+        Assert.That(history.GetProperty("items").GetArrayLength(), Is.EqualTo(2));
+        await Error(Admin, HttpMethod.Get, $"/racks/{DemoIds.RackOne}/reservations?pageSize=101", null, HttpStatusCode.UnprocessableEntity, "PAGINATION_INVALID");
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task ReviewTargetPickerSkipsRestrictedRacksBeforeApplyingTheLimit(bool restricted)
+    {
+        var zone = await Send(Admin, HttpMethod.Post, $"/rooms/{RoomId}/zones", new
+        {
+            code = "LOCKED",
+            name = "Locked zone",
+            purpose = "IT"
+        });
+        var zoneId = Id(zone);
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PyxisDbContext>();
+            db.Racks.AddRange(Enumerable.Range(0, 101).Select(i => new Pyxis.Domain.Racks.Rack(zoneId, $"AA-{i:D3}", "Restricted rack", 42, null)));
+            await db.SaveChangesAsync();
+        }
+        if (restricted)
+            await Send(Admin, HttpMethod.Put, $"/zones/{zoneId}/access-policy", new
+            {
+                accessClass = "Controlled",
+                allowedRoles = "InfrastructureAdmin",
+                version = 1
+            });
+        else
+            await Send(Admin, HttpMethod.Post, $"/zones/{zoneId}/deactivate", new
+            {
+                version = 1
+            });
+        using var technician = Client("technician");
+        var targets = await Send(technician, HttpMethod.Get, "/assets/placement-targets");
+        Assert.That(targets.EnumerateArray().Any(x => Id(x) == DemoIds.RackOne), Is.True);
+        Assert.That(targets.GetArrayLength(), Is.LessThanOrEqualTo(100));
+        Assert.That(targets.EnumerateArray().Any(x => x.GetProperty("zoneCode").GetString() == "LOCKED"), Is.False);
+    }
+
+    [TestCase(1)]
+    [TestCase(7)]
+    [TestCase(9)]
+    public async Task ReservationRetriesAcceptSubMicrosecondInputPrecision(int finalTick)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var from = new DateTimeOffset(now.Ticks - now.Ticks % 10 + finalTick, TimeSpan.Zero);
+        var body = Window(from: from, until: from.AddHours(1));
+        var first = await Send(Admin, HttpMethod.Post, $"/racks/{DemoIds.RackOne}/reservations", body);
+        var retry = await Send(Admin, HttpMethod.Post, $"/racks/{DemoIds.RackOne}/reservations", body);
+        Assert.That(Id(retry), Is.EqualTo(Id(first)));
+    }
+
+    [Test]
+    public async Task PurposeChangesValidateAssetsAfterTheFirstInventoryPage()
+    {
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PyxisDbContext>();
+            db.Racks.AddRange(Enumerable.Range(0, 101).Select(i => new Pyxis.Domain.Racks.Rack(ZoneId, $"AA-{i:D3}", "Paged rack", 42, null)));
+            await db.SaveChangesAsync();
+        }
+        await Send(Admin, HttpMethod.Post, $"/racks/{DemoIds.RackOne}/placements", new
+        {
+            assetId = AssetA,
+            startU = 11,
+            reservationId = (Guid?)null
+        });
+        await Error(Admin, HttpMethod.Put, $"/zones/{ZoneId}", new
+        {
+            name = "Zone",
+            purpose = "Network",
+            environmentalClass = "General",
+            temperatureMinC = (decimal?)null,
+            temperatureMaxC = (decimal?)null,
+            humidityMinPct = (decimal?)null,
+            humidityMaxPct = (decimal?)null,
+            version = 1
+        }, HttpStatusCode.Conflict, "ZONE_PURPOSE_INCOMPATIBLE");
+        Assert.That((await Send(Admin, HttpMethod.Get, $"/zones/{ZoneId}")).GetProperty("purpose").GetString(), Is.EqualTo("IT"));
+    }
+
 }

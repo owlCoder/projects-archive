@@ -26,6 +26,9 @@ public readonly record struct TimeWindow
     {
         Text.Utc(fromUtc);
         Text.Utc(untilUtc);
+        // PostgreSQL timestamps have microsecond precision; canonicalize before validation and retries.
+        fromUtc = new DateTimeOffset(fromUtc.Ticks - fromUtc.Ticks % 10, TimeSpan.Zero);
+        untilUtc = new DateTimeOffset(untilUtc.Ticks - untilUtc.Ticks % 10, TimeSpan.Zero);
         if (untilUtc <= fromUtc)
             throw new RuleViolation("RESERVATION_WINDOW_INVALID", "Until must be after From.");
         FromUtc = fromUtc;

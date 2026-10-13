@@ -31,7 +31,7 @@ public class PolicyTests
     [Test]
     public async Task UnavailableInventoryIsNotAClaimOfAnEmptyInventory()
     {
-        var result = await new UnavailableZoneInventoryReader().Read(Guid.NewGuid(), default);
+        var result = await new UnavailableZoneInventoryReader().Read(Guid.NewGuid(), 1, 50, default);
         Assert.That(result.DataCompleteness, Is.EqualTo("NotAvailable"));
     }
     [TestCase(0, 50)]

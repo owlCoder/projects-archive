@@ -78,4 +78,19 @@ public class RulesTests
         Assert.That(ranked[0].StartU, Is.EqualTo(1));
         Assert.That(ranked.Select(x => x.StartU), Is.EqualTo(RackRules.RankPositions(42, 4, 120, [], []).Select(x => x.StartU)));
     }
+    [Test]
+    public void ReservationWindowsHaveStableMicrosecondPrecision()
+    {
+        var from = DateTimeOffset.Parse("2026-10-13T00:00:00.1234567Z");
+        var window = new TimeWindow(from, from.AddHours(1));
+        Assert.That(window.FromUtc, Is.EqualTo(DateTimeOffset.Parse("2026-10-13T00:00:00.123456Z")));
+        Assert.That(window.UntilUtc, Is.EqualTo(DateTimeOffset.Parse("2026-10-13T01:00:00.123456Z")));
+    }
+    [Test]
+    public void WindowsShorterThanPersistenceResolutionCannotCollapseToAnEmptyInterval()
+    {
+        var from = DateTimeOffset.Parse("2026-10-13T00:00:00.1234561Z");
+        Assert.Throws<RuleViolation>(() => new TimeWindow(from, from.AddTicks(1)));
+    }
+
 }

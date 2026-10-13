@@ -431,6 +431,9 @@ namespace Pyxis.Database.Migrations
 
                     b.HasIndex("TenantId", "Status");
 
+                    b.HasIndex("RackId", "Status", "FromUtc", "UntilUtc")
+                        .HasDatabaseName("ix_reservation_active_window");
+
                     b.ToTable("rack_reservations", "racks", t =>
                         {
                             t.HasCheckConstraint("ck_reservation_owner", "(\"OwnerScope\" = 'Tenant' AND \"TenantId\" IS NOT NULL) OR (\"OwnerScope\" = 'Platform' AND \"TenantId\" IS NULL)");

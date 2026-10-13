@@ -26,7 +26,7 @@ Asset inventar je platform operativni katalog, zahteva assets:read/manage; tenan
 
 Migracija AssetsLifecycle prvo backfill-uje postojeće placement snapshot-e, pa dodaje FK. Nepoznati originalni tip ostaje Other i kod LEGACY-{uuid}; administrator može klasifikovati uređaj metadata editorom. Legacy ReceivedAtUtc preuzima poznati InstalledAtUtc kao migration fallback; to nije dokaz originalnog prijema. Ranija istorija se ne izmišlja. Test nadogradnje početne baze proverava očuvanje visine, mase, tenant-a i jedne fizičke lokacije.
 
-CSV transport je tipizovan JSON nakon lokalnog parsiranja; najviše 1 MB fajl, 100 redova; batch je atomaran. Komponente: najviše 100 po serveru, quantity 1–1024, slot unique po asset-u, serial unique kada postoji; izmene u Received/Maintenance. Inventar/istorija/RMA imaju bounded DB paging. Placement picker vraća najviše 100 aktivnih target rack-ova; veliki katalog i finije brave ostaju dokumentovan dug.
+CSV transport je tipizovan JSON nakon lokalnog parsiranja; najviše 1 MB fajl, 100 redova; batch je atomaran. Komponente: najviše 100 po serveru, quantity 1–1024, slot unique po asset-u, serial unique kada postoji; izmene u Received/Maintenance. Inventar/istorija/RMA imaju bounded DB paging. Placement picker skenira bounded candidate stranice i vraća najviše 100 autorizovanih operativnih rack-ova posle ACL/parent filtera; finije brave i bulk capacity projection ostaju dokumentovan dug.
 
 ## Dokaz
 

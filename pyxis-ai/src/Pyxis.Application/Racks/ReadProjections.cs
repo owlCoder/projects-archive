@@ -9,7 +9,7 @@ public static class RackProjection
     public static async Task<RackLayoutDto> Layout(Rack rack, IRacksRepository repo, DateTimeOffset atUtc, CancellationToken ct, bool parentOperational = true, IAssetCatalogPort? assets = null)
     {
         var placements = await repo.Placements(rack.Id, ct);
-        var reservations = await repo.Reservations(rack.Id, ct);
+        var reservations = await repo.CurrentReservations(rack.Id, atUtc, ct);
         var names = new Dictionary<Guid, string>();
         if (assets is not null)
         {
@@ -69,9 +69,11 @@ public sealed class UnavailableSiteCapacityReader : ISiteCapacityReader
 }
 public sealed class ZoneInventoryReader(IRacksRepository repo, IAssetCatalogPort assets) : IZoneInventoryReader
 {
-    public async Task<ZoneInventoryDto> Read(Guid zoneId, CancellationToken ct)
+    public async Task<ZoneInventoryDto> Read(Guid zoneId, int page, int size, CancellationToken ct)
     {
-        var racks = await repo.Racks(zoneId, ct);
+        Mapping.Page(Array.Empty<int>(), page, size);
+        var selection = await repo.RackPage(zoneId, page, size, ct);
+        var racks = selection.Items;
         var placements = new List<PlacementDto>();
         var known = new List<AssetPlacementContract>();
         foreach (var rack in racks)
@@ -82,15 +84,15 @@ public sealed class ZoneInventoryReader(IRacksRepository repo, IAssetCatalogPort
             {
                 var asset = await assets.Find(p.AssetId, ct);
                 if (asset is null)
-                    return new(racks.Select(x => x.Dto()).ToArray(), placements, known, "Partial");
+                    return new(racks.Select(x => x.Dto()).ToArray(), placements, known, "Partial", page, size, selection.Total);
                 known.Add(asset);
             }
-            catch (AppFault error) when (error.Error.Kind == ErrorKind.Unavailable) { return new(racks.Select(x => x.Dto()).ToArray(), placements, known, "Partial"); }
+            catch (AppFault error) when (error.Error.Kind == ErrorKind.Unavailable) { return new(racks.Select(x => x.Dto()).ToArray(), placements, known, "Partial", page, size, selection.Total); }
         }
-        return new(racks.Select(x => x.Dto()).ToArray(), placements, known, "Complete");
+        return new(racks.Select(x => x.Dto()).ToArray(), placements, known, "Complete", page, size, selection.Total);
     }
 }
 public sealed class UnavailableZoneInventoryReader : IZoneInventoryReader
 {
-    public Task<ZoneInventoryDto> Read(Guid zoneId, CancellationToken ct) => Task.FromResult(new ZoneInventoryDto([], [], [], "NotAvailable"));
+    public Task<ZoneInventoryDto> Read(Guid zoneId, int page, int size, CancellationToken ct) => Task.FromResult(new ZoneInventoryDto([], [], [], "NotAvailable", page, size));
 }

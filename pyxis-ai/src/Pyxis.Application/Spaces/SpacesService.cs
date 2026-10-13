@@ -99,9 +99,14 @@ public sealed class SpacesService(ISpacesRepository repo, ISiteOperationalPolicy
         var purpose = Text.EnumValue<Purpose>(input.Purpose, "ZONE_PURPOSE_INVALID");
         if (purpose != zone.Purpose)
         {
-            var current = await inventory.Read(id, token);
-            Flow.Require(current.DataCompleteness == "Complete", "INVENTORY_UNAVAILABLE", "Cannot validate existing assets.", ErrorKind.Unavailable);
-            Flow.Require(current.Assets.All(x => x.AllowedZonePurposes.Contains(purpose.ToString())), "ZONE_PURPOSE_INCOMPATIBLE", "Existing assets are incompatible with this purpose.");
+            for (var page = 1; ; page++)
+            {
+                var current = await inventory.Read(id, page, 100, token);
+                Flow.Require(current.DataCompleteness == "Complete" && current.TotalRacks.HasValue, "INVENTORY_UNAVAILABLE", "Cannot validate existing assets.", ErrorKind.Unavailable);
+                Flow.Require(current.Assets.All(x => x.AllowedZonePurposes.Contains(purpose.ToString())), "ZONE_PURPOSE_INCOMPATIBLE", "Existing assets are incompatible with this purpose.");
+                if ((long)page * 100 >= current.TotalRacks!.Value)
+                    break;
+            }
         }
         var limits = new EnvironmentLimits(input.TemperatureMinC, input.TemperatureMaxC, input.HumidityMinPct, input.HumidityMaxPct);
         zone.Update(input.Name, purpose, input.EnvironmentalClass, limits, input.Version);
@@ -144,17 +149,13 @@ public sealed class SpacesService(ISpacesRepository repo, ISiteOperationalPolicy
     public Task<Result<ZoneInventoryDto>> Inventory(Guid id, int page, int size, CancellationToken ct) => Flow.Run(async () =>
     {
         var actor = Require("infrastructure:read");
+        Mapping.Page(Array.Empty<int>(), page, size);
         var zone = Flow.Found(await repo.Zone(id, ct));
         ZoneAccess(actor, zone);
         await zones.Read(id, ct);
         return await work.Read(async token =>
         {
-            var data = await inventory.Read(id, token);
-            var racks = Mapping.Page(data.Racks.OrderBy(x => x.Code), page, size);
-            var ids = racks.Items.Select(x => x.Id).ToHashSet();
-            var placements = data.Placements.Where(x => ids.Contains(x.RackId)).ToArray();
-            var assetIds = placements.Select(x => x.AssetId).ToHashSet();
-            return new ZoneInventoryDto(racks.Items, placements, data.Assets.Where(x => assetIds.Contains(x.AssetId)).ToArray(), data.DataCompleteness, page, size, data.DataCompleteness == "NotAvailable" ? null : racks.Total);
+            return await inventory.Read(id, page, size, token);
         }, ct);
     });
     public Task<Result<IReadOnlyList<ExpansionDto>>> Expansions(Guid buildingId, CancellationToken ct) => Flow.Run<IReadOnlyList<ExpansionDto>>(async () =>

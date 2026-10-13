@@ -3,7 +3,10 @@ namespace Pyxis.Application.Racks;
 
 public interface IRacksRepository
 {
-    Task<List<Rack>> TargetRacks(int limit, CancellationToken ct);
+    Task<List<Rack>> TargetRacks(int page, int size, CancellationToken ct);
+    Task<(IReadOnlyList<Rack> Items, int Total)> RackPage(Guid zoneId, int page, int size, CancellationToken ct);
+    Task<List<RackReservation>> CurrentReservations(Guid rackId, DateTimeOffset atUtc, CancellationToken ct);
+    Task<(IReadOnlyList<RackReservation> Items, int Total)> ReservationPage(Guid? rackId, Guid? tenantId, int page, int size, CancellationToken ct);
     Task<Rack?> Rack(Guid id, CancellationToken ct);
     Task<List<Rack>> Racks(Guid zoneId, CancellationToken ct);
     Task<List<Rack>> RacksForZones(IReadOnlyList<Guid> zoneIds, CancellationToken ct);
@@ -11,7 +14,6 @@ public interface IRacksRepository
     Task<RackReservation?> Reservation(Guid id, CancellationToken ct);
     Task<RackReservation?> OwnReservation(Guid id, Guid tenantId, CancellationToken ct);
     Task<RackReservation?> ReservationByKey(Guid actorId, string key, CancellationToken ct);
-    Task<List<RackReservation>> OwnReservations(Guid tenantId, CancellationToken ct);
     Task<List<RackPlacement>> Placements(Guid rackId, CancellationToken ct);
     Task<RackPlacement?> Placement(Guid id, CancellationToken ct);
     Task<RackPlacement?> OwnPlacement(Guid id, Guid tenantId, CancellationToken ct);

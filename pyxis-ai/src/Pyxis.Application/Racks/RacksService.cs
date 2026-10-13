@@ -42,20 +42,35 @@ public sealed class RacksService(IRacksRepository repo, IZonePlacementPolicy zon
     public Task<Result<IReadOnlyList<PlacementTargetDto>>> Targets(CancellationToken ct) => Flow.Run<IReadOnlyList<PlacementTargetDto>>(async () =>
     {
         var actor = Require("infrastructure:read");
-        var result = new List<PlacementTargetDto>();
-        foreach (var rack in await repo.TargetRacks(100, ct))
+        return await work.Read(async token =>
         {
-            var zone = await zones.Read(rack.ZoneId, ct);
-            try
+            var result = new List<PlacementTargetDto>();
+            for (var page = 1; result.Count < 100; page++)
             {
-                actor.ZoneAccess(zone.AccessClass, zone.RequiredPermission, zone.AllowedRoles);
+                var batch = await repo.TargetRacks(page, 100, token);
+                var cache = new Dictionary<Guid, ZoneReadContract>();
+                foreach (var rack in batch)
+                {
+                    if (!cache.TryGetValue(rack.ZoneId, out var zone))
+                        cache[rack.ZoneId] = zone = await zones.Read(rack.ZoneId, token);
+                    if (!zone.IsPlacementAllowed)
+                        continue;
+                    try
+                    {
+                        actor.ZoneAccess(zone.AccessClass, zone.RequiredPermission, zone.AllowedRoles);
+                    }
+                    catch (AppFault error) when (error.Error.Kind == ErrorKind.Forbidden) { continue; }
+                    result.Add(new(rack.Id, rack.Code, zone.SiteCode, zone.ZoneCode, $"{zone.SiteCode} / {zone.ZoneCode} / {rack.Code}"));
+                    if (result.Count == 100)
+                        break;
+                }
+                if (batch.Count < 100)
+                    break;
             }
-            catch (AppFault) { continue; }
-            if (zone.IsPlacementAllowed)
-                result.Add(new(rack.Id, rack.Code, zone.SiteCode, zone.ZoneCode, $"{zone.SiteCode} / {zone.ZoneCode} / {rack.Code}"));
-        }
-        return result;
+            return (IReadOnlyList<PlacementTargetDto>)result;
+        }, ct);
     });
+
     public Task<Result<RackDto>> Get(Guid id, CancellationToken ct) => Flow.Run(async () =>
     {
         var actor = Require("infrastructure:read");
@@ -109,17 +124,27 @@ public sealed class RacksService(IRacksRepository repo, IZonePlacementPolicy zon
         var layout = await Layout(id, atUtc, ct);
         return layout.IsSuccess ? Result<CapacityDto>.Success(layout.Value.Capacity) : Result<CapacityDto>.Failure(layout.Error!);
     }
-    public Task<Result<IReadOnlyList<ReservationDto>>> Reservations(Guid rackId, CancellationToken ct) => Flow.Run<IReadOnlyList<ReservationDto>>(async () =>
+    public Task<Result<Page<ReservationDto>>> Reservations(Guid rackId, int page, int size, CancellationToken ct) => Flow.Run(async () =>
     {
         var actor = Require("infrastructure:read");
-        var rack = Flow.Found(await repo.Rack(rackId, ct));
-        await Zone(rack.ZoneId, actor, false, ct);
-        return (await repo.Reservations(rackId, ct)).Select(x => x.Dto()).ToArray();
+        Mapping.Page(Array.Empty<int>(), page, size);
+        return await work.Read(async token =>
+        {
+            var rack = Flow.Found(await repo.Rack(rackId, token));
+            await Zone(rack.ZoneId, actor, false, token);
+            var selection = await repo.ReservationPage(rackId, null, page, size, token);
+            return new Page<ReservationDto>(selection.Items.Select(x => x.Dto()).ToArray(), page, size, selection.Total);
+        }, ct);
     });
     public Task<Result<Page<ReservationDto>>> OwnReservations(int page, int size, CancellationToken ct) => Flow.Run(async () =>
     {
         var tenantId = actors.Current.RequireTenant();
-        return Mapping.Page((await repo.OwnReservations(tenantId, ct)).OrderBy(x => x.FromUtc).Select(x => x.Dto()), page, size);
+        Mapping.Page(Array.Empty<int>(), page, size);
+        return await work.Read(async token =>
+        {
+            var selection = await repo.ReservationPage(null, tenantId, page, size, token);
+            return new Page<ReservationDto>(selection.Items.Select(x => x.Dto()).ToArray(), page, size, selection.Total);
+        }, ct);
     });
     public Task<Result<ReservationDto>> OwnReservation(Guid id, CancellationToken ct) => Flow.Run(async () =>
     {

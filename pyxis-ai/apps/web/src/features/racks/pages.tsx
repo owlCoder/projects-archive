@@ -31,6 +31,10 @@ export function RackPage() {
   const [formTime] = useState(Date.now);
   const { id } = useParams();
   const [at, setAt] = useState('');
+  const [reservationPage, setReservationPage] = useState(1);
+  const history = useApi<PageOfReservationDto>(
+    id ? `/racks/${id}/reservations?page=${reservationPage}&pageSize=25` : undefined,
+  );
   const query = useApi<RackLayoutDto>(
     id ? `/racks/${id}/layout${at ? `?atUtc=${encodeURIComponent(utc(at))}` : ''}` : undefined,
   );
@@ -185,7 +189,8 @@ export function RackPage() {
             />
           </Panel>
           <Panel title="Rezervacije i budući prostor">
-            <table>
+            <ErrorNotice error={history.error} />
+            <table aria-label="Rezervacije rack-a">
               <thead>
                 <tr>
                   <th>U opseg</th>
@@ -195,7 +200,7 @@ export function RackPage() {
                 </tr>
               </thead>
               <tbody>
-                {layout.reservations.map((x) => (
+                {history.data?.items.map((x) => (
                   <tr key={x.id}>
                     <td>
                       U{x.startU}–U{x.startU + x.heightU - 1}
@@ -231,6 +236,25 @@ export function RackPage() {
                 ))}
               </tbody>
             </table>
+            {history.data && (
+              <div className="pagination">
+                <button
+                  disabled={reservationPage === 1}
+                  onClick={() => setReservationPage((page) => page - 1)}
+                >
+                  Prethodna stranica rezervacija
+                </button>
+                <span>
+                  Stranica {reservationPage} · {history.data.total} rezervacija
+                </span>
+                <button
+                  disabled={reservationPage * 25 >= history.data.total}
+                  onClick={() => setReservationPage((page) => page + 1)}
+                >
+                  Sledeća stranica rezervacija
+                </button>
+              </div>
+            )}
             <ActionForm
               collapsible
               title="Nova U rezervacija"

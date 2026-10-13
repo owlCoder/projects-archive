@@ -19,6 +19,7 @@ internal static class RacksModel
         reservation.HasIndex(x => new { x.ActorId, x.RequestKey }).IsUnique().HasDatabaseName("uq_reservation_request_key");
         reservation.HasIndex(x => new { x.TenantId, x.Status });
         reservation.HasIndex(x => new { x.RackId, x.StartU });
+        reservation.HasIndex(x => new { x.RackId, x.Status, x.FromUtc, x.UntilUtc }).HasDatabaseName("ix_reservation_active_window");
         reservation.Property(x => x.Status).HasConversion<string>().HasMaxLength(40);
         reservation.Property(x => x.OwnerScope).HasConversion<string>().HasMaxLength(40);
         reservation.Property(x => x.RequestKey).HasMaxLength(100);

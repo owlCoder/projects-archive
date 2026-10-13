@@ -182,13 +182,18 @@ test('all three modules: site → building → room → zone → rack → reserv
     { 'Početni U rezervacije': '11', 'Visina rezervacije (U)': '4' },
     'Rezerviši U prostor',
   );
-  const reservations = await api(request, `/racks/${racks[0].id}/reservations`, undefined, 'GET');
+  const reservationPage = await api(
+    request,
+    `/racks/${racks[0].id}/reservations`,
+    undefined,
+    'GET',
+  );
   await select(page, 'Instalacija opreme', 'Asset opreme', 'a0000000-0000-0000-0000-000000000001');
   await select(
     page,
     'Instalacija opreme',
     'Rezervacija za instalaciju (opciono)',
-    reservations[0].id,
+    reservationPage.items[0].id,
   );
   await fill(page, 'Instalacija opreme', { 'Početni U instalacije': '11' }, 'Instaliraj opremu');
   await expect(page.getByRole('table', { name: 'Vertikalni U raspored' })).toContainText('Zauzeto');

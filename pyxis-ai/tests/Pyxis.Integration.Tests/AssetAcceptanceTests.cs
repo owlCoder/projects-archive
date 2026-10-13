@@ -359,6 +359,9 @@ public sealed class AssetAcceptanceTests : ApiFixture
         Assert.That(migrated.OwnerTenantId, Is.EqualTo(DemoIds.TenantA));
         Assert.That(migrated.Status, Is.EqualTo(Pyxis.Domain.Assets.LifecycleStatus.Installed));
         Assert.That(await db.Placements.CountAsync(), Is.EqualTo(1));
+        await using var upgradedFactory = new ApiFactory(builder.ConnectionString);
+        using var upgraded = Client("infra-admin", upgradedFactory);
+        await Error(upgraded, HttpMethod.Post, "/assets", Receive("LEGACY-" + assetId.ToString("N"), null), HttpStatusCode.Conflict, "ASSET_CODE_EXISTS");
     }
 
     [Test]
