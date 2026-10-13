@@ -17,3 +17,18 @@ secrets.json
 # Test artifacts
 TestResults/
 coverage/
+
+# Frontend / local tooling
+node_modules/
+dist/
+.local/
+playwright-report/
+test-results/
+.DS_Store
+*.log
+
+# Preserve reproducible npm and NuGet lockfiles
+
+# Python script bytecode
+__pycache__/
+*.pyc

@@ -1,0 +1,30 @@
+using Pyxis.Contracts;
+using Pyxis.Application.Racks;
+namespace Pyxis.Api.Endpoints;
+
+public static class RacksEndpoints
+{
+    public static void MapRacks(this RouteGroupBuilder api)
+    {
+        api.MapGet("/zones/{id:guid}/racks", async (RacksService s, Guid id, CancellationToken ct) => (await s.List(id, ct)).Http()).Produces<IReadOnlyList<RackDto>>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/zones/{id:guid}/racks", async (RacksService s, Guid id, RackInput input, CancellationToken ct) => (await s.Create(id, input, ct)).Http()).Produces<RackDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapGet("/racks/{id:guid}", async (RacksService s, Guid id, CancellationToken ct) => (await s.Get(id, ct)).Http()).Produces<RackDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPut("/racks/{id:guid}", async (RacksService s, Guid id, RackInput input, CancellationToken ct) => (await s.Update(id, input, ct)).Http()).Produces<RackDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapGet("/racks/{id:guid}/layout", async (RacksService s, Guid id, DateTimeOffset? atUtc, CancellationToken ct) => (await s.Layout(id, atUtc, ct)).Http()).Produces<RackLayoutDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapGet("/racks/{id:guid}/occupancy", async (RacksService s, Guid id, DateTimeOffset? atUtc, CancellationToken ct) => (await s.Occupancy(id, atUtc, ct)).Http()).Produces<CapacityDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapGet("/racks/{id:guid}/reservations", async (RacksService s, Guid id, CancellationToken ct) => (await s.Reservations(id, ct)).Http()).Produces<IReadOnlyList<ReservationDto>>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/racks/{id:guid}/reservations", async (RacksService s, Guid id, ReservationInput input, CancellationToken ct) => (await s.Reserve(id, input, ct)).Http()).Produces<ReservationDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/rack-reservations/{id:guid}/cancel", async (RacksService s, Guid id, CancellationToken ct) => (await s.Cancel(id, false, ct)).Http()).Produces<ReservationDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/racks/{id:guid}/placements", async (RacksService s, Guid id, PlacementInput input, CancellationToken ct) => (await s.Install(id, input, ct)).Http()).Produces<PlacementDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/rack-placements/{id:guid}/move", async (RacksService s, Guid id, MoveInput input, CancellationToken ct) => (await s.Move(id, input, false, ct)).Http()).Produces<PlacementDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapGet("/racks/{id:guid}/placement-suggestions", async (RacksService s, Guid id, Guid assetId, CancellationToken ct) => (await s.Suggestions(id, assetId, ct)).Http()).Produces<IReadOnlyList<SuggestionDto>>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapGet("/my/rack-reservations", async (RacksService s, int? page, int? pageSize, CancellationToken ct) => (await s.OwnReservations(page ?? 1, pageSize ?? 50, ct)).Http()).Produces<Page<ReservationDto>>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/my/rack-reservations", async (RacksService s, OwnReservationInput input, CancellationToken ct) => (await s.ReserveOwn(input, ct)).Http()).Produces<ReservationDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapGet("/my/rack-reservations/{id:guid}", async (RacksService s, Guid id, CancellationToken ct) => (await s.OwnReservation(id, ct)).Http()).Produces<ReservationDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/my/rack-reservations/{id:guid}/cancel", async (RacksService s, Guid id, CancellationToken ct) => (await s.Cancel(id, true, ct)).Http()).Produces<ReservationDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/my/rack-reservations/{id:guid}/fulfil", async (RacksService s, Guid id, FulfilInput input, CancellationToken ct) => (await s.FulfilOwn(id, input, ct)).Http()).Produces<PlacementDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/my/rack-placements/{id:guid}/move", async (RacksService s, Guid id, MoveInput input, CancellationToken ct) => (await s.Move(id, input, true, ct)).Http()).Produces<PlacementDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/racks/{id:guid}/activate", async (RacksService s, Guid id, VersionInput input, CancellationToken ct) => (await s.Status(id, true, input.Version, ct)).Http()).Produces<RackDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+        api.MapPost("/racks/{id:guid}/deactivate", async (RacksService s, Guid id, VersionInput input, CancellationToken ct) => (await s.Status(id, false, input.Version, ct)).Http()).Produces<RackDto>().ProducesProblem(422).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).ProducesProblem(503);
+    }
+}

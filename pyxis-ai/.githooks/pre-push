@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+while read local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = refs/heads/main ]; then
+    echo 'Direct pushes to main are disabled. Use a feature branch and Pull Request.' >&2
+    exit 1
+  fi
+done
+python3 scripts/dev/check.py full
+python3 scripts/dev/review.py --base origin/main

@@ -1,0 +1,7 @@
+{
+  "description": "PYXIS repository checks; hook definitions require trust in Codex /hooks.",
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/dev/agent_hook.py\" session-start", "timeout": 10 }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "python3 \"$(git rev-parse --show-toplevel)/scripts/dev/agent_hook.py\" stop", "timeout": 120 }] }]
+  }
+}

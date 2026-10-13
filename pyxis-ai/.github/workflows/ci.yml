@@ -1,0 +1,31 @@
+name: PYXIS quality
+on:
+  pull_request:
+  push:
+    branches: [main, 'feature/**']
+permissions:
+  contents: read
+concurrency:
+  group: pyxis-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '24'
+          cache: npm
+      - run: python3 scripts/dev/setup.py
+      - run: dotnet tool restore
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: python3 scripts/dev/check.py full
+      - name: Stop only PYXIS test resources
+        if: always()
+        run: docker ps -a --filter 'name=pyxis-e2e-' --format '{{.ID}}' | xargs -r docker rm -f

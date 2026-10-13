@@ -1,0 +1,19 @@
+{
+  "name": "pyxis-ai",
+  "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=24.15.0 <25",
+    "npm": ">=11"
+  },
+  "scripts": {
+    "dev": "python3 scripts/dev/run.py start",
+    "stop": "python3 scripts/dev/run.py stop",
+    "check": "python3 scripts/dev/check.py fast",
+    "check:full": "python3 scripts/dev/check.py full",
+    "review": "python3 scripts/dev/review.py --uncommitted",
+    "hooks:install": "python3 scripts/dev/install_hooks.py"
+  }
+}
