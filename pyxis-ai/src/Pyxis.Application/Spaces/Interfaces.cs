@@ -20,4 +20,7 @@ public interface IZonePlacementPolicy
     Task<ZoneReadContract> Read(Guid zoneId, CancellationToken ct);
     Task<IReadOnlyList<Guid>> ZoneIdsForSite(Guid siteId, CancellationToken ct);
 }
-public interface IZoneInventoryReader { Task<ZoneInventoryDto> Read(Guid zoneId, CancellationToken ct); }
+public interface IZoneInventoryReader
+{
+    Task<ZoneInventoryDto> Read(Guid zoneId, CancellationToken ct);
+}

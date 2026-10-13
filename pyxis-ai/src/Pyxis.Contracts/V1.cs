@@ -17,10 +17,10 @@ public sealed record CapacityDto(int? TotalRackU, int? OccupiedU, int? ReservedU
 public sealed record URowDto(int U, string State, Guid? ReferenceId, string Label);
 public sealed record RackLayoutDto(RackDto Rack, CapacityDto Capacity, IReadOnlyList<URowDto> Rows, IReadOnlyList<PlacementDto> Placements, IReadOnlyList<ReservationDto> Reservations);
 public sealed record SuggestionDto(int StartU, int HeightU, decimal Score, string Reason);
-public sealed record AssetPlacementContract(Guid AssetId, string Name, int HeightU, decimal? WeightKg, IReadOnlyList<string> AllowedZonePurposes, string LifecycleStatus, Guid? OwnerTenantId);
+public sealed record AssetPlacementContract(Guid AssetId, string Name, int HeightU, decimal? WeightKg, IReadOnlyList<string> AllowedZonePurposes, string LifecycleStatus, Guid? OwnerTenantId, bool CanInstallNew = true);
 public sealed record ZoneInventoryDto(IReadOnlyList<RackDto> Racks, IReadOnlyList<PlacementDto> Placements, IReadOnlyList<AssetPlacementContract> Assets, string DataCompleteness, int PageNumber = 1, int PageSize = 50, int? TotalRacks = null);
-public sealed record SiteReadContract(Guid SiteId, Guid BuildingId, string Status, bool IsPlacementAllowed);
-public sealed record ZoneReadContract(Guid ZoneId, Guid RoomId, Guid SiteId, string Purpose, bool IsPlacementAllowed, string ErrorCode, string AccessClass, string RequiredPermission, string AllowedRoles);
+public sealed record SiteReadContract(Guid SiteId, Guid BuildingId, string Status, bool IsPlacementAllowed, string SiteCode = "", string SiteName = "");
+public sealed record ZoneReadContract(Guid ZoneId, Guid RoomId, Guid SiteId, string Purpose, bool IsPlacementAllowed, string ErrorCode, string AccessClass, string RequiredPermission, string AllowedRoles, string SiteCode = "", string ZoneCode = "", string ZoneName = "");
 public sealed record IdentityRefDto(Guid Id, string DisplayName, bool IsActive) : IResourceDto;
 public sealed record SiteInput(string Code, string Name, string Address, Guid RegionId, long Version = 1);
 public sealed record NamedInput(string Code, string Name);
@@ -41,4 +41,10 @@ public sealed record PlacementInput(Guid AssetId, int StartU, Guid? ReservationI
 public sealed record FulfilInput(Guid AssetId);
 public sealed record MoveInput(Guid TargetRackId, int TargetStartU);
 
-public interface IResourceDto { Guid Id { get; } }
+public interface IResourceDto
+{
+    Guid Id
+    {
+        get;
+    }
+}

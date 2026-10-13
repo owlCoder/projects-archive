@@ -18,3 +18,5 @@ U ordering. Record actual review findings with file/line and reproducible conseq
 Use `python3 scripts/dev/review.py --uncommitted` for local changes, or `--base origin/main`
 for a committed feature branch. This calls the installed Codex reviewer. A zero CLI
 exit code is not proof that findings were resolved or that a human approved the PR.
+
+For R1-04, verify atomic lifecycle/placement/history/audit, unique serial and bulk rollback, server component state rules, RMA release and explicit reinstallation. Use the added story/plan documents and preserve the original root AGENTS source copy. UI references are documented in docs/design/ui-reference.md.

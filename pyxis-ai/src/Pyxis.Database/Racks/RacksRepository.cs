@@ -6,6 +6,7 @@ namespace Pyxis.Database.Racks;
 
 public sealed class RacksRepository(PyxisDbContext db) : IRacksRepository
 {
+    public Task<List<Rack>> TargetRacks(int limit, CancellationToken ct) => db.Racks.Where(x => x.IsActive).OrderBy(x => x.Code).ThenBy(x => x.Id).Take(limit).ToListAsync(ct);
     public Task<Rack?> Rack(Guid id, CancellationToken ct) => db.Racks.FirstOrDefaultAsync(x => x.Id == id, ct);
     public Task<List<Rack>> Racks(Guid id, CancellationToken ct) => db.Racks.Where(x => x.ZoneId == id).OrderBy(x => x.Code).ToListAsync(ct);
     public Task<List<Rack>> RacksForZones(IReadOnlyList<Guid> ids, CancellationToken ct) => db.Racks.Where(x => ids.Contains(x.ZoneId)).ToListAsync(ct);
@@ -21,4 +22,5 @@ public sealed class RacksRepository(PyxisDbContext db) : IRacksRepository
     public void Add(Rack value) => db.Racks.Add(value);
     public void Add(RackReservation value) => db.Reservations.Add(value);
     public void Add(RackPlacement value) => db.Placements.Add(value);
+    public void Remove(RackPlacement value) => db.Placements.Remove(value);
 }

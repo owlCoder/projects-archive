@@ -38,7 +38,7 @@ export function SitesPage() {
   const canManage = usePermissions().includes('infrastructure:manage');
   return (
     <>
-      <Header eyebrow="R1-01 · Lokacije i objekti" title="Lokacije data centra">
+      <Header eyebrow="Infrastruktura / Lokacije" title="Lokacije data centra">
         <Tag>{sites.data?.total ?? '—'} lokacije</Tag>
       </Header>
       <div className="filters">
@@ -82,21 +82,38 @@ export function SitesPage() {
         }}
       />
       {sites.isLoading && <Loading />}
-      <div className="site-grid">
-        {sites.data?.items.map((site) => (
-          <Link key={site.id} className="site-card" to={`/sites/${site.id}`}>
-            <div className="card-foot">
-              <span className="code">{site.code}</span>
-              <Tag>{site.status}</Tag>
-            </div>
-            <h2>{site.name}</h2>
-            <p>{site.address}</p>
-            <div className="card-foot">
-              <span>{regions.data?.find((r) => r.id === site.regionId)?.name ?? '—'}</span>
-              <Tag>{site.criticality}</Tag>
-            </div>
-          </Link>
-        ))}
+      <div className="table-frame">
+        <table aria-label="Lokacije data centra">
+          <thead>
+            <tr>
+              <th>Kod / lokacija</th>
+              <th>Status</th>
+              <th>Region</th>
+              <th>Adresa</th>
+              <th>Kritičnost</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sites.data?.items.map((site) => (
+              <tr key={site.id}>
+                <td>
+                  <Link className="record-link" to={`/sites/${site.id}`}>
+                    <span className="code">{site.code}</span>
+                    <strong>{site.name}</strong>
+                  </Link>
+                </td>
+                <td>
+                  <Tag>{site.status}</Tag>
+                </td>
+                <td>{regions.data?.find((r) => r.id === site.regionId)?.name ?? '—'}</td>
+                <td>{site.address}</td>
+                <td>
+                  <Tag>{site.criticality}</Tag>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
       {sites.data && (
         <div className="actions" aria-label="Stranice lokacija">
@@ -115,6 +132,7 @@ export function SitesPage() {
       {canManage && (
         <Panel title="Nova lokacija">
           <ActionForm
+            collapsible
             title="Kreiranje lokacije"
             submit="Kreiraj lokaciju"
             fields={[
@@ -146,6 +164,7 @@ function FacilityPanel({ facility, disabled }: { facility: FacilityDto; disabled
         empty="Nema objekata u kompleksu."
       />
       <ActionForm
+        collapsible
         title="Novi objekat"
         submit="Dodaj objekat"
         disabled={disabled}
@@ -211,6 +230,7 @@ export function SitePage() {
         <div>
           <Panel title="Podaci lokacije">
             <ActionForm
+              collapsible
               key={site.version}
               title="Izmena lokacije"
               submit="Sačuvaj lokaciju"
@@ -229,6 +249,7 @@ export function SitePage() {
               onSubmit={(v) => command(`/sites/${id}`, 'PUT', { ...v, version: site.version })}
             />
             <ActionForm
+              collapsible
               key={`criticality-${site.version}`}
               title="Kritičnost lokacije"
               submit="Sačuvaj kritičnost"
@@ -271,6 +292,7 @@ export function SitePage() {
               ))}
             </ul>
             <ActionForm
+              collapsible
               title="Dodela odgovornosti"
               submit="Dodaj odgovornu osobu"
               disabled={!canManage}
@@ -298,6 +320,7 @@ export function SitePage() {
           <Panel title="Kompleksi i objekti">
             <ErrorNotice error={facilities.error} />
             <ActionForm
+              collapsible
               title="Novi kompleks"
               submit="Dodaj kompleks"
               disabled={!canManage}
@@ -329,6 +352,7 @@ export function SitePage() {
             ))}
           </div>
           <ActionForm
+            collapsible
             title="Nova verzija plana kontinuiteta"
             submit="Objavi novu verziju"
             fields={[
@@ -361,7 +385,7 @@ export function RegionsPage() {
   const canManage = usePermissions().includes('infrastructure:manage');
   return (
     <>
-      <Header eyebrow="R1-01 · Geografija" title="Geografski regioni" />
+      <Header eyebrow="Katalog / Geografski regioni" title="Geografski regioni" />
       <ErrorNotice error={regions.error} />
       <Panel title="Katalog regiona">
         <table>
@@ -393,6 +417,7 @@ export function RegionsPage() {
         </table>
         {canManage && (
           <ActionForm
+            collapsible
             title="Novi region"
             submit="Dodaj region"
             fields={[

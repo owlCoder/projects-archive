@@ -77,7 +77,11 @@ export function Crumbs({ items }: { items: Array<{ label: string; to: string }> 
   );
 }
 export function Tag({ children }: { children: ReactNode }) {
-  return <span className="tag">{children}</span>;
+  return (
+    <span className="tag" data-status={typeof children === 'string' ? children : undefined}>
+      {children}
+    </span>
+  );
 }
 export function Loading() {
   return (
@@ -142,12 +146,14 @@ export function ActionForm({
   submit,
   onSubmit,
   disabled = false,
+  collapsible = false,
 }: {
   title: string;
   fields: Field[];
   submit: string;
   onSubmit: (values: Record<string, string>) => Promise<unknown>;
   disabled?: boolean;
+  collapsible?: boolean;
 }) {
   const defaults = Object.fromEntries(fields.map((f) => [f.name, f.value ?? '']));
   const {
@@ -189,7 +195,7 @@ export function ActionForm({
       setFailure(error);
     }
   });
-  return (
+  const content = (
     <form aria-label={title} onSubmit={send} noValidate className="action-form">
       <fieldset disabled={disabled || isSubmitting}>
         <legend>{title}</legend>
@@ -247,6 +253,14 @@ export function ActionForm({
         </p>
       )}
     </form>
+  );
+  return collapsible ? (
+    <details className="form-disclosure">
+      <summary role="button">{title}</summary>
+      {content}
+    </details>
+  ) : (
+    content
   );
 }
 export function ActionButton({

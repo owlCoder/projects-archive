@@ -70,9 +70,8 @@ else:
         raise SystemExit(0)
     for port in (5031, 5173):
         with socket.socket() as probe:
-            try:
-                probe.bind(('127.0.0.1', port))
-            except OSError:
+            probe.settimeout(1)
+            if probe.connect_ex(('127.0.0.1', port)) == 0:
                 raise SystemExit(f'Port {port} is in use; refusing to replace an unknown service.')
     subprocess.run(['python3', 'scripts/dev/setup.py'], cwd=root, check=True)
     env = local_environment(root)
@@ -83,7 +82,7 @@ else:
     subprocess.run(['dotnet', 'build', 'apps/api', '-c', 'Release', '--verbosity', 'quiet'], cwd=root, check=True)
     dll = str(root / 'apps/api/bin/Release/net10.0/Pyxis.Api.dll')
     subprocess.run(['dotnet', dll, '--demo'], cwd=root / 'apps/api', env=env, check=True)
-    commands = [('api', ['dotnet', dll], root / 'apps/api', dll), ('web', ['node', str(root / 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5173', '--strictPort'], root / 'apps/web', 'vite/bin/vite.js')]
+    commands = [('api', ['dotnet', dll], root / 'apps/api', dll), ('web', ['node', str(root / 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '5173', '--strictPort'], root / 'apps/web', str(root / 'node_modules/vite/bin/vite.js'))]
     entries = []
     for name, command, cwd, marker in commands:
         log_path = local / f'{name}.log'

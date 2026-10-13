@@ -1,28 +1,29 @@
 # Stvarna verifikacija · 2026-10-13
 
-Komanda: `python3 scripts/dev/check.py full`, poslednji završen prolazan lokalni run u 09:50 (Europe/Belgrade); kanonski machine timestamp je u `.local/checks/latest.json`. Ne koristimo simulirane D oznake kao timestamps.
+Poslednji završen full gate: `python3 scripts/dev/check.py full`, od 2026-10-13T14:31:54Z do 14:32:51Z (16:32 Europe/Belgrade). Kanonska evidencija je .local/checks/latest-full.json; fast run ne prepisuje taj dokaz. Simulirani D dani nisu timestamps.
 
 | Provera | Stvarni rezultat |
 |---|---|
-| Locked NuGet restore, .NET format/build | PASS; build 0 warnings /0 errors |
-| Domain/Application/Contracts/Architecture | 20/12/3/4 passed |
-| PostgreSQL Testcontainers + WebApplicationFactory + JWT | 45 passed |
-| npm ci/lint/typecheck/Vite build | PASS |
-| React Vitest | 7 passed |
-| Playwright Chromium | 4 passed; 6.7 s |
-| Empty migration + idempotent baseline/demo seed | PASS u disposable PostgreSQL |
-| OpenAPI generated client consistency | PASS |
-| npm audit i NuGet transitive advisories | 0 prijavljenih ranjivosti |
-| Root AGENTS source comparison | cmp PASS, identičan dostavljenom PYXIS_AGENTS.md |
-| Repo skills schema validation | tri quick_validate provere PASS |
-| Git hooks | core.hooksPath=.githooks; native hooks trust još PENDING |
-| AI code review | GPT-5.5 review izvršen; četiri P2 nalaza potvrđena failing testovima i ispravljena. Ponovni review gate PENDING |
-| Remote CI / human approval | PENDING; lokalni prolaz nije udaljeni CI run |
+| Locked restore, format/build | PASS; .NET 0 warnings / 0 errors |
+| Domain / Application / Contracts / Architecture | 34 / 13 / 3 / 4 passed |
+| PostgreSQL integration + API/JWT/upgrade/race | 59 passed |
+| Ukupno .NET | 113 passed |
+| Prettier/lint/typecheck/Vite build | PASS |
+| React Vitest | 11 passed |
+| Playwright Chromium | 8 passed, 11.0 s; original 4 + nova 4 |
+| Empty migration, upgrade initial→Assets, idempotent seed | PASS u disposable PostgreSQL |
+| OpenAPI/TypeScript consistency | PASS |
+| npm audit / NuGet transitive advisories | 0 prijavljenih ranjivosti |
+| Root AGENTS | exact copy proverena cmp; ne menja se zbog novog scope-a |
+| Git hooks | core.hooksPath=.githooks; pre-commit fast / pre-push full+review+main guard |
+| Native Codex hooks | definisani; runtime trust u /hooks PENDING |
+| Finalni AI review R1-01–04 | PENDING stvarno izvršavanje završnog gate-a |
+| Remote CI / human approval | PENDING; nisu izvedeni iz lokalnog prolaza |
 
-Otkrivene/ispravljene regresije: inline accessible labels za select forme; potvrda uspeha je nestajala pri remount-u (globalna notification potvrda); delimična domain izmena posle invalidnog field-a (failing test OLD→NEW reprodukovan, pa fix i20 domain pass); unknown postojeća masa za weight heuristic; own cancellation audit scope; ef relational assembly version konflikt. Četiri potvrđena review buga su ispravljena uz četiri failing-before/passing-after regresije i dodatnu expiry retry proveru; review i poznata integraciona ograničenja imaju odvojeno stanje.
+Prvi stvarni Codex GPT-5.5 review: .local/reviews/20261013T073421Z.log. Četiri P2 potvrđena failing-before/passing-after regresijama: idempotent retry posle zatvaranja/isteka, hard-delete samo empty Draft, zone ACL admin lockout, inactive capacity BlockedU. Ponovljeni pre-push u 07:54Z bio je prekinut usage limit-om; nije predstavljen kao uspešan review. Novi R1-04 zahteva završni review trenutnog branch-a.
 
-Sirova evidencija: `.local/checks/latest.json`, `.local/test-results/*.trx`, `.local/e2e/results.json`, `.local/e2e/rack-demo.png`, `.local/reviews/*.log`. U ove fajlove se ne upisuju lažni prolazi. Native hook trust se ne menja skriptom; Git pre-commit dokaz biće zabeležen posle stvarnog commit-a.
+Dodatne stvarne ispravke: invalid domain update čuva original; numeric enum odbijen; decimal precision/range eksplicitno validiran; null Result error odbijen; metadata ne menja instalirane dimenzije; Maintenance bez lokacije ne dobija suggestion; CSV quoted-field testovi; stabilan duplicate-slot kod; RMA paging. C# format proširen radi čitljivosti, a Prettier je sada obavezna provera.
 
-Native hook skripta: SessionStart validan JSON, Stop/recursion guard validan JSON, Stop sa stvarnim fast checks PASS. Pre-push synthetic main guard odbija refs/heads/main. Dvostruki lokalni stop/start čuva seed asset, buduću rezervaciju i kapacitet4U; API/web PID-ovi ponovo rade. Native runtime trust ostaje PENDING.
+R1-04 testovi proveravaju konkurentni serial, batch rollback na validation/unique grešci, lifecycle/placement/hist atomicity, legacy rack endpoint callback, inactive parents, tenant/body spoof, instalacija protiv povlačenja, stvarna migracija postojeće baze i RMA release/reinstall. UI testovi izvršavaju sve ključne tokove i desktop/mobile prikaz.
 
-Review evidencija: .local/reviews/20261013T073421Z.log; finding→fix→test: admission-before-key → key lookup pre mutable admission → ReviewRetryReturnsPersistedReservationAfterSiteClosure/ReviewRetryKeepsItsResultAfterTheOriginalWindowExpires; delete child/status → empty Draft guard → ReviewDeleteRequiresEmptyDraftIncludingPlanAndResponsibleRefs; zone lockout → ACCESS_POLICY_LOCKOUT → ReviewAccessPolicyRejectsAdminLockout; inactive capacity → BlockedU i parent-aware aggregation → ReviewInactiveRackAndClosedParentsHaveBlockedCapacity. U snapshot-u se fizički slobodno, ali nedostupno U prikazuje kao Blocked.
+Sirovi dokazi: .local/checks/latest-full.json, .local/test-results/*.trx, .local/e2e/results.json, .local/e2e/*.png i .local/reviews/*.log/.json. Screenshots koriste disposable demo podatke. Lokalni trajni API/web su zasebni; testovi ne brišu korisnički volume. Stvarni završni review/CI rezultat dopisuje se tek po izvršavanju.

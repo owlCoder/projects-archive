@@ -6,6 +6,10 @@ namespace Pyxis.Domain.Tests;
 
 public class RulesTests
 {
+    [TestCase("0")]
+    [TestCase("standard")]
+    [TestCase("Unknown")]
+    public void EnumTransportAcceptsOnlyDeclaredNames(string value) => Assert.Throws<RuleViolation>(() => Text.EnumValue<Pyxis.Domain.Sites.Criticality>(value, "CRITICALITY_INVALID"));
     [Test]
     public void RejectedSiteUpdateDoesNotPartiallyMutateTheEntity()
     {
@@ -19,10 +23,13 @@ public class RulesTests
     public void RejectedRoomAndZoneUpdatesPreserveAllOriginalValues()
     {
         var room = new Room(Guid.NewGuid(), "OLD", "Original");
-        Assert.Throws<RuleViolation>(() => room.Update("NEW", " ", 1)); Assert.That(room.Code, Is.EqualTo("OLD"));
+        Assert.Throws<RuleViolation>(() => room.Update("NEW", " ", 1));
+        Assert.That(room.Code, Is.EqualTo("OLD"));
         var zone = new Zone(room.Id, "Z", "Original", Purpose.IT);
         Assert.Throws<RuleViolation>(() => zone.Update("Changed", Purpose.Network, " ", new(18, 26, 35, 60), 1));
-        Assert.That(zone.Name, Is.EqualTo("Original")); Assert.That(zone.Purpose, Is.EqualTo(Purpose.IT)); Assert.That(zone.Version, Is.EqualTo(1));
+        Assert.That(zone.Name, Is.EqualTo("Original"));
+        Assert.That(zone.Purpose, Is.EqualTo(Purpose.IT));
+        Assert.That(zone.Version, Is.EqualTo(1));
     }
     [TestCase(0, 1)]
     [TestCase(1, 0)]

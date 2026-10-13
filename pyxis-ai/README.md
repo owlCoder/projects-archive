@@ -1,6 +1,6 @@
 # PYXIS AI · R1 infrastruktura
 
-Izvršiv lokalni monorepo za FTN predmet **Elementi razvoja softvera**: R1-01 lokacije i objekti, R1-02 prostorije i zone, R1-03 rack kapacitet. Implementirano je 24 planirane kartice, uključujući devet proširenja. Status tehničke verifikacije i review-a je u [matrici](docs/testing/test-matrix.md); timska odobrenja se ne podrazumevaju.
+Izvršiv lokalni monorepo za FTN predmet **Elementi razvoja softvera**: R1-01 lokacije i objekti, R1-02 prostorije i zone, R1-03 rack kapacitet i R1-04 životni ciklus IT opreme. Implementirane su 33 kartice: originalne 24 i dodatnih devet za R1-04, ukupno 21 Core i 12 Extension. Status tehničke verifikacije i review-a je u [matrici](docs/testing/test-matrix.md); timska odobrenja se ne podrazumevaju.
 
 ## Lokalno pokretanje
 
@@ -19,7 +19,7 @@ Aplikacija: http://localhost:5173 · API health: http://localhost:5031/api/healt
 
 Razvojni profil bira se na vrhu aplikacije: infra administrator, read-only operator, technician, Tenant A, Tenant B ili korisnik bez dozvola. To su razvojni identiteti za testiranje, bez registracije ili lozinki. Tapiz nalozi su odvojeni; lokalni podaci za njih ostaju u ignorisanom `.local/tapiz/`.
 
-`start` primenjuje migracije i idempotentan demo: dve lokacije, fizičku hijerarhiju, tri rack-a, continuity plan, odgovornu osobu, instalirani Asset-S1 u drugom rack-u i buduću rezervaciju u prvom. Postojeći resursi se ne resetuju. [Runbook](docs/runbook.md) opisuje konfiguraciju i kvarove; [demo](docs/demos/s3.md) daje korake za proveru.
+`start` primenjuje migracije i idempotentan demo: dve lokacije, fizičku hijerarhiju, tri rack-a, continuity plan, odgovornu osobu, instalirani Asset-S1 u drugom rack-u i buduću rezervaciju u prvom. Postojeći resursi se ne resetuju. [Runbook](docs/runbook.md) opisuje konfiguraciju i kvarove; [demo opreme](docs/demos/s4.md) daje korake za proveru.
 
 ## Provere i review
 
@@ -41,4 +41,6 @@ Root [AGENTS.md](AGENTS.md) je neizmenjena kopija dostavljenog `PYXIS_AGENTS.md`
 
 [Arhitektura](docs/architecture/module-map.md) · [ADR odluke](docs/adr/0001-modular-monolith.md) · [Ugovori](docs/contracts/README.md) · [Ograničenja](docs/known-limitations.md) · [Plan](docs/plans/PYXIS_R1_Implementacioni_Plan.md) · [24 kartice](docs/stories/PYXIS_R1_User_Stories.md) · [Specifikacija](docs/source/ERS_Projektna_Specifikacija.md).
 
-Produkcioni backend zahteva validan HTTPS OIDC Authority/Audience i proverava JWT potpis, issuer, audience i rok. R1-04 asset lifecycle, R1-08/09 IAM, napajanje i hlađenje nisu implementirani; razvojni adapteri se ne uključuju u Production. UI predstavlja prostorni kapacitet i ne tvrdi da je kompletan data centar operativno spreman.
+Produkcioni backend zahteva validan HTTPS OIDC Authority/Audience i proverava JWT potpis, issuer, audience i rok. R1-04 koristi trajni inventar, CSV import, server komponente i RMA. Pun R1-08/09 IAM, produkcioni UI login, napajanje i hlađenje nisu implementirani; razvojni adapteri se ne uključuju u Production. UI predstavlja prostorni kapacitet i ne tvrdi da je kompletan data centar operativno spreman.
+
+Dodatni [R1-04 plan](docs/plans/R1-04-Implementation.md) beleži korisnikovo proširenje originalnog scope-a; [devet novih kartica](docs/stories/PYXIS_R104_User_Stories.md) i [UI reference](docs/design/ui-reference.md) prate finalnu implementaciju.

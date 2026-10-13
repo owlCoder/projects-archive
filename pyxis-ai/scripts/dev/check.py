@@ -39,6 +39,7 @@ if args.scope == 'full':
 else:
     for project in ('Domain', 'Application', 'Contracts', 'Architecture'):
         run(['dotnet', 'test', f'tests/Pyxis.{project}.Tests', '-c', 'Release', '--no-restore', '--verbosity', 'quiet'])
+run(['npx', 'prettier', '--check', 'apps/web/src', 'apps/web/e2e'])
 for script in ('lint', 'typecheck', 'test') + (('build',) if args.scope == 'full' else ()):
     run(['npm', 'run', script, '--workspace', 'apps/web'])
 if args.scope == 'full':

@@ -5,3 +5,5 @@ Tenant-safe API je `/api/v1/my/rack-reservations` (list/get/create/cancel/fulfil
 Shared infrastructure read/manage ima eksplicitna prava. Role/X-Tenant-Id HTTP header ne menja principal. Controlled/Critical zone ograničava čak i infrastrukturnog korisnika bez dodatnog prava/uloge. Frontend profile switch je razvojni simulator; backend policy ostaje obavezan.
 
 Production JWT testovi proveravaju potpis, issuer, audience, expiry, unsigned token, odsustvo auth konfiguracije i odbijanje dev header-a. Development tenant profili su fixture identiteti; ne predstavljaju registraciju korisnika.
+
+R1-04 globalni operativni katalog zahteva assets:read/manage; tenant profili ga nemaju. AssetInput ne sadrži OwnerTenant; spoofing polja odbija strict JSON. Trusted owner snapshot ostaje u bazi/placement portu, a fizička lokacija proverava infrastructure/zone ACL.

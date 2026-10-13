@@ -25,21 +25,46 @@ public sealed class UnitOfWork(PyxisDbContext db, IAuditSink audit, TimeProvider
             return result;
         }
         catch (DbUpdateConcurrencyException)
-        { await transaction.RollbackAsync(ct); db.ChangeTracker.Clear(); throw new AppFault("VERSION_CONFLICT", "Resource changed; refresh before retrying.", ErrorKind.Conflict); }
+        {
+            await transaction.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            throw new AppFault("VERSION_CONFLICT", "Resource changed; refresh before retrying.", ErrorKind.Conflict);
+        }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException pg && pg.SqlState == PostgresErrorCodes.UniqueViolation)
         {
-            await transaction.RollbackAsync(ct); db.ChangeTracker.Clear();
-            var code = pg.ConstraintName switch { "uq_sites_code" => "SITE_CODE_EXISTS", "uq_regions_code" => "REGION_CODE_EXISTS", "uq_asset_placement" => "ASSET_ALREADY_INSTALLED", "uq_reservation_request_key" => "IDEMPOTENCY_KEY_REUSED", _ => "CODE_EXISTS" };
+            await transaction.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            var code = pg.ConstraintName switch
+            {
+                "uq_assets_code" => "ASSET_CODE_EXISTS",
+                "uq_assets_serial" => "ASSET_SERIAL_EXISTS",
+                "uq_component_slot" => "COMPONENT_SLOT_EXISTS",
+                "uq_component_serial" => "COMPONENT_SERIAL_EXISTS",
+                "uq_rma_reference" => "RMA_REFERENCE_EXISTS",
+                "uq_rma_active_asset" => "RMA_ALREADY_OPEN",
+                "uq_sites_code" => "SITE_CODE_EXISTS",
+                "uq_regions_code" => "REGION_CODE_EXISTS",
+                "uq_asset_placement" => "ASSET_ALREADY_INSTALLED",
+                "uq_reservation_request_key" => "IDEMPOTENCY_KEY_REUSED",
+                _ => "CODE_EXISTS"
+            };
             throw new AppFault(code, "A unique business key already exists.", ErrorKind.Conflict);
         }
         catch
-        { await transaction.RollbackAsync(ct); db.ChangeTracker.Clear(); throw; }
+        {
+            await transaction.RollbackAsync(ct);
+            db.ChangeTracker.Clear();
+            throw;
+        }
     }
     public async Task<T> Read<T>(Func<CancellationToken, Task<T>> query, CancellationToken ct)
     {
-        if (db.Database.CurrentTransaction is not null) return await query(ct);
+        if (db.Database.CurrentTransaction is not null)
+            return await query(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-        var result = await query(ct); await transaction.CommitAsync(ct); return result;
+        var result = await query(ct);
+        await transaction.CommitAsync(ct);
+        return result;
     }
 }
 public sealed class AuditOutbox(PyxisDbContext db) : IAuditOutbox

@@ -3,6 +3,7 @@ namespace Pyxis.Application.Racks;
 
 public interface IRacksRepository
 {
+    Task<List<Rack>> TargetRacks(int limit, CancellationToken ct);
     Task<Rack?> Rack(Guid id, CancellationToken ct);
     Task<List<Rack>> Racks(Guid zoneId, CancellationToken ct);
     Task<List<Rack>> RacksForZones(IReadOnlyList<Guid> zoneIds, CancellationToken ct);
@@ -18,4 +19,5 @@ public interface IRacksRepository
     void Add(Rack rack);
     void Add(RackReservation reservation);
     void Add(RackPlacement placement);
+    void Remove(RackPlacement placement);
 }

@@ -6,6 +6,7 @@ import type { AnonymousTypeOfGuidAndGuidAndIReadOnlySetOfstringAndIReadOnlySetOf
 import { ErrorNotice } from '../shared/ui/components';
 import { SitesPage, SitePage, RegionsPage } from '../features/sites/pages';
 import { BuildingPage, RoomPage, ZonePage } from '../features/spaces/pages';
+import { AssetsPage, AssetPage } from '../features/assets/pages';
 import { RackPage, MyReservationsPage } from '../features/racks/pages';
 const cache = new QueryClient();
 function Shell({
@@ -23,25 +24,28 @@ function Shell({
     <>
       <aside className="sidebar">
         <NavLink className="brand" to="/sites">
-          <span className="brand-mark">P</span>PYXIS
-          <span className="brand-sub">Infrastructure</span>
+          <span className="brand-mark" aria-hidden="true">
+            P
+          </span>
+          <span>PYXIS</span>
+          <span className="brand-sub">Data centar</span>
         </NavLink>
         <p className="nav-label">RADNI PROSTOR</p>
-        <nav>
-          <NavLink to="/sites">◈ Lokacije</NavLink>
-          <NavLink to="/regions">◎ Regioni</NavLink>
-          <NavLink to="/my/reservations">▤ Moje rezervacije</NavLink>
+        <nav aria-label="Glavna navigacija">
+          <NavLink to="/sites">Lokacije</NavLink>
+          <NavLink to="/assets">Oprema</NavLink>
+          <NavLink to="/regions">Regioni</NavLink>
+          <NavLink to="/my/reservations">Moje rezervacije</NavLink>
         </nav>
         <div className="sidebar-note">
-          R1-01 · R1-02 · R1-03
-          <br />
-          Fizička infrastruktura
-          <br />i prostorni kapacitet
+          <span className="environment-dot" />
+          Lokalno okruženje
+          <span className="sidebar-caption">Infrastruktura · inventar · kapacitet</span>
         </div>
       </aside>
       <div className="workspace">
         <div className="topbar">
-          <span>DATA CENTER OPERATIONS</span>
+          <span className="workspace-name">Operativna evidencija</span>
           {__DEVELOPMENT_DEMO__ && (
             <label>
               Demo identitet
@@ -65,8 +69,8 @@ function Shell({
         </div>
         {__DEVELOPMENT_DEMO__ && (
           <div className="demo-banner">
-            Lokalni demo · Simulator identiteta i R1-04 kataloga opreme. Provera napajanja i
-            hlađenja nije integrisana.
+            <span className="environment-dot" />
+            Razvojni identitet · podaci se čuvaju lokalno
           </div>
         )}
         <main>
@@ -80,6 +84,8 @@ function Shell({
             <Route path="/" element={<Navigate to={isTenant ? '/my/reservations' : '/sites'} />} />
             <Route path="/sites" element={<SitesPage />} />
             <Route path="/sites/:id" element={<SitePage />} />
+            <Route path="/assets" element={<AssetsPage />} />
+            <Route path="/assets/:id" element={<AssetPage />} />
             <Route path="/regions" element={<RegionsPage />} />
             <Route path="/buildings/:id" element={<BuildingPage />} />
             <Route path="/rooms/:id" element={<RoomPage />} />

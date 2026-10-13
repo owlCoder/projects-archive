@@ -6,6 +6,7 @@ namespace Pyxis.Application.Tests;
 
 public class PolicyTests
 {
+    [Test] public void FailureRequiresAnActualError() => Assert.Throws<ArgumentNullException>(() => Result<int>.Failure(null!));
     private static Actor Actor(Guid? tenant = null, params string[] permissions) => new(Guid.NewGuid(), tenant, permissions.ToHashSet(), new HashSet<string>(["TenantUser"]), "test");
     [Test] public void FailureDoesNotExposeFallbackSuccess() => Assert.Throws<InvalidOperationException>(() => _ = Result<SiteDto>.Failure(new("FORBIDDEN", "Denied", ErrorKind.Forbidden)).Value);
     [Test] public void SuccessCannotContainNull() => Assert.Throws<ArgumentNullException>(() => Result<SiteDto>.Success(null!));
@@ -23,11 +24,16 @@ public class PolicyTests
     public async Task UnavailableCapacityKeepsUnknownValuesNull()
     {
         var result = await new UnavailableSiteCapacityReader().Read(Guid.NewGuid(), DateTimeOffset.UtcNow, default);
-        Assert.That(result.DataCompleteness, Is.EqualTo("NotAvailable")); Assert.That(result.TotalRackU, Is.Null); Assert.That(result.AvailableU, Is.Null);
+        Assert.That(result.DataCompleteness, Is.EqualTo("NotAvailable"));
+        Assert.That(result.TotalRackU, Is.Null);
+        Assert.That(result.AvailableU, Is.Null);
     }
     [Test]
     public async Task UnavailableInventoryIsNotAClaimOfAnEmptyInventory()
-    { var result = await new UnavailableZoneInventoryReader().Read(Guid.NewGuid(), default); Assert.That(result.DataCompleteness, Is.EqualTo("NotAvailable")); }
+    {
+        var result = await new UnavailableZoneInventoryReader().Read(Guid.NewGuid(), default);
+        Assert.That(result.DataCompleteness, Is.EqualTo("NotAvailable"));
+    }
     [TestCase(0, 50)]
     [TestCase(1, 101)]
     [TestCase(1, 0)]

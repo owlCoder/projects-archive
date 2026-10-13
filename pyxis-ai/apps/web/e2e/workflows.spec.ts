@@ -11,8 +11,14 @@ async function api(
   expect(response.ok(), await response.text()).toBeTruthy();
   return response.json();
 }
+async function openForm(page: Page, name: string) {
+  const form = page.getByRole('form', { name, exact: true, includeHidden: true });
+  await form.waitFor({ state: 'attached' });
+  if (!(await form.isVisible())) await page.getByRole('button', { name, exact: true }).click();
+  return form;
+}
 async function fill(page: Page, form: string, values: Record<string, string>, button: string) {
-  const section = page.getByRole('form', { name: form, exact: true });
+  const section = await openForm(page, form);
   for (const [label, value] of Object.entries(values))
     await section.getByLabel(label, { exact: true }).fill(value);
   const read = button === 'Prikaži predloge';
@@ -31,10 +37,7 @@ async function fill(page: Page, form: string, values: Record<string, string>, bu
   );
 }
 async function select(page: Page, form: string, label: string, value: string) {
-  await page
-    .getByRole('form', { name: form, exact: true })
-    .getByLabel(label, { exact: true })
-    .selectOption(value);
+  await (await openForm(page, form)).getByLabel(label, { exact: true }).selectOption(value);
 }
 async function hierarchy(request: APIRequestContext, prefix: string) {
   const regions = await api(request, '/regions', undefined, 'GET');

@@ -30,7 +30,7 @@ U `.env` postavite `Integrations__CapacityEnabled=false`, `Integrations__Invento
 
 ## Auth i greške
 
-Development uključuje `X-Dev-Actor` samo kada su i okruženje Development i `Auth__EnableDevelopment=true`. Profil sadrži stabilni subject, tenant i permissions; HTTP Role/X-Tenant-Id ne daju prava. Production traži `Auth__Authority=https://...`, `Auth__Audience=...` i spoljašnju verifikaciju tokena. Nedostajući auth config zaustavlja startup. Produkcioni identitet, asset i entitlement servisi nisu deo ovog scope-a: nepoznati adapteri odbijaju operacije.
+Development uključuje `X-Dev-Actor` samo kada su i okruženje Development i `Auth__EnableDevelopment=true`. Profil sadrži stabilni subject, tenant i permissions; HTTP Role/X-Tenant-Id ne daju prava. Production traži `Auth__Authority=https://...`, `Auth__Audience=...` i spoljašnju verifikaciju tokena. Nedostajući auth config zaustavlja startup. Trajni asset katalog je implementiran. Produkcioni identity i entitlement servisi nisu deo ovog scope-a: nepoznati adapteri odbijaju njihove zavisne operacije.
 
 API v1 greške nose stabilni `errorCode` i `correlationId`; `409` znači konflikt/stale version i zahteva osvežavanje podataka. Potpisan token i authenticated principal su uslov za svaki poslovni endpoint. Health je jedini anonimni poslovni servis; OpenAPI je dostupan u development-u. Body limit je 1 MB; API v1 rate limit je 300/min po verifikovanom subject-u.
 
@@ -41,3 +41,5 @@ API v1 greške nose stabilni `errorCode` i `correlationId`; `409` znači konflik
 Native Codex hookovi zahtevaju pregled/trust tačnih definicija u `/hooks` prema zvaničnim pravilima. `SessionStart` učitava lokalni kontekst; `Stop` izvršava brze provere i vraća block na neuspeh ili timeout, sa zaštitom od rekurzije. Pregledati nalaze automatizovanog review-a pre merge-a; ljudsko timsko odobrenje ostaje zasebno.
 
 Lokalni Codex CLI 0.149.0 je odbio desktop model gpt-6.1-sol. Review skripta zato koristi repo-scoped gpt-5.5, koji je pokrenuo stvarni review, bez izmene globalnog modela; opciono `PYXIS_REVIEW_MODEL` menja samo reviewer. Izvor model/review_model konfiguracije: https://learn.chatgpt.com/docs/config-file/config-reference.
+
+R1-04 demo: docs/demos/s4.md. AssetsLifecycle migracija čuva prethodne placement-e; LEGACY/Other metadata može se klasifikovati kroz UI. `run.py` proverava zauzet port TCP povezivanjem, pa TIME_WAIT prethodnog procesa ne sprečava restart. Latest-full.json ostaje poslednji full dokaz i nakon fast checks.

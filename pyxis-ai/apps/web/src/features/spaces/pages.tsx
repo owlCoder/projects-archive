@@ -57,6 +57,7 @@ export function BuildingPage() {
           <ErrorNotice error={rooms.error} />
           <EntityList rows={rooms.data ?? []} path="/rooms" />
           <ActionForm
+            collapsible
             title="Nova prostorija"
             submit="Dodaj prostoriju"
             disabled={!canManage}
@@ -104,6 +105,7 @@ export function BuildingPage() {
             </article>
           ))}
           <ActionForm
+            collapsible
             title="Nacrt proširenja"
             submit="Sačuvaj nacrt"
             disabled={!canManage}
@@ -178,6 +180,7 @@ export function RoomPage() {
           <ErrorNotice error={zones.error} />
           <EntityList rows={zones.data ?? []} path="/zones" />
           <ActionForm
+            collapsible
             title="Nova operativna zona"
             submit="Dodaj zonu"
             disabled={!canManage}
@@ -195,6 +198,7 @@ export function RoomPage() {
         </Panel>
         <Panel title="Podaci prostorije">
           <ActionForm
+            collapsible
             key={room.version}
             title="Izmena prostorije"
             submit="Sačuvaj prostoriju"
@@ -293,6 +297,7 @@ export function ZonePage() {
             </tbody>
           </table>
           <ActionForm
+            collapsible
             title="Novi rack"
             submit="Registruj rack"
             disabled={!canManage}
@@ -330,6 +335,7 @@ export function ZonePage() {
         </Panel>
         <Panel title="Namena i uslovi okruženja">
           <ActionForm
+            collapsible
             key={zone.version}
             title="Uslovi zone"
             submit="Sačuvaj uslove zone"
@@ -404,6 +410,7 @@ export function ZonePage() {
       <div className="columns">
         <Panel title="Hot / cold aisle">
           <ActionForm
+            collapsible
             key={`aisle-${zone.version}`}
             title="Oznaka prolaza"
             submit="Sačuvaj oznaku"
@@ -427,6 +434,7 @@ export function ZonePage() {
             predstavlja fizičku bravu ili kontroler vrata.
           </p>
           <ActionForm
+            collapsible
             key={`access-${zone.version}`}
             title="Pristupna politika"
             submit="Sačuvaj pristup"

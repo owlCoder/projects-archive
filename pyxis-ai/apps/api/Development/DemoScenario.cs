@@ -12,14 +12,16 @@ public static class DemoScenario
     public static async Task Run(IServiceProvider services)
     {
         var db = services.GetRequiredService<PyxisDbContext>();
-        var accessor = services.GetRequiredService<IHttpContextAccessor>(); var previous = accessor.HttpContext;
+        var accessor = services.GetRequiredService<IHttpContextAccessor>();
+        var previous = accessor.HttpContext;
         var profile = DevelopmentProfiles.All["infra-admin"];
         var claims = new List<Claim> { new("sub", profile.Id.ToString()), new("role", profile.Role) };
         claims.AddRange(profile.Permissions.Select(p => new Claim("permission", p)));
         accessor.HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "DevelopmentSeed")), TraceIdentifier = "development-demo" };
         try
         {
-            var sites = services.GetRequiredService<SitesService>(); var racks = services.GetRequiredService<RacksService>();
+            var sites = services.GetRequiredService<SitesService>();
+            var racks = services.GetRequiredService<RacksService>();
             var siteId = Guid.Parse("10000000-0000-0000-0000-000000000001");
             if (!await db.ContinuityPlans.AnyAsync(x => x.SiteId == siteId))
                 Require(await sites.PublishPlan(siteId, null, new("Lokalni R1 demo", "Infra administrator · razvojni identitet", "Proveri sekundarnu lokaciju, evidentiraj incident i odobri oporavak.", DateTimeOffset.UtcNow.AddSeconds(-1)), default));
@@ -37,5 +39,8 @@ public static class DemoScenario
         finally { accessor.HttpContext = previous; }
     }
     private static void Require<T>(Pyxis.Application.Result<T> result)
-    { if (!result.IsSuccess) throw new InvalidOperationException($"Demo seed rejected: {result.Error!.Code}"); }
+    {
+        if (!result.IsSuccess)
+            throw new InvalidOperationException($"Demo seed rejected: {result.Error!.Code}");
+    }
 }

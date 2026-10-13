@@ -1,9 +1,9 @@
-using Pyxis.Application;
 using Pyxis.Contracts;
 using Pyxis.Infrastructure.Auth;
 namespace Pyxis.Infrastructure.ExternalAssets;
 
-public sealed class DemoAssetCatalog : IAssetCatalogPort
+// Development fixture data and controlled catalog-failure switch, never the live catalog.
+public sealed class DemoAssetCatalog
 {
     public bool IsAvailable { get; set; } = true;
     public static readonly IReadOnlyList<AssetPlacementContract> Catalog =
@@ -15,10 +15,4 @@ public sealed class DemoAssetCatalog : IAssetCatalogPort
         new(Guid.Parse("a0000000-0000-0000-0000-000000000005"), "Unknown mass", 2, null, ["IT"], "Installable", null),
         new(Guid.Parse("a0000000-0000-0000-0000-000000000006"), "Heavy platform server", 4, 800, ["IT", "Mixed"], "Installable", null)
     ];
-    public Task<AssetPlacementContract?> Find(Guid id, CancellationToken ct)
-    { if (!IsAvailable) throw new AppFault("ASSET_LOOKUP_UNAVAILABLE", "Demo asset catalog is unavailable.", ErrorKind.Unavailable); return Task.FromResult(Catalog.FirstOrDefault(x => x.AssetId == id)); }
-}
-public sealed class UnavailableAssetCatalog : IAssetCatalogPort
-{
-    public Task<AssetPlacementContract?> Find(Guid id, CancellationToken ct) => throw new AppFault("ASSET_LOOKUP_UNAVAILABLE", "R1-04 asset integration is not configured.", ErrorKind.Unavailable);
 }

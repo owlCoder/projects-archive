@@ -29,4 +29,7 @@ public interface ISiteOperationalPolicy
     Task<SiteReadContract> ByBuilding(Guid buildingId, CancellationToken ct);
     Task<IReadOnlyList<Guid>> BuildingIds(Guid siteId, CancellationToken ct);
 }
-public interface ISiteCapacityReader { Task<CapacityDto> Read(Guid siteId, DateTimeOffset atUtc, CancellationToken ct); }
+public interface ISiteCapacityReader
+{
+    Task<CapacityDto> Read(Guid siteId, DateTimeOffset atUtc, CancellationToken ct);
+}

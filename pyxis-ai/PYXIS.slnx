@@ -1,1 +1,13 @@
-<Solution><Project Path="src/Pyxis.Domain/Pyxis.Domain.csproj" /><Project Path="src/Pyxis.Contracts/Pyxis.Contracts.csproj" /><Project Path="src/Pyxis.Application/Pyxis.Application.csproj" /><Project Path="src/Pyxis.Database/Pyxis.Database.csproj" /><Project Path="src/Pyxis.Infrastructure/Pyxis.Infrastructure.csproj" /><Project Path="apps/api/Pyxis.Api.csproj" /><Project Path="tests/Pyxis.Domain.Tests/Pyxis.Domain.Tests.csproj" /><Project Path="tests/Pyxis.Application.Tests/Pyxis.Application.Tests.csproj" /><Project Path="tests/Pyxis.Integration.Tests/Pyxis.Integration.Tests.csproj" /><Project Path="tests/Pyxis.Contracts.Tests/Pyxis.Contracts.Tests.csproj" /><Project Path="tests/Pyxis.Architecture.Tests/Pyxis.Architecture.Tests.csproj" /></Solution>
+<Solution>
+  <Project Path="src/Pyxis.Domain/Pyxis.Domain.csproj" />
+  <Project Path="src/Pyxis.Contracts/Pyxis.Contracts.csproj" />
+  <Project Path="src/Pyxis.Application/Pyxis.Application.csproj" />
+  <Project Path="src/Pyxis.Database/Pyxis.Database.csproj" />
+  <Project Path="src/Pyxis.Infrastructure/Pyxis.Infrastructure.csproj" />
+  <Project Path="apps/api/Pyxis.Api.csproj" />
+  <Project Path="tests/Pyxis.Domain.Tests/Pyxis.Domain.Tests.csproj" />
+  <Project Path="tests/Pyxis.Application.Tests/Pyxis.Application.Tests.csproj" />
+  <Project Path="tests/Pyxis.Integration.Tests/Pyxis.Integration.Tests.csproj" />
+  <Project Path="tests/Pyxis.Contracts.Tests/Pyxis.Contracts.Tests.csproj" />
+  <Project Path="tests/Pyxis.Architecture.Tests/Pyxis.Architecture.Tests.csproj" />
+</Solution>

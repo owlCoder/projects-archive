@@ -1,6 +1,6 @@
 # Granica asset modula
 
-Status: implemented decision · 2026-10-13; human architecture approval pending.
+Status: superseded by ADR0008 for R1-04 implementation; initial implemented decision · 2026-10-13; human architecture approval pending.
 
 ## Kontekst
 

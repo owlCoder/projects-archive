@@ -1,6 +1,6 @@
 ---
 name: pyxis-verification
-description: Verify PYXIS locally using clean migrations, idempotent seed, PostgreSQL race tests and the three-sprint React workflow.
+description: Verify PYXIS locally using clean migrations, idempotent seed, PostgreSQL race tests and the four-sprint React workflow.
 ---
 
 Run `python3 scripts/dev/check.py fast` for local feedback and `full` before integration.
@@ -13,3 +13,5 @@ principals, and demonstrate a concurrent overlapping reservation has at most one
 
 Record test commands, counts and failures from actual execution in `docs/testing/`.
 Distinguish local success from remote CI, pending review and incomplete story criteria.
+
+For R1-04, verify atomic lifecycle/placement/history/audit, unique serial and bulk rollback, server component state rules, RMA release and explicit reinstallation. Use the added story/plan documents and preserve the original root AGENTS source copy. UI references are documented in docs/design/ui-reference.md.

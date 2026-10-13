@@ -15,11 +15,17 @@ public class LayeringTests
     }
     [Test]
     public void ApplicationDependsOnlyOnDomainAndPublicContracts()
-    { Assert.That(typeof(SitesService).Assembly.GetReferencedAssemblies().Where(x => x.Name?.StartsWith("Pyxis.") == true).Select(x => x.Name), Is.EquivalentTo(new[] { "Pyxis.Domain", "Pyxis.Contracts" })); }
+    {
+        Assert.That(typeof(SitesService).Assembly.GetReferencedAssemblies().Where(x => x.Name?.StartsWith("Pyxis.") == true).Select(x => x.Name), Is.EquivalentTo(new[] { "Pyxis.Domain", "Pyxis.Contracts" }));
+    }
     [Test]
     public void InfrastructureDoesNotReferenceDatabaseOrApi()
-    { Assert.That(typeof(TransactionalAuditSink).Assembly.GetReferencedAssemblies().Select(x => x.Name), Does.Not.Contain("Pyxis.Database").And.Not.Contain("Pyxis.Api")); }
+    {
+        Assert.That(typeof(TransactionalAuditSink).Assembly.GetReferencedAssemblies().Select(x => x.Name), Does.Not.Contain("Pyxis.Database").And.Not.Contain("Pyxis.Api"));
+    }
     [Test]
     public void LayersAreSeparateAssemblies()
-    { Assert.That(new[] { typeof(Site).Assembly, typeof(SitesService).Assembly, typeof(SitesRepository).Assembly, typeof(TransactionalAuditSink).Assembly }.Distinct().Count(), Is.EqualTo(4)); }
+    {
+        Assert.That(new[] { typeof(Site).Assembly, typeof(SitesService).Assembly, typeof(SitesRepository).Assembly, typeof(TransactionalAuditSink).Assembly }.Distinct().Count(), Is.EqualTo(4));
+    }
 }

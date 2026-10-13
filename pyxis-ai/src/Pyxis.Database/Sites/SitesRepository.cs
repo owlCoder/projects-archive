@@ -22,7 +22,11 @@ public sealed class SitesRepository(PyxisDbContext db) : ISitesRepository
     public void Add(Facility value) => db.Facilities.Add(value);
     public void Add(Building value) => db.Buildings.Add(value);
     public void Add(ContinuityPlan value) => db.ContinuityPlans.Add(value);
-    public void ReplaceResponsibles(Guid id, IReadOnlyList<Responsibility> current, IReadOnlyList<Responsibility> replacement) { db.Responsibles.RemoveRange(current); db.Responsibles.AddRange(replacement); }
+    public void ReplaceResponsibles(Guid id, IReadOnlyList<Responsibility> current, IReadOnlyList<Responsibility> replacement)
+    {
+        db.Responsibles.RemoveRange(current);
+        db.Responsibles.AddRange(replacement);
+    }
     public void Delete(Site value) => db.Sites.Remove(value);
     public void Delete(Region value) => db.Regions.Remove(value);
 }

@@ -11,33 +11,33 @@ Cilj je svih osam kartica ove celine, pet Core i tri Extension, sa vertikalnom i
 - Planirane story kartice: R102-US01,US03.
 - Realno izmenjeni fajlovi: src/Pyxis.Domain/Spaces, src/Pyxis.Database/Spaces, src/Pyxis.Application/Spaces.
 - Implementirano ponašanje: Room/Zone parent veze i status; inactive room/site odbijaju novi rack.
-- Pokrenute komande/testovi i rezultati: `check.py full`, lokalni PASS (84 .NET /7 React /4 E2E); pojedinačno mapiranje u `docs/testing/test-matrix.md`. Puna provera potvrđuje konačno integrisano stanje, ne izmišljeni raniji datum.
+- Pokrenute komande/testovi i rezultati: `check.py full`, istorijski R1-01–03 PASS (84 .NET /7 React /4 E2E); aktuelni R1-04 gate je u verification.md; pojedinačno mapiranje u `docs/testing/test-matrix.md`. Puna provera potvrđuje konačno integrisano stanje, ne izmišljeni raniji datum.
 - Otkriveni bugovi i reprodukcija: evidencija u `docs/testing/verification.md`; domain invalid update failing regression i frontend select/notification problemi su ispravljeni.
 - PR / stvarni reviewer / rezultat: feature/r1-foundation; AI review se izvršava zasebno; ljudski reviewer PENDING.
 - Integracije/ugovori/ADR: R1-02 javni ugovor i ADR0001–0007; acceptance timova PENDING.
-- Otvoreni rizici i dug: production external adapters, DB throughput i hierarchy paging iz known-limitations; ne označavati timski Done.
+- Otvoreni rizici i dug: production identity/entitlement adapters, DB throughput i hierarchy paging iz known-limitations; ne označavati timski Done.
 
 ### D5 — simulirani sprint dan
 
 - Planirane story kartice: R102-US02,US04,US05.
 - Realno izmenjeni fajlovi: src/Pyxis.Application/Spaces/SpacesService.cs, apps/web/src/features/spaces/pages.tsx.
 - Implementirano ponašanje: Namena i authoritative compatibility, environment limits, inventory pagination i unavailable semantika.
-- Pokrenute komande/testovi i rezultati: `check.py full`, lokalni PASS (84 .NET /7 React /4 E2E); pojedinačno mapiranje u `docs/testing/test-matrix.md`. Puna provera potvrđuje konačno integrisano stanje, ne izmišljeni raniji datum.
+- Pokrenute komande/testovi i rezultati: `check.py full`, istorijski R1-01–03 PASS (84 .NET /7 React /4 E2E); aktuelni R1-04 gate je u verification.md; pojedinačno mapiranje u `docs/testing/test-matrix.md`. Puna provera potvrđuje konačno integrisano stanje, ne izmišljeni raniji datum.
 - Otkriveni bugovi i reprodukcija: evidencija u `docs/testing/verification.md`; domain invalid update failing regression i frontend select/notification problemi su ispravljeni.
 - PR / stvarni reviewer / rezultat: feature/r1-foundation; AI review se izvršava zasebno; ljudski reviewer PENDING.
 - Integracije/ugovori/ADR: R1-02 javni ugovor i ADR0001–0007; acceptance timova PENDING.
-- Otvoreni rizici i dug: production external adapters, DB throughput i hierarchy paging iz known-limitations; ne označavati timski Done.
+- Otvoreni rizici i dug: production identity/entitlement adapters, DB throughput i hierarchy paging iz known-limitations; ne označavati timski Done.
 
 ### D6 — simulirani sprint dan
 
 - Planirane story kartice: R102-US06..US08.
 - Realno izmenjeni fajlovi: apps/api/Endpoints/SpacesEndpoints.cs, src/Pyxis.Domain/Spaces/Models.cs, apps/web/e2e/workflows.spec.ts.
 - Implementirano ponašanje: Aisle, Controlled/Critical prava, idempotentna atomska primena expansion plana.
-- Pokrenute komande/testovi i rezultati: `check.py full`, lokalni PASS (84 .NET /7 React /4 E2E); pojedinačno mapiranje u `docs/testing/test-matrix.md`. Puna provera potvrđuje konačno integrisano stanje, ne izmišljeni raniji datum.
+- Pokrenute komande/testovi i rezultati: `check.py full`, istorijski R1-01–03 PASS (84 .NET /7 React /4 E2E); aktuelni R1-04 gate je u verification.md; pojedinačno mapiranje u `docs/testing/test-matrix.md`. Puna provera potvrđuje konačno integrisano stanje, ne izmišljeni raniji datum.
 - Otkriveni bugovi i reprodukcija: evidencija u `docs/testing/verification.md`; domain invalid update failing regression i frontend select/notification problemi su ispravljeni.
 - PR / stvarni reviewer / rezultat: feature/r1-foundation; AI review se izvršava zasebno; ljudski reviewer PENDING.
 - Integracije/ugovori/ADR: R1-02 javni ugovor i ADR0001–0007; acceptance timova PENDING.
-- Otvoreni rizici i dug: production external adapters, DB throughput i hierarchy paging iz known-limitations; ne označavati timski Done.
+- Otvoreni rizici i dug: production identity/entitlement adapters, DB throughput i hierarchy paging iz known-limitations; ne označavati timski Done.
 
 ## Review
 

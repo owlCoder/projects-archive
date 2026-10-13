@@ -35,9 +35,7 @@ export function RackPage() {
     id ? `/racks/${id}/layout${at ? `?atUtc=${encodeURIComponent(utc(at))}` : ''}` : undefined,
   );
   const layout = query.data;
-  const catalog = useApi<AssetPlacementContract[]>(
-    __DEVELOPMENT_DEMO__ ? '/demo/assets' : undefined,
-  );
+  const catalog = useApi<AssetPlacementContract[]>('/assets/placement-catalog');
   const permissions = usePermissions();
   const canManage = permissions.includes('infrastructure:manage');
   const command = useCommand();
@@ -125,6 +123,7 @@ export function RackPage() {
             </table>
             {layout.placements.map((p) => (
               <ActionForm
+                collapsible
                 key={p.id}
                 title={`Premeštanje U${p.startU}–U${p.startU + p.heightU - 1}`}
                 submit="Premesti opremu"
@@ -149,6 +148,7 @@ export function RackPage() {
               />
             ))}
             <ActionForm
+              collapsible
               title="Instalacija opreme"
               submit="Instaliraj opremu"
               disabled={!canManage}
@@ -232,6 +232,7 @@ export function RackPage() {
               </tbody>
             </table>
             <ActionForm
+              collapsible
               title="Nova U rezervacija"
               submit="Rezerviši U prostor"
               disabled={!canManage}
@@ -282,6 +283,7 @@ export function RackPage() {
               rezerviše prostor.
             </p>
             <ActionForm
+              collapsible
               title="Izračunavanje predloga"
               submit="Prikaži predloge"
               disabled={!canManage}
@@ -306,6 +308,7 @@ export function RackPage() {
           </Panel>
           <Panel title="Podaci rack-a">
             <ActionForm
+              collapsible
               key={rack.version}
               title="Izmena rack-a"
               submit="Sačuvaj rack"
@@ -425,6 +428,7 @@ export function MyReservationsPage() {
           .filter((x) => x.status === 'Confirmed')
           .map((x) => (
             <ActionForm
+              collapsible
               key={x.id}
               title={`Instalacija rezervacije U${x.startU}–U${x.startU + x.heightU - 1}`}
               submit="Instaliraj sopstvenu opremu"
@@ -435,6 +439,7 @@ export function MyReservationsPage() {
       </Panel>
       <Panel title="Nova sopstvena rezervacija">
         <ActionForm
+          collapsible
           title="Tenant U rezervacija"
           submit="Rezerviši sopstveni prostor"
           fields={[
