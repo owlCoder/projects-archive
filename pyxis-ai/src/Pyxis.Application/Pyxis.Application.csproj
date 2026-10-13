@@ -1,7 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup />
-  <ItemGroup>
-    <ProjectReference Include="../Pyxis.Domain/Pyxis.Domain.csproj" />
-    <ProjectReference Include="../Pyxis.Contracts/Pyxis.Contracts.csproj" />
-  </ItemGroup>
-</Project>

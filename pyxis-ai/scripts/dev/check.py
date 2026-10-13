@@ -38,7 +38,7 @@ if args.scope == 'full':
     run(['dotnet', 'test', 'PYXIS.slnx', '-c', 'Release', '--no-build', '--logger', 'trx', '--results-directory', '.local/test-results', '--verbosity', 'normal'])
 else:
     for project in ('Domain', 'Application', 'Contracts', 'Architecture'):
-        run(['dotnet', 'test', f'tests/Pyxis.{project}.Tests', '-c', 'Release', '--no-restore', '--verbosity', 'quiet'])
+        run(['dotnet', 'test', f'tests/{project}.Tests', '-c', 'Release', '--no-restore', '--verbosity', 'quiet'])
 run(['npx', 'prettier', '--check', 'apps/web/src', 'apps/web/e2e'])
 for script in ('lint', 'typecheck', 'test') + (('build',) if args.scope == 'full' else ()):
     run(['npm', 'run', script, '--workspace', 'apps/web'])

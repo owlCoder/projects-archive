@@ -1,10 +1,12 @@
 import type { URowDto } from '../../shared/api/contracts';
+
 const labels: Record<string, string> = {
   Free: 'Slobodno',
   Blocked: 'Blokirano',
   Occupied: 'Zauzeto',
   Reserved: 'Rezervisano',
 };
+
 export function RackUGrid({ rows }: { rows: URowDto[] }) {
   return (
     <>

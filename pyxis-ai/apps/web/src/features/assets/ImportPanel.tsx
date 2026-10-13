@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import type { AssetInput, AssetImportDto } from '../../shared/api/contracts';
-import { useCommand } from '../../shared/api/client';
-import { ErrorNotice, Panel } from '../../shared/ui/components';
 import { parseAssetCsv, sampleCsv } from './csv';
+import { useCommand } from '../../shared/api/hooks';
+import { ErrorNotice } from '../../shared/ui/ErrorNotice';
+import { Panel } from '../../shared/ui/Layout';
+
 export function ImportPanel({ disabled }: { disabled: boolean }) {
   const file = useRef<HTMLInputElement>(null);
   const [rows, setRows] = useState<AssetInput[]>([]);

@@ -1,14 +1,35 @@
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router';
-import { ActorContext, NotifyContext, useApi } from '../shared/api/client';
-import type { AnonymousTypeOfGuidAndGuidAndIReadOnlySetOfstringAndIReadOnlySetOfstringAndboolean as Me } from '../shared/api/contracts';
-import { ErrorNotice, Loading } from '../shared/ui/components';
-import { SitesPage, SitePage, RegionsPage } from '../features/sites/pages';
-import { BuildingPage, RoomPage, ZonePage } from '../features/spaces/pages';
-import { AssetsPage, AssetPage } from '../features/assets/pages';
-import { RackPage, MyReservationsPage } from '../features/racks/pages';
+import type { ActorDto } from '../shared/api/contracts';
+import { ActorContext, NotifyContext, useApi } from '../shared/api/hooks';
+import { Permissions } from '../shared/auth/permissions';
+import { ErrorNotice } from '../shared/ui/ErrorNotice';
+import { Loading } from '../shared/ui/Layout';
+import { SitesPage } from '../features/sites/SitesPage';
+import { SitePage } from '../features/sites/SitePage';
+import { RegionsPage } from '../features/sites/RegionsPage';
+import { BuildingPage } from '../features/spaces/BuildingPage';
+import { RoomPage } from '../features/spaces/RoomPage';
+import { ZonePage } from '../features/spaces/ZonePage';
+import { RackPage } from '../features/racks/RackPage';
+import { MyReservationsPage } from '../features/racks/MyReservationsPage';
+import { AssetsPage } from '../features/assets/AssetsPage';
+import { AssetPage } from '../features/assets/AssetPage';
+
 const cache = new QueryClient();
+const actorStorageKey = 'pyxis-demo-actor';
+const defaultActor = 'infra-admin';
+// Development identities offered by the API's development authentication; unused in production builds.
+const demoActors = [
+  { value: defaultActor, label: 'Infra administrator' },
+  { value: 'operator', label: 'Read-only operator' },
+  { value: 'technician', label: 'Technician' },
+  { value: 'tenant-a', label: 'Tenant A' },
+  { value: 'tenant-b', label: 'Tenant B' },
+  { value: 'unauthorized', label: 'Bez dozvola' },
+];
+
 function Shell({
   actor,
   setActor,
@@ -18,8 +39,8 @@ function Shell({
   setActor: (actor: string) => void;
   notice: string;
 }) {
-  const me = useApi<Me>('/api/me');
-  const isTenant = me.data?.permissions?.includes('reservations:own') ?? false;
+  const me = useApi<ActorDto>('/api/me');
+  const isTenant = me.data?.permissions?.includes(Permissions.reservationsOwn) ?? false;
   return (
     <>
       <aside className="sidebar">
@@ -57,12 +78,11 @@ function Shell({
                   setActor(e.target.value);
                 }}
               >
-                <option value="infra-admin">Infra administrator</option>
-                <option value="operator">Read-only operator</option>
-                <option value="technician">Technician</option>
-                <option value="tenant-a">Tenant A</option>
-                <option value="tenant-b">Tenant B</option>
-                <option value="unauthorized">Bez dozvola</option>
+                {demoActors.map((x) => (
+                  <option key={x.value} value={x.value}>
+                    {x.label}
+                  </option>
+                ))}
               </select>
             </label>
           )}
@@ -108,9 +128,10 @@ function Shell({
     </>
   );
 }
+
 export default function App() {
   const [actor, setActor] = useState(() =>
-    __DEVELOPMENT_DEMO__ ? (sessionStorage.getItem('pyxis-demo-actor') ?? 'infra-admin') : '',
+    __DEVELOPMENT_DEMO__ ? (sessionStorage.getItem(actorStorageKey) ?? defaultActor) : '',
   );
   const [notice, setNotice] = useState('');
   return (
@@ -123,7 +144,7 @@ export default function App() {
               notice={notice}
               setActor={(value) => {
                 setNotice('');
-                if (__DEVELOPMENT_DEMO__) sessionStorage.setItem('pyxis-demo-actor', value);
+                if (__DEVELOPMENT_DEMO__) sessionStorage.setItem(actorStorageKey, value);
                 setActor(value);
               }}
             />

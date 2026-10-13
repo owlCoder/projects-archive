@@ -1,7 +1,7 @@
 // Generated from the running API OpenAPI v1 document; do not edit manually.
 export type AccessInput = { "accessClass": string; "allowedRoles": string; "version": number; };
+export type ActorDto = { "id": string; "tenantId": null | string; "permissions": Array<string>; "roles": Array<string>; "development": boolean; };
 export type AisleInput = { "aisle": string; "version": number; };
-export type AnonymousTypeOfGuidAndGuidAndIReadOnlySetOfstringAndIReadOnlySetOfstringAndboolean = { "id": string; "tenantId": null | string; "permissions": null | Array<string>; "roles": null | Array<string>; "development": boolean; };
 export type AssetChangeDto = { "id": string; "action": string; "before": string; "after": string; "detail": string; "actorId": string; "atUtc": string; "correlationId": string; };
 export type AssetDetailDto = { "asset": AssetDto; "location": null | PhysicalAssetLocation; };
 export type AssetDto = { "id": string; "code": string; "name": string; "type": string; "serialNumber": null | string; "heightU": number; "weightKg": null | number; "allowedPurposes": Array<string>; "status": string; "receivedAtUtc": string; "version": number; };

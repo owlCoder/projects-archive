@@ -1,7 +1,11 @@
 import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
+
 const admin = { 'X-Dev-Actor': 'infra-admin' };
+
 const rackOne = '60000000-0000-0000-0000-000000000001';
+
 const rackTwo = '60000000-0000-0000-0000-000000000002';
+
 async function receive(request: APIRequestContext, code: string) {
   const response = await request.post('/api/v1/assets', {
     headers: admin,
@@ -18,12 +22,14 @@ async function receive(request: APIRequestContext, code: string) {
   expect(response.ok(), await response.text()).toBeTruthy();
   return response.json();
 }
+
 async function form(page: Page, name: string) {
   const element = page.getByRole('form', { name, exact: true, includeHidden: true });
   await element.waitFor({ state: 'attached' });
   if (!(await element.isVisible())) await page.getByRole('button', { name, exact: true }).click();
   return element;
 }
+
 async function submit(page: Page, name: string, button: string, values: Record<string, string>) {
   const element = await form(page, name);
   for (const [label, value] of Object.entries(values))

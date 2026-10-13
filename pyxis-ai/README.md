@@ -33,11 +33,11 @@ python3 scripts/dev/review.py --uncommitted
 
 Git `pre-commit` pokreće brze provere; `pre-push` zabranjuje direktan push na `main`, pokreće pune provere i stvarni Codex CLI review. Review skripta blokira push na neuspešno izvršavanje ili P0/P1/P2 nalaze; njihovo razrešenje zahteva pregled i regresione testove. AI review nije ljudsko odobrenje. GitHub Actions pokreće isti skup provera.
 
-Root [AGENTS.md](AGENTS.md) je neizmenjena kopija dostavljenog `PYXIS_AGENTS.md`. Repo skills su u `.agents/skills/`. Native Codex `SessionStart`/`Stop` definicije su u `.codex/hooks.json`; moraju se odobriti u Codex `/hooks`, što je zahtev [zvaničnog hook mehanizma](https://learn.chatgpt.com/docs/hooks). Git hookovi se aktiviraju lokalno instalacionom komandom iznad; instalacija ne menja Codex trust evidenciju.
+Root [AGENTS.md](AGENTS.md) sadrži važeća pravila rada, arhitekture i provera za ovaj repozitorijum. Repo skills su u `.agents/skills/`. Native Codex `SessionStart`/`Stop` definicije su u `.codex/hooks.json`; moraju se odobriti u Codex `/hooks`, što je zahtev [zvaničnog hook mehanizma](https://learn.chatgpt.com/docs/hooks). Git hookovi se aktiviraju lokalno instalacionom komandom iznad; instalacija ne menja Codex trust evidenciju.
 
 ## Arhitektura i javna granica
 
-`apps/api` (.NET API), `apps/web` (React/Vite/TypeScript), zasebni `src/Pyxis.Domain`, `Application`, `Database`, `Infrastructure`, `Contracts` i pet test projekata. Jedna PostgreSQL baza sa modulskim shemama i atomskim auditom. Svi infrastrukturni write use-case-ovi koriste istu transakcionu DB bravu; status roditelja i zauzeće se proveravaju tek po njenom dobijanju.
+`apps/api` (.NET API), `apps/web` (React/Vite/TypeScript), zasebni slojevi `Domain`, `Application`, `Database`, `Infrastructure`, `Contracts` u korenu repozitorijuma i pet test projekata u `tests/`. Jedna PostgreSQL baza sa modulskim shemama i atomskim auditom. Svi infrastrukturni write use-case-ovi koriste istu transakcionu DB bravu; status roditelja i zauzeće se proveravaju tek po njenom dobijanju.
 
 [Arhitektura](docs/architecture/module-map.md) · [ADR odluke](docs/adr/0001-modular-monolith.md) · [Ugovori](docs/contracts/README.md) · [Ograničenja](docs/known-limitations.md) · [Plan](docs/plans/PYXIS_R1_Implementacioni_Plan.md) · [24 kartice](docs/stories/PYXIS_R1_User_Stories.md) · [Specifikacija](docs/source/ERS_Projektna_Specifikacija.md).
 

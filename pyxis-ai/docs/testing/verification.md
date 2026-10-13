@@ -39,3 +39,24 @@ ReviewRmaOpenRejectsStaleAssetVersionWithoutChangingHistory i ReviewAssetOnlyMan
 Drugi R1-04 review (.local/reviews/20261013T150830Z.log) otkrio je P2 physical-location read bez infrastructure:read. ReviewAssetOnlyReaderCannotSeeKnownPhysicalLocations je stvarno failed-before (GET otkriva rack/zone/site, 200 umesto403) i passed-after za detail/history/components/RMA; unplaced asset i globalni katalog ostaju čitljivi sa assets permission. PhysicalAssetLocations.Read sada zahteva infrastructure:read tek kada postoji placement. Ovo dodaje jednu integracionu regresiju; naredni full gate je autoritativan za novi zbir (117 .NET).
 
 Review 20261013T185658Z je prijavio tri P2: zone paging pre lookup-a, bounded rack history/layout i target filter pre limita. Šest novih slučajeva je stvarno failed-before; posle ispravki devet ciljnih slučajeva PASS (uključuje parent status i purpose proveru druge stranice). Dodatni upgrade case code test je failed-before (case variant duplikat prihvaćen), zatim PASS nakon nove migracije. Dva domain testa proveravaju mikrosekundnu preciznost i odbijanje kolabiranog intervala. GitHub CI na ab50d6c je stvarno pao sa 3 API testa; log verbosity je povećan, a novi CI tek treba proveriti. Po izričitom korisnikovom zahtevu hitni snapshot ab50d6c je push-ovan jednokratnim hook override-om dok je review trajao; hook config ostaje .githooks, draft PR #1 je povezan.
+
+## Sređivanje strukture i koda · 2026-10-14
+
+Refaktorisanje bez promene ponašanja ([ADR0010](../adr/0010-repository-layout-and-use-case-structure.md)): slojevi premešteni iz `src/Pyxis.*` u koren bez prefiksa, jedan tip po fajlu, servisi podeljeni po odgovornosti, centralizovani kodovi grešaka/dozvole/audit akcije, `Program.cs` razložen, React stranice u zasebnim fajlovima. Root AGENTS.md je na zahtev vlasnika repozitorijuma prepisan u važeći vodič, pa raniji red „Root AGENTS · exact copy“ iz tabele iznad više ne važi.
+
+Pre izmena: `python3 scripts/dev/check.py full` PASS (13+4+3+36+71 = 127 .NET, 11 Vitest, 10 Playwright). Posle izmena isti gate, stvarno izvršen lokalno:
+
+| Provera | Stvarni rezultat |
+|---|---|
+| Locked restore, `dotnet format --verify-no-changes`, Release build | PASS; 0 warnings / 0 errors |
+| Application / Architecture / Contracts / Domain | 18 / 4 / 3 / 48 passed |
+| PostgreSQL integration + API/JWT/race | 71 passed, isti testovi kao pre izmena |
+| Ukupno .NET | 144 passed (17 novih: `RackOccupancy` 8, `ZoneAccessPolicy` 4, `UseCases` 5) |
+| Prettier / lint / typecheck / Vitest / Vite build | PASS; 11 Vitest passed |
+| npm audit / NuGet advisories | 0 prijavljenih ranjivosti |
+| Playwright Chromium | 10 passed |
+| OpenAPI/TypeScript consistency | PASS nakon regenerisanja |
+
+Migracije su bajt-identične onima pre izmena. Poređenje OpenAPI snapshot-a pre/posle: nijedna ruta, parametar, request body ni 200 odgovor nisu promenjeni osim `GET /api/me` (anonimna šema preimenovana u `ActorDto`, isti JSON); ProblemDetails odgovori su dodati rutama koje ih ranije nisu dokumentovale. Integracioni testovi nisu menjani osim jednog `using`-a za premešteni `IAuditSink` i razmaka između metoda.
+
+Nije urađeno: ljudski code review i remote CI za ove izmene (PENDING); AI review skripta nije pokretana; izmene nisu commit-ovane.

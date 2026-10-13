@@ -264,17 +264,17 @@
           "Microsoft.IdentityModel.Tokens": "8.19.2"
         }
       },
-      "pyxis.application": {
+      "Pyxis.Application": {
         "type": "Project",
         "dependencies": {
           "Pyxis.Contracts": "[1.0.0, )",
           "Pyxis.Domain": "[1.0.0, )"
         }
       },
-      "pyxis.contracts": {
+      "Pyxis.Contracts": {
         "type": "Project"
       },
-      "pyxis.database": {
+      "Pyxis.Database": {
         "type": "Project",
         "dependencies": {
           "Microsoft.EntityFrameworkCore": "[10.0.12, )",
@@ -283,10 +283,10 @@
           "Pyxis.Application": "[1.0.0, )"
         }
       },
-      "pyxis.domain": {
+      "Pyxis.Domain": {
         "type": "Project"
       },
-      "pyxis.infrastructure": {
+      "Pyxis.Infrastructure": {
         "type": "Project",
         "dependencies": {
           "Pyxis.Application": "[1.0.0, )"

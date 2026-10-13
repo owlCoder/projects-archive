@@ -13,7 +13,7 @@ except (ValueError, EOFError):
 if sys.argv[1] == 'session-start':
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'SessionStart', 'additionalContext':
         'PYXIS: read root AGENTS.md and the applicable story in docs/stories. '
-        'Human-added R1-04 scope is in docs/plans/R1-04-Implementation.md. '
+        'R1-04 scope is in docs/plans/R1-04-Implementation.md. '
         'Repository skills are in .agents/skills. Run scripts/dev/check.py before claiming verification. '
         'Review evidence must identify an actual reviewer or remain pending.'}}))
 elif os.getenv('PYXIS_REVIEW_ACTIVE') == '1' or event.get('stop_hook_active'):

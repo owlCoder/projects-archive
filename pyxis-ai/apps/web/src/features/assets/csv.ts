@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { AssetInput } from '../../shared/api/contracts';
+
 const columns = ['code', 'name', 'type', 'serialnumber', 'heightu', 'weightkg', 'allowedpurposes'];
+
 const schema = z.object({
   code: z.string().min(1).max(40),
   name: z.string().min(1).max(200),
@@ -13,8 +15,10 @@ const schema = z.object({
     .min(1)
     .max(5),
 });
+
 export const sampleCsv =
   'code,name,type,serialNumber,heightU,weightKg,allowedPurposes\nSRV-001,Compute server,Server,SN-001,4,120,IT;Mixed\n';
+
 export function parseAssetCsv(text: string): AssetInput[] {
   if (text.length > 1024 * 1024) throw new Error('CSV je ograničen na 1 MB.');
   const rows: string[][] = [];

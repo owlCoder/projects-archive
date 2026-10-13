@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { AssetDto, AssetUpdateInput } from '../../shared/api/contracts';
-import { n, optionalNumber } from '../../shared/api/client';
-import { ActionForm, options } from '../../shared/ui/components';
+import { numberOf, optionalNumber } from '../../shared/forms/values';
+import { ActionForm, options } from '../../shared/ui/ActionForm';
 
 export const assetTypes = options('Server', 'GpuServer', 'StorageDevice', 'NetworkDevice', 'Other');
+
 export const zonePurposes = options('IT', 'Network', 'Storage', 'Utilities', 'Mixed');
 
 export function AssetInventoryForm({
@@ -80,7 +81,7 @@ export function AssetInventoryForm({
             name: values.name!,
             type: values.type!,
             serialNumber: values.serialNumber?.trim() || null,
-            heightU: n(values, 'heightU'),
+            heightU: numberOf(values, 'heightU'),
             weightKg: optionalNumber(values, 'weightKg'),
             allowedPurposes,
           },

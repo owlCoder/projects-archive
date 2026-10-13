@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseAssetCsv, sampleCsv } from './csv';
+
 describe('Equipment import', () => {
   it('parses explicit units and optional serial/mass', () => {
     const result = parseAssetCsv(sampleCsv);

@@ -14,4 +14,4 @@ principals, and demonstrate a concurrent overlapping reservation has at most one
 Record test commands, counts and failures from actual execution in `docs/testing/`.
 Distinguish local success from remote CI, pending review and incomplete story criteria.
 
-For R1-04, verify atomic lifecycle/placement/history/audit, unique serial and bulk rollback, server component state rules, RMA release and explicit reinstallation. Use the added story/plan documents and preserve the original root AGENTS source copy. UI references are documented in docs/design/ui-reference.md.
+For R1-04, verify atomic lifecycle/placement/history/audit, unique serial and bulk rollback, server component state rules, RMA release and explicit reinstallation. Use the R1-04 story/plan documents. UI references are documented in docs/design/ui-reference.md.

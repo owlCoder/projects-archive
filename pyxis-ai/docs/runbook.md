@@ -22,7 +22,7 @@ python3 scripts/dev/with_env.py dotnet run --project apps/api -c Release -- --de
 
 `--seed` pravi osnovnu hijerarhiju sa stabilnim UUID-ovima. `--demo` dodaje continuity plan, odgovornu osobu, jedan placement i jednu buduću rezervaciju ako ne postoje. Rezervacija koristi prvi zabeleženi period od naredne UTC ponoći do +2h; ponovni seed ne pomera period i ne resetuje ručno uređene podatke. Demo može odbiti novu operaciju ako su parent-i ručno deaktivirani ili je njeno mesto već zauzeto; greška je eksplicitna. Oba seed režima su dozvoljena samo sa eksplicitnim Development auth.
 
-Nova migracija: `dotnet tool restore`, pa `python3 scripts/dev/with_env.py dotnet ef migrations add Naziv --project src/Pyxis.Database --startup-project apps/api`. Pregledati SQL/FK i izvršiti praznu migraciju kroz `check.py full`. Baza se ne resetuje automatski.
+Nova migracija: `dotnet tool restore`, pa `python3 scripts/dev/with_env.py dotnet ef migrations add Naziv --project Database --startup-project apps/api`. Pregledati SQL/FK i izvršiti praznu migraciju kroz `check.py full`. Baza se ne resetuje automatski.
 
 ## Kontrolisani failure režimi
 

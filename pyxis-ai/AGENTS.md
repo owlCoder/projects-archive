@@ -1,54 +1,105 @@
-# AGENTS.md — obavezna uputstva implementacionom agentu za PYXIS R1
+# AGENTS.md — uputstva za rad na PYXIS repozitorijumu
 
-## Tvoj mandat
+PYXIS je modularni monolit za evidenciju data centar infrastrukture (FTN, Elementi razvoja softvera). Implementirane su celine **R1-01** lokacije i objekti, **R1-02** prostorije i zone, **R1-03** rack kapacitet i **R1-04** životni ciklus IT opreme. Ovaj fajl važi za svakog agenta i saradnika koji menja kod.
 
-Implementiraj **ceo** scope R1-01, R1-02 i R1-03 naveden u `PYXIS_R1_Implementacioni_Plan.md` i `PYXIS_R1_User_Stories.md`, uključujući **svih devet** „mogućih proširenja“. Ovo je kodni zadatak sa stvarnim izvornim fajlovima, testovima, migracijama, UI-jem i dokumentacijom. Radi u **jednom monorepo-u**, sa tri **simulirana** sprinta po tri dana; svaki sprint = jedna funkcionalna celina. Nisu dozvoljeni mock UI kao zamena za implementaciju, test pass bez stvarnog izvršavanja, niti „DONE“ dok bilo koji acceptance kriterijum nedostaje.
+## Opseg
+
+- U opsegu: R1-01 – R1-04, sa svim karticama iz `docs/stories/`.
+- Van opsega: R1-08/09 (pun IAM i produkcioni login), napajanje i hlađenje. Za njih postoje samo eksplicitni portovi i development adapteri; ne lažiraj produkcionu implementaciju i ne izmišljaj funkcionalnosti drugih celina.
+- Ako specifikacija ćuti, izaberi najmanje složeno rešenje koje čuva sve invarijante i zabeleži važnu odluku kratkim ADR-om u `docs/adr/`.
 
 ## Izvori autoriteta
 
-1. `ERS_Projektna_Specifikacija.md`, naročito §2.2 / Slika 2, §3, §5, §7 / R1-01–03, §10–11; za izričite poslovne zahteve ona ima prednost.
-2. `PYXIS_R1_Implementacioni_Plan.md` daje implementacioni dizajn, raspored, contracts, granične slučajeve, kontrolne tačke.
-3. `PYXIS_R1_User_Stories.md` definiše **24 obavezne kartice** i njihove acceptance kriterijume. `PYXIS_R1_Tapiz_Backlog.csv` je export za board.
-4. `02 Logger Blogger(1).zip` je **strukturni primer**, ne kod za kopiranje: slojevi `Domain`, `Application`, `Database`, `Infrastructure`, `Presentation`, `Tests`, `Result/AppError`, `LayeringTests`, composition root.
+1. `docs/source/ERS_Projektna_Specifikacija.md` — poslovni zahtevi; kod izričitog zahteva ima prednost.
+2. `docs/plans/PYXIS_R1_Implementacioni_Plan.md` i `docs/plans/R1-04-Implementation.md` — dizajn, ugovori, granični slučajevi.
+3. `docs/stories/PYXIS_R1_User_Stories.md` i `docs/stories/PYXIS_R104_User_Stories.md` — kartice i acceptance kriterijumi.
+4. `docs/adr/` — donete odluke; novija odluka zamenjuje stariju i plan (raspored projekata je u ADR 0010).
 
-Ako specifikacija ćuti, izaberi najmanje složeno rešenje koje čuva sve invarijante i dokumentuj samo važne odluke u kratkom ADR-u. Ne izmišljaj funkcionalnosti drugih celina.
+## Struktura repozitorijuma
 
-## Redosled rada — nikad preskakati
+| Putanja | Sadržaj |
+|---|---|
+| `Domain/` | Entiteti, value objekti, invarijante i prelazi stanja po modulima `Sites`, `Spaces`, `Racks`, `Assets`; zajednički `ErrorCodes`, `Text`, `Measures`, `Security/` |
+| `Contracts/` | Javni DTO-i i međumodulski snapshot ugovori, grupisani po modulu |
+| `Application/` | Use-case servisi, autorizacija, portovi; `UseCases`, `Result`, `Flow`, `Paging`, `Auditing/` |
+| `Database/` | EF Core model, repozitorijumi, `UnitOfWork`, migracije |
+| `Infrastructure/` | JWT/development auth, audit sink, development adapteri integracija |
+| `apps/api/` | Composition root (`Composition/`), endpoint mapiranja (`Endpoints/`), ProblemDetails (`Http/`), seed (`Development/`) |
+| `apps/web/` | React/Vite/TypeScript: `src/features/{sites,spaces,racks,assets}`, `src/shared/{api,auth,forms,ui}`, `e2e/` |
+| `tests/` | `Domain.Tests`, `Application.Tests`, `Contracts.Tests`, `Architecture.Tests`, `Integration.Tests` |
+| `scripts/dev/` | Lokalno pokretanje, provere, generisanje ugovora, review |
+| `docs/` | Specifikacija, planovi, kartice, ADR, ugovori, sprint dnevnici, verifikacija |
 
-1. **Inspect:** otvori specifikaciju + referentni arhiv, proveri `dotnet --info`, `node --version`, `npm --version`; pri inicijalizaciji proveri najnovije **stabilne kompatibilne** npm/NuGet pakete, peer/engine zahtev i security advisories. Zapiši verzije u lockfile-u, central NuGet props i `docs/architecture/dependencies.md`. Ne koristi beta i ne oslanjaj se na neograničeni `latest` tokom CI.
-2. **Scaffold:** .NET 10 Web API + Domain/Application/Database/Infrastructure/Contracts + test projects; React/Vite/TS strict; Docker Postgres; migrations/seed; lint/CI; documented quickstart. Kreiraj tačne putanje iz plana ili zabeleži minimalno odstupanje ADR-om. One physical DB, modular schemas, explicit ports.
-3. **Write acceptance tests first where practical**, zatim implementiraj use-case vertikalno: Domain → Application (policy/errors/ports) → Database/Infrastructure → API/contract → React/UI → API/DB/security/React test → docs/demo. Jedna kartica nije gotova kada postoji samo kontroler ili forma.
-4. **Sprint 1 D1–D3:** kompletan R101-US01…US08; regioni, kritičnost i continuity plans su takođe obavezni. Napravi demo, test, retrospective i stvarnu PR/evidence evidenciju.
-5. **Sprint 2 D4–D6:** kompletan R102-US01…US08; hot/cold aisle, controlled zones i expansion plans su takođe obavezni. Regresija R1-01 mora proći.
-6. **Sprint 3 D7–D9:** kompletan R103-US01…US08; rack U grafika, future reservations i weight-placement suggestions su takođe obavezni. Proveri end-to-end aggregations u R1-01/02 i race/tenant testove.
-7. **Finish:** build + test + API contract + migration from empty DB + seeded three-sprint demo + E2E + review status, dokumentacija; navedi neimplementirano ako bilo šta zaista nedostaje umesto da pretvaraš da radi.
+Projekti i folderi nose samo ime sloja (`Domain`, `Application`…). Assembly i namespace zadržavaju prefiks proizvoda (`Pyxis.Domain`…); to postavlja `Directory.Build.props`, ne pojedinačni `.csproj`.
 
-## Pravila arhitekture i Clean Code
+## Komande
 
-- `Domain`: poslovne invarijante, entiteti/value objects, state transitions; nikada EF/HTTP/ILogger/React/JSON SDK.
-- `Application`: use-case orchestration, authorization checks **na serveru**, poslovni rezultati/greške, ports/interfaces; nikada referenca na Infrastructure/Database/API.
-- `Database`: EF model/config, repozitorijumi, transakcije, locking i migrations za vlasničku schemu.
-- `Infrastructure`: JWT/OIDC adapter, audit sink/outbox, asset/identity integration i development test adapteri.
-- `API/Presentation`: validacija transportnih DTO-a, endpoint mapping, DI composition root, ProblemDetails/OpenAPI; bez poslovnih pravila u controller/endpoint-u.
-- `React`: feature-based folderi (`sites`, `spaces`, `racks`) i mali `shared` za generičke UI stvari; komponenta ne predstavlja security boundary.
-- Primenjuj SOLID pragmatično: mala kohezivna klasa, interface tamo gde je stvarna granica ili test seam; bez generičkih repository/mediator/mapper framework-a bez razloga. Imena jasna, funkcije fokusirane, nema magic string/error code slučajnosti. Testovi za business rules. Bez viška komentara; komentar objašnjava **zašto**, ne prepisuje očigledno **šta**.
-- C# nullable enabled, `async` za IO, cancellation token do persistence-a, no swallowed exceptions, `TimeProvider`/clock za UTC, `decimal` za masu/temp; TS `strict`, `noUncheckedIndexedAccess` gde kompatibilno. `Result<T>` sa jasnim success/failure invariantom, bez nullable fallback objekata kao lažnih uspesnih vrednosti.
+```sh
+python3 scripts/dev/setup.py            # lokalna .env konfiguracija, bez tajni u Git-u
+python3 scripts/dev/run.py start        # Postgres + migracije + demo + API 5031 + web 5173
+python3 scripts/dev/check.py fast       # format, unit/arhitekturni testovi, lint, typecheck, Vitest
+python3 scripts/dev/check.py full       # sve gore + build, integracioni testovi, advisories, Playwright E2E
+python3 scripts/dev/with_env.py dotnet ef migrations add <Naziv> --project Database --startup-project apps/api
+python3 scripts/dev/generate_contracts.py   # OpenAPI snapshot + TypeScript tipovi iz pokrenutog API-ja
+```
 
-## Multi-tenant i najvažniji rizici — obavezno
+Pre tvrdnje da nešto radi pokreni `check.py fast`; za izmene perzistencije, ugovora ili integracija `check.py full`. Verzije paketa su zaključane (`Directory.Packages.props`, lockfile-ovi); bez beta verzija i bez neograničenog `latest`.
 
-- Site/facility/building/room/zone/rack su **shared platform resources**; ne dodaj automatski TenantId u njihove tabele. Tenant-specific rezervacija je `OwnerScope=Tenant` + `TenantId` iz verifikovanog principal-a, nikada slobodnog header/body parametra. Admin ima eksplicitno infrastrukturno pravo; tenant nema admin inventar po default-u.
-- Svaki use-case, uključujući `GET/list`, proverava principal scope i ownership, plus ancestry ako čita child. Poznavanje tuđeg ID-ja nije dozvola. Negativni testovi moraju zaista pokušati cross-tenant GET/cancel/fulfil/list i proveriti da se ne otkrivaju tuđe vrednosti.
-- R1-08/09 nisu deo zadatka: korišćenje standardne konfigurabilne JWT verifikacije za deployment, development-only test auth i eksplicitni identity ports; ako pravi Identity sistem ne postoji, ne lažiraj produkcionu autentikaciju. Production bez validnog auth config-a **fail-closed**.
-- R1-04 nije deo zadatka: `AssetPlacementContract` sa poznatom visinom/masom/statusom i demo adapter pozitivnog/negativnog ishoda. R1-03 modeluje fizičku poziciju, ne kompletan lifecycle opreme.
-- Pravila statusa: zatvoren site/inactive room/inactive rack → zabrana novog rack-a/rezervacije/install-a; već postojeći resursi ostaju sledljivi. Promena zone purpose proverava postojeće asset-e ili odbija ako lookup nije dostupan.
-- U opseg je **1-based od dna**; cap i intervali moraju biti validni, nema preklapanja; `WeightLimitKg` kada postoji mora biti ispoštovan, nepoznata težina u takvom rack-u nije dozvoljena. Move radi atomarno, jedan asset je samo na jednom mestu.
-- Dva konkurentna zahteva ne smeju uspešno zauzeti isti U; Site/Room status i Rack lock se proveravaju u **istoj kritičnoj sekciji**; zaključavati parent/rack po determinističkom redosledu ili dokazati ekvivalentno rešenje. Testcontainers integration test race-a je obavezan.
-- Vremenski intervali `[FromUtc,UntilUtc)` u UTC, eksplicitno `DataCompleteness` za eventualno nedostupan agregat; nema „0“ tamo gde se zapravo ne zna.
-- Sve admin promene auditovati uz actor, scope, UTC, correlation; tajne se ne loguju. Backend error code stabilan, UI ne parsira tekst. PageSize bounded, nema hard-coded credentials/secrets.
+## Redosled rada
 
-## Dnevnik rada (simulacija, ali bez fabriciranja dokaza)
+1. **Pročitaj** karticu, relevantni deo plana i postojeći kod modula.
+2. **Napiši acceptance test** gde je praktično, pa implementiraj vertikalno: Domain → Application → Database/Infrastructure → API/ugovor → React → testovi → dokumentacija.
+3. Kartica nije gotova dok postoji samo kontroler ili forma. Mock UI nije zamena za implementaciju, a test „prolazi“ samo ako je stvarno izvršen.
+4. Promenu javnog DTO-a prati regenerisan `docs/contracts/openapi-v1.json` i `apps/web/src/shared/api/contracts.ts`.
 
-Za svaki `D1..D9` vodi u `docs/sprints/sprint-XX.md` sledeće:
+## Arhitektura
+
+- **Domain** — poslovne invarijante i prelazi stanja. Nikada EF, HTTP, logger, JSON ili referenca na drugi sloj.
+- **Application** — orkestracija use-case-a, autorizacija **na serveru**, poslovne greške, portovi. Referencira samo `Domain` i `Contracts`.
+- **Database** — EF konfiguracija, repozitorijumi, transakcije, zaključavanje, migracije. Već primenjene migracije se ne menjaju.
+- **Infrastructure** — adapteri portova (auth, audit, integracije). Ne referencira `Database` ni `apps/api`.
+- **apps/api** — transport: mapiranje ruta, DI, ProblemDetails/OpenAPI. Bez poslovnih pravila u endpoint-u.
+- **apps/web** — feature folderi i mali `shared`. Komponenta nikada nije security boundary; UI samo sakriva ono što bi server ionako odbio.
+
+Jedna fizička baza, po jedna schema za svaki modul. Modul ne čita tuđe tabele: informacije iz drugog modula dobija kroz njegov port (`ISiteOperationalPolicy`, `IZonePlacementPolicy`, `IAssetCatalogPort`, `IPhysicalAssetLocations`, `IAssetPlacementLifecycle`). `tests/Architecture.Tests` čuva smer zavisnosti slojeva.
+
+### Konvencije koda
+
+- Jedan javni tip po fajlu, imenovan po tipu; mali srodni DTO zapisi mogu biti grupisani po modulu u `Contracts/`.
+- Svaki use-case ide kroz `UseCases` (`Read`, `Write`, `ReadOwn`, `WriteOwn`): tu se razrešava akter, proverava dozvola i otvara unit of work. Servis ne poziva `IUnitOfWork` niti `IActorContext` mimo toga bez razloga.
+- Servis ima jednu odgovornost (npr. `ReservationsService`, `PlacementsService`); ne dodaji metode u postojeći servis samo zato što je „u istom modulu“. Bez bool parametara koji menjaju ponašanje — napravi dve metode.
+- Bez magic stringova: kodovi grešaka su u `Domain/ErrorCodes.cs`, dozvole i role u `Domain/Security/`, audit akcije u `<Modul>Audit.cs`, vrednosti koje vide klijenti u `Contracts/Vocabulary.cs`. Kod greške je stabilan ugovor; UI nikada ne parsira tekst poruke.
+- `Result<T>` je ili uspeh sa ne-null vrednošću ili greška; nema nullable „lažnih uspeha“. `AppFault`/`RuleViolation` se u `Result` pretvaraju samo u `Flow.Run`.
+- C#: nullable uključen, `async` za IO, `CancellationToken` do perzistencije, bez progutanih izuzetaka, vreme kroz `TimeProvider` u UTC, `decimal` za masu i temperaturu. TypeScript: `strict` i `noUncheckedIndexedAccess`.
+- SOLID pragmatično: interfejs samo na stvarnoj granici ili test seam-u; bez generičkih repository/mediator/mapper framework-a.
+- Komentar objašnjava **zašto** (invarijantu, kompromis, bezbednosni razlog), nikada ne prepričava šta kod radi.
+
+## Multi-tenant i poslovne invarijante
+
+- Site, facility, building, room, zone i rack su **deljeni resursi platforme** i nemaju `TenantId`. Tenant poseduje rezervaciju: `OwnerScope=Tenant` + `TenantId` iz verifikovanog principal-a, nikada iz header-a ili tela zahteva. Tenant po default-u nema administrativni inventar.
+- Svaki use-case, uključujući `GET` i liste, proverava dozvolu, vlasništvo i roditeljski lanac. Poznavanje tuđeg ID-ja nije dozvola; tuđ resurs se ne razlikuje od nepostojećeg. Vlasništvo je deo upita (`OwnReservation`), ne naknadna provera.
+- Production bez validne `Auth:Authority`/`Auth:Audience` konfiguracije ne startuje (**fail-closed**). Development auth traži i Development okruženje i eksplicitan flag.
+- Zatvoren site, neaktivna prostorija ili neaktivan rack zabranjuju novi rack, rezervaciju i instalaciju; postojeći resursi ostaju sledljivi. Promena namene zone proverava postojeću opremu i odbija upis kada inventar nije dostupan.
+- U pozicije su **1-based od dna**; opsezi moraju stati u rack i ne smeju se preklapati. Kada postoji `WeightLimitKg`, mora biti ispoštovan, a oprema nepoznate mase nije dozvoljena. Premeštanje je atomsko; jedan asset je uvek na najviše jednom mestu.
+- Dva konkurentna zahteva ne smeju zauzeti isti U. Status roditelja i zauzeće proveravaju se u **istoj kritičnoj sekciji** (`UnitOfWork.Write` pod transakcionom bravom); unique indeksi su poslednja linija odbrane.
+- Vremenski intervali su `[FromUtc, UntilUtc)` u UTC. Nedostupan agregat se prijavljuje kroz `DataCompleteness` i `null`; nikada „0“ tamo gde se vrednost ne zna.
+- Svaka promena se audituje u istoj transakciji: akter, scope, UTC, correlation. Tajne se ne loguju i ne commit-uju. `PageSize` je ograničen.
+
+## Testovi koji moraju ostati zeleni
+
+- `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`.
+- `npm ci`, Prettier, lint, typecheck, Vitest, Vite production build.
+- Čista migracija prazne baze i idempotentan seed; Postgres (Testcontainers) integracioni i `WebApplicationFactory` testovi.
+- Playwright E2E `site → building → room → zone → rack → reserve → install → move → capacity` i „Tenant B ne pristupa rezervaciji Tenant A“.
+- Konkurentni U overlap, rollback transakcije, zatvoren site / neaktivna prostorija / neaktivan rack, granice opsega, mase i vremenskog prozora, provera dozvola na nivou zahteva.
+- Negativni cross-tenant testovi moraju zaista pokušati `GET`/`cancel`/`fulfil`/`list` i potvrditi da se tuđe vrednosti ne otkrivaju.
+- Nova poslovna pravila dobijaju test; test se ne slabi da bi prošao.
+
+## Dokazi i dokumentacija
+
+- Ne fabrikuj dokaze: bez izmišljenih reviewer-a, snimaka ekrana, rezultata testova ili Git timestamp-ova. Ono što nije urađeno ili provereno označi kao `PENDING`.
+- Stvarno izvršene komande i rezultate upiši u `docs/testing/verification.md`; AI review nije ljudsko odobrenje.
+- Rad na novoj celini vodi se u `docs/sprints/` po šablonu ispod. Simulirani dan je labela procesa, ne forenzički datum.
 
 ```md
 ### Dn — simulirani sprint dan
@@ -62,17 +113,6 @@ Za svaki `D1..D9` vodi u `docs/sprints/sprint-XX.md` sledeće:
 - Otvoreni rizici i dug bez prikrivanja: ...
 ```
 
-Ne menjaj stvarne Git commit timestamps i ne izmišljaj reviewere/snimke ekrana. Simulirani dan je **labela za proces**, ne forenzički dokaz datuma. Svaki sprint ima Planning, Review i Retro sa pravim rezultatima.
+## Prijava završetka
 
-## Minimalni test set koji mora da ostane zelen
-
-- `dotnet build`, `dotnet test`, `dotnet format --verify-no-changes`.
-- `npm ci`, lint, typecheck, Vitest, Vite production build.
-- DB clean migration i seed (idempotent), Postgres integration testovi, WebApplicationFactory/contract testovi.
-- React Playwright E2E `site→building→room→zone→rack→reserve→install→move→capacity` i test za `Tenant B ne pristupa Tenant A reservation`.
-- R103 konkurentni U overlap; transaction rollback; site close/room inactive/rack inactive; opseg/masa/future window boundary; request-level role checks.
-- R101 region + criticality + continuity; R102 hot/cold aisle + restricted zone + planning; R103 layout + future + heuristic predlog, i svaki ima UI i bar jedan test.
-
-## Kada prijaviš završetak
-
-Pokaži listu **stvarno** implementiranih story-ja (Core/Extension), sa URL rutama, test komandama i rezultatima, brojem otvorenih bugova, ugovorima i finalnim demo uputstvom. Ako nema realnog code review-a, to jasno prijavi. Nikada ne tvrdi da je rad završen samo zato što je ovaj plan generisan.
+Navedi šta je stvarno urađeno, test komande sa rezultatima, promenjene ugovore, broj otvorenih bugova i sve što nedostaje ili nije provereno. Ako nema ljudskog code review-a, reci to jasno. Nikada ne tvrdi da je rad završen dok bilo koji acceptance kriterijum nedostaje.
