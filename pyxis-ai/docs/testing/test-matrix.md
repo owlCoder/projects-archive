@@ -50,3 +50,5 @@ Komanda: `python3 scripts/dev/check.py full`. Rezultat 2026-10-13: Domain34 + Ap
 Finalni izvršeni full run: 116 .NET +11 React +10 E2E PASS; detalji i review stanje u verification.md. Originalni scope dokumenti/24 kartice ostaju izvorni plan, a R1-04 dopuna je zaseban dokument.
 
 Review regresije: RMA stale version, asset-only unplaced release, maximum RMA text history i E2E metadata multi-purpose/root tenant. Failing-before/passing-after izvodi su u verification.md.
+
+Dodatna security regresija: ReviewAssetOnlyReaderCannotSeeKnownPhysicalLocations, četiri GET putanje i pozitivan unplaced/catalog slučaj; failed-before/passed-after. Novi full zbir je u latest-full.json i korisničkom Test-results izveštaju.

@@ -10,6 +10,7 @@ public sealed class PhysicalAssetLocations(IRacksRepository repo, IZonePlacement
         var placement = await repo.PlacementByAsset(assetId, ct);
         if (placement is null)
             return null;
+        actor.Require("infrastructure:read");
         var rack = Flow.Found(await repo.Rack(placement.RackId, ct), "RACK_NOT_FOUND");
         var zone = await zones.Read(rack.ZoneId, ct);
         actor.ZoneAccess(zone.AccessClass, zone.RequiredPermission, zone.AllowedRoles);

@@ -480,4 +480,23 @@ public sealed class AssetAcceptanceTests : ApiFixture
         Assert.That(details, Does.Contain("LONG-RMA: " + resolution));
     }
 
+    [Test]
+    public async Task ReviewAssetOnlyReaderCannotSeeKnownPhysicalLocations()
+    {
+        await using var factory = Factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddScoped<Pyxis.Application.IActorContext>(_ => new AssetOnlyActor())));
+        using var reader = Client("infra-admin", factory);
+        var unplaced = await Send(reader, HttpMethod.Get, $"/assets/{AssetA}");
+        Assert.That(unplaced.GetProperty("location").ValueKind, Is.EqualTo(System.Text.Json.JsonValueKind.Null));
+        await Send(Admin, HttpMethod.Post, $"/assets/{AssetA}/install", new
+        {
+            rackId = DemoIds.RackOne,
+            startU = 11,
+            reservationId = (Guid?)null
+        });
+        foreach (var suffix in new[] { "", "/history", "/components", "/rmas" })
+            await Error(reader, HttpMethod.Get, $"/assets/{AssetA}{suffix}", null, HttpStatusCode.Forbidden, "FORBIDDEN");
+        Assert.That((await Send(reader, HttpMethod.Get, "/assets")).GetProperty("total").GetInt32(), Is.EqualTo(6));
+    }
+
 }

@@ -35,3 +35,5 @@ User scope dodat 2026-10-13; četvrti timebox je nastavna simulacija. Stvarni ra
 Izvršiv demo pokriva sve lifecycle korake, komponentu i RMA i CSV. Regresija prvih 24 kartice ostaje zelena. Stanje kartica je CODE REVIEW do stvarnog ljudskog acceptance-a. Sledeći korak za tim je pregled javnih portova i mali fokusirani PR-ovi; produkcioni IAM/login i throughput optimizacije ostaju van ovog scope-a.
 
 Završna korekcija 2026-10-13: stvarni review četiri P2, failing-before API/UI dokazi, pa ispravke i 116 .NET +11 React +10 E2E PASS kroz navedene komande. Finalni pre-push full/review je zaseban gate, a human approval ostaje PENDING.
+
+Dodatni finalni review: physical-location read granica zatvorena uz jedan failed-before/passed-after integration test nad četiri GET pod-rute. Originalnih 116+11+10 iz ranijeg run-a su istorijski dokaz; aktuelni full rezultat je u latest-full.json.
