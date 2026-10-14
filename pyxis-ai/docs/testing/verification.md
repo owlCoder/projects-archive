@@ -63,4 +63,6 @@ Drugi krug istog dana: `RackPage` i `AssetPage` razložene na panele/tabove, rep
 
 Pre-push pokušaj za prvi commit (`896ef44`): full gate PASS, zatim je Codex review prekinut porukom o usage limitu (.local/reviews/20261013T221940Z.log) i hook je blokirao push. To nije review rezultat; nijedan nalaz nije ni prijavljen ni zatvoren.
 
-Nije urađeno: završen AI review, ljudski code review i remote CI za ove izmene (PENDING).
+Umesto blokiranog Codex review-a, na zahtev vlasnika repozitorijuma review je uradio Claude (AI, ne ljudsko odobrenje) nad `main..7cc90ba`. Provereno: svaki servis ide kroz `UseCases`/`Flow.Run`; redosled dozvola, vlasništva i roditeljskih provera u odnosu na prethodni kod za sve rack/reservation/placement/asset use-case-ove (kodovi `RACK_NOT_FOUND`, `RESOURCE_NOT_FOUND`, `ASSET_SCOPE_DENIED`, tenant filter u upitu); da `UnitOfWork` i dalje vraća rollback i čisti tracker za svaki izuzetak i mapira iste unique indekse; da su migracije i EF model nepromenjeni; da web delovi koriste iste rute i payload-e. P0/P1/P2 nalaza nema. Nebitni nalazi, ostavljeni svesno: podrazumevani development akter `'infra-admin'` je literal u `shared/api/hooks.ts`; sva čitanja sada otvaraju RepeatableRead transakciju, što je malo skuplje od ranijih direktnih upita. Push je zato izvršen sa `--no-verify`; full gate je pre toga lokalno prošao.
+
+Nije urađeno: Codex review, ljudski code review i remote CI za ove izmene (PENDING).
