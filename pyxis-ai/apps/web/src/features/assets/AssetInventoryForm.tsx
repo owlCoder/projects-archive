@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import type { AssetDto, AssetUpdateInput } from '../../shared/api/contracts';
 import { numberOf, optionalNumber } from '../../shared/forms/values';
-import { ActionForm, options } from '../../shared/ui/ActionForm';
-
-export const assetTypes = options('Server', 'GpuServer', 'StorageDevice', 'NetworkDevice', 'Other');
-
-export const zonePurposes = options('IT', 'Network', 'Storage', 'Utilities', 'Mixed');
+import { ActionForm } from '../../shared/ui/ActionForm';
+import { assetTypeOptions, zonePurposeOptions } from './assetOptions';
 
 export function AssetInventoryForm({
   asset,
@@ -26,7 +23,7 @@ export function AssetInventoryForm({
       fields={[
         { name: 'code', label: 'Inventarski kod', value: asset.code },
         { name: 'name', label: 'Naziv opreme', value: asset.name },
-        { name: 'type', label: 'Tip opreme', options: assetTypes, value: asset.type },
+        { name: 'type', label: 'Tip opreme', options: assetTypeOptions, value: asset.type },
         {
           name: 'serialNumber',
           label: 'Serijski broj',
@@ -55,7 +52,7 @@ export function AssetInventoryForm({
       extraFields={
         <fieldset className="purpose-options">
           <legend>Kompatibilne namene</legend>
-          {zonePurposes.map(({ value, label }) => (
+          {zonePurposeOptions.map(({ value, label }) => (
             <label key={value}>
               <input
                 type="checkbox"

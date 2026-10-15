@@ -1,19 +1,17 @@
 import { z } from 'zod';
 import type { AssetInput } from '../../shared/api/contracts';
+import { assetTypes, zonePurposes } from './assetOptions';
 
 const columns = ['code', 'name', 'type', 'serialnumber', 'heightu', 'weightkg', 'allowedpurposes'];
 
 const schema = z.object({
   code: z.string().min(1).max(40),
   name: z.string().min(1).max(200),
-  type: z.enum(['Server', 'GpuServer', 'StorageDevice', 'NetworkDevice', 'Other']),
+  type: z.enum(assetTypes),
   serialNumber: z.string().max(100).nullable(),
   heightU: z.number().int().min(1).max(60),
   weightKg: z.number().min(0).nullable(),
-  allowedPurposes: z
-    .array(z.enum(['IT', 'Network', 'Storage', 'Utilities', 'Mixed']))
-    .min(1)
-    .max(5),
+  allowedPurposes: z.array(z.enum(zonePurposes)).min(1).max(5),
 });
 
 export const sampleCsv =

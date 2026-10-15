@@ -1,6 +1,8 @@
 import { useContext, useState } from 'react';
 import type { PageOfReservationDto } from '../../shared/api/contracts';
-import { ActorContext, useApi, useCommand, usePermissions } from '../../shared/api/hooks';
+import { useApi, useCommand } from '../../shared/api/hooks';
+import { ActorContext } from '../../shared/auth/ActorContext';
+import { usePermissions } from '../../shared/auth/usePermissions';
 import { toUtcIso, numberOf } from '../../shared/forms/values';
 import { Permissions } from '../../shared/auth/permissions';
 import { ErrorNotice } from '../../shared/ui/ErrorNotice';

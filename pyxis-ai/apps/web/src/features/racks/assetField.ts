@@ -1,5 +1,5 @@
 import type { AssetPlacementContract } from '../../shared/api/contracts';
-import type { Field } from '../../shared/ui/ActionForm';
+import type { Field } from '../../shared/forms/fields';
 
 // With development auth the asset is picked from the catalog; otherwise the operator types its identifier.
 export function assetField(catalog: AssetPlacementContract[] | undefined): Field {

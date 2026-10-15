@@ -1,11 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, useContext } from 'react';
-import type { ActorDto } from './contracts';
+import { useContext } from 'react';
+import { ActorContext } from '../auth/ActorContext';
+import { NotifyContext } from '../ui/NotifyContext';
 import { request } from './client';
-
-export const ActorContext = createContext('infra-admin');
-
-export const NotifyContext = createContext<((message: string) => void) | undefined>(undefined);
 
 export function useApi<T>(path: string | undefined) {
   const actor = useContext(ActorContext);
@@ -28,9 +25,4 @@ export function useCommand() {
     notify?.(method === 'GET' ? 'Predlozi su izračunati.' : 'Promena je sačuvana.');
     return result;
   };
-}
-
-export function usePermissions() {
-  const { data } = useApi<ActorDto>('/api/me');
-  return data?.permissions ?? [];
 }

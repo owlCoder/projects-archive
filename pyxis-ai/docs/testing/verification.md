@@ -68,3 +68,49 @@ Umesto blokiranog Codex review-a, na zahtev vlasnika repozitorijuma review je ur
 Ponovni Codex review 2026-10-14T03:32Z (`review.py --base origin/main`, .local/reviews/20261014T033241Z.log) ponovo je prekinut usage limitom, bez rezultata. Na izričit nalog vlasnika repozitorijuma grana je fast-forward spojena u `main` i push-ovana bez pre-push hook-a.
 
 Nije urađeno: Codex review, ljudski code review i remote CI za ove izmene (PENDING).
+
+## Čišćenje frontend modula · 2026-10-15
+
+Polazni commit: `02756bfa4c02355d843bd86789d2a4012ec07fe3`. Promene su opisane u
+[ADR0011](../adr/0011-frontend-module-boundaries.md): app shell/rute, auth i UI
+konteksti, definicije polja i asset opcija imaju zasebne odgovornosti. Rack testovi
+premešteni su uz feature bez brisanja test slučajeva. Uklonjeni su nekorišćen
+`eslint-plugin-react-refresh`, dve nekorišćene frontend dozvole i klasa `u-row`
+bez CSS/test potrošača. Ostale zaključane verzije nisu menjane.
+
+Stvarno izvršeno u ovom okruženju (Node 24.19.0, npm 11.9.0, .NET SDK 10.0.100):
+
+| Komanda / provera | Rezultat |
+|---|---|
+| `npm ci --ignore-scripts` | PASS; 242 paketa posle čišćenja, prethodno 243 |
+| `npx prettier --check apps/web/src apps/web/e2e apps/web/eslint.config.js` | PASS |
+| `npm run lint --workspace apps/web` | PASS |
+| `npm run typecheck --workspace apps/web` | PASS |
+| `npm run test --workspace apps/web` | PASS; 11 testova u 3 fajla, isti slučajevi kao pre čišćenja |
+| `npm run build --workspace apps/web` | PASS |
+| `npm audit --omit=dev` | PASS; 0 prijavljenih ranjivosti |
+| `dotnet restore PYXIS.slnx --locked-mode --disable-parallel -m:1 -nr:false` | PASS |
+| `dotnet build PYXIS.slnx -c Release --no-restore -m:1 -nr:false -p:UseSharedCompilation=false` | PASS; 0 upozorenja i 0 grešaka |
+| `dotnet test tests/<Projekat>.Tests -c Release --no-build --no-restore -m:1 -nr:false` | PASS; Domain 48, Application 18, Contracts 3, Architecture 4; ukupno 73 |
+| TypeScript import graf i poređenje ruta sa polaznim kodom | PASS; svih 50 source fajlova dostupno iz entrypoint-a/testova/deklaracija, bez lokalnih import ciklusa, svih 12 ruta sačuvano |
+| Negativna ESLint provera kroz stdin za `src/shared/boundary-check.ts` | Očekivano odbijen import `../../features/sites/SitesPage`; privremeni fajl nije kreiran |
+| `git diff --check` | PASS |
+
+`python3 scripts/dev/check.py fast` je stvarno pokrenut, ali **nije prošao**:
+`dotnet format` ne može da otvori named pipe (`SocketException (13): Permission
+denied`). Zasebni build i testovi iz tabele nisu predstavljeni kao uspešan fast
+gate. Prvi paralelni restore je neuspešno završen bez dijagnostike; kasniji
+jednoprocesni locked restore je prošao. Pokušaji build/test pre završetka restore-a
+imali su `NETSDK1004`; završni build i sva četiri neintegraciona test projekta
+prošli su nakon restore-a.
+
+Puni gate, PostgreSQL integracioni testovi i E2E ostaju PENDING: Docker nije
+instaliran, a `npx playwright install chromium` nije uspeo da preuzme validan ZIP.
+Backend, migracije, OpenAPI snapshot i generisani TypeScript ugovori su neizmenjeni.
+
+`review.py --uncommitted` je pokušano. Automatska provera odobrenja blokirala je
+nezavisni Codex review zbog mogućeg slanja privatnog izvornog koda spoljnjem ChatGPT
+servisu; nije dobijen review rezultat. Urađen je lokalni samopregled razlika,
+potrošača uklonjenih simbola, importa i ruta. Novi potvrđeni bugovi tokom ovog
+čišćenja: 0; to nije tvrdnja o ukupnom broju otvorenih bugova repozitorijuma.
+Nezavisni AI review, ljudski review i remote CI su PENDING.

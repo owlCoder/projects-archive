@@ -10,14 +10,16 @@ import type {
   ResponsibilityDto,
   IdentityRefDto,
 } from '../../shared/api/contracts';
-import { useApi, useCommand, usePermissions } from '../../shared/api/hooks';
+import { useApi, useCommand } from '../../shared/api/hooks';
+import { usePermissions } from '../../shared/auth/usePermissions';
 import { toUtcIso } from '../../shared/forms/values';
 import { Permissions } from '../../shared/auth/permissions';
 import { ErrorNotice } from '../../shared/ui/ErrorNotice';
 import { Panel, Header, Crumbs, Tag, Loading } from '../../shared/ui/Layout';
 import { Capacity } from '../../shared/ui/Capacity';
 import { EntityList } from '../../shared/ui/EntityList';
-import { ActionForm, options } from '../../shared/ui/ActionForm';
+import { ActionForm } from '../../shared/ui/ActionForm';
+import { options } from '../../shared/forms/fields';
 import { ActionButton } from '../../shared/ui/ActionButton';
 
 function FacilityPanel({ facility, disabled }: { facility: FacilityDto; disabled: boolean }) {

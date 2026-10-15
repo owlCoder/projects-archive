@@ -1,5 +1,6 @@
 import type { RegionDto } from '../../shared/api/contracts';
-import { useApi, useCommand, usePermissions } from '../../shared/api/hooks';
+import { useApi, useCommand } from '../../shared/api/hooks';
+import { usePermissions } from '../../shared/auth/usePermissions';
 import { Permissions } from '../../shared/auth/permissions';
 import { ErrorNotice } from '../../shared/ui/ErrorNotice';
 import { Panel, Header } from '../../shared/ui/Layout';

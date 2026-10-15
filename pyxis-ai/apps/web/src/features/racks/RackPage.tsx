@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import type { AssetPlacementContract, RackLayoutDto } from '../../shared/api/contracts';
-import { useApi, useCommand, usePermissions } from '../../shared/api/hooks';
+import { useApi, useCommand } from '../../shared/api/hooks';
+import { usePermissions } from '../../shared/auth/usePermissions';
 import { Permissions } from '../../shared/auth/permissions';
 import { toUtcIso } from '../../shared/forms/values';
 import { ActionButton } from '../../shared/ui/ActionButton';

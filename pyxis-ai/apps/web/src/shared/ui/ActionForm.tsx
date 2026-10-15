@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import type { Field } from '../forms/fields';
 import { ErrorNotice } from './ErrorNotice';
 
 export function ActionForm({
@@ -129,17 +130,3 @@ export function ActionForm({
     content
   );
 }
-
-export const options = (...values: string[]) => values.map((value) => ({ value, label: value }));
-
-export type Field = {
-  name: string;
-  label: string;
-  type?: string;
-  required?: boolean;
-  options?: Array<{ value: string; label: string }>;
-  value?: string;
-  min?: number;
-  max?: number;
-  step?: string;
-};

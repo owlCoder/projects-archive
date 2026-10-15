@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import type { AssetDto, PageOfAssetDto } from '../../shared/api/contracts';
 import { ImportPanel } from './ImportPanel';
-import { assetTypes as types, zonePurposes as purposes } from './AssetInventoryForm';
-import { useApi, useCommand, usePermissions } from '../../shared/api/hooks';
+import { assetTypeOptions, zonePurposeOptions } from './assetOptions';
+import { useApi, useCommand } from '../../shared/api/hooks';
+import { usePermissions } from '../../shared/auth/usePermissions';
 import { numberOf, optionalNumber } from '../../shared/forms/values';
 import { Permissions } from '../../shared/auth/permissions';
 import { ErrorNotice } from '../../shared/ui/ErrorNotice';
@@ -124,7 +125,7 @@ export function AssetsPage() {
             fields={[
               { name: 'code', label: 'Inventarski kod' },
               { name: 'name', label: 'Naziv opreme' },
-              { name: 'type', label: 'Tip opreme', options: types },
+              { name: 'type', label: 'Tip opreme', options: assetTypeOptions },
               { name: 'serialNumber', label: 'Serijski broj', required: false },
               {
                 name: 'heightU',
@@ -142,7 +143,7 @@ export function AssetsPage() {
                 step: '0.01',
                 required: false,
               },
-              { name: 'purpose', label: 'Kompatibilna namena', options: purposes },
+              { name: 'purpose', label: 'Kompatibilna namena', options: zonePurposeOptions },
             ]}
             onSubmit={(v) =>
               command<AssetDto>('/assets', 'POST', {

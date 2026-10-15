@@ -19,7 +19,7 @@ export function RackUGrid({ rows }: { rows: URowDto[] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.u} className={`u-row ${row.state.toLowerCase()}`}>
+            <tr key={row.u} className={row.state.toLowerCase()}>
               <th scope="row">U{row.u}</th>
               <td>
                 {labels[row.state] ?? row.state} · {row.label}

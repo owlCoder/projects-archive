@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import type { AssetDetailDto } from '../../shared/api/contracts';
-import { useApi, usePermissions } from '../../shared/api/hooks';
+import { useApi } from '../../shared/api/hooks';
+import { usePermissions } from '../../shared/auth/usePermissions';
 import { Permissions } from '../../shared/auth/permissions';
 import { ErrorNotice } from '../../shared/ui/ErrorNotice';
 import { Header, Loading, Tag } from '../../shared/ui/Layout';

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { PageOfSiteDto, RegionDto } from '../../shared/api/contracts';
-import { useApi, useCommand, usePermissions } from '../../shared/api/hooks';
+import { useApi, useCommand } from '../../shared/api/hooks';
+import { usePermissions } from '../../shared/auth/usePermissions';
 import { Permissions } from '../../shared/auth/permissions';
 import { ErrorNotice } from '../../shared/ui/ErrorNotice';
 import { Panel, Header, Tag, Loading } from '../../shared/ui/Layout';
-import { ActionForm, options } from '../../shared/ui/ActionForm';
+import { ActionForm } from '../../shared/ui/ActionForm';
+import { options } from '../../shared/forms/fields';
 
 export function SitesPage() {
   const [region, setRegion] = useState('');

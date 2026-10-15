@@ -2,7 +2,8 @@ import type { AssetDto, ComponentDto } from '../../shared/api/contracts';
 import { useApi, useCommand } from '../../shared/api/hooks';
 import { numberOf } from '../../shared/forms/values';
 import { ActionButton } from '../../shared/ui/ActionButton';
-import { ActionForm, options } from '../../shared/ui/ActionForm';
+import { ActionForm } from '../../shared/ui/ActionForm';
+import { options } from '../../shared/forms/fields';
 import { ErrorNotice } from '../../shared/ui/ErrorNotice';
 import { Panel } from '../../shared/ui/Layout';
 
