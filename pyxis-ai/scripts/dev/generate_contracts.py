@@ -4,9 +4,9 @@ import json
 import re
 from urllib.request import urlopen
 
-from env import ROOT
+from env import ROOT, WEB
 
-TYPES = ROOT / 'apps/web/src/shared/api/contracts.ts'
+TYPES = WEB / 'src/shared/api/contracts.ts'
 SNAPSHOT = ROOT / 'docs/contracts/openapi-v1.json'
 DEFAULT_URL = 'http://127.0.0.1:5031/openapi/v1.json'
 HEADER = '// Generated from the running API OpenAPI v1 document; do not edit manually.\n'

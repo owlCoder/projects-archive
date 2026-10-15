@@ -114,3 +114,39 @@ servisu; nije dobijen review rezultat. Urađen je lokalni samopregled razlika,
 potrošača uklonjenih simbola, importa i ruta. Novi potvrđeni bugovi tokom ovog
 čišćenja: 0; to nije tvrdnja o ukupnom broju otvorenih bugova repozitorijuma.
 Nezavisni AI review, ljudski review i remote CI su PENDING.
+
+## Zajednički src koren · 2026-10-15
+
+Na zahtev vlasnika repozitorijuma, pre spajanja PR-a #2, produkcioni projekti su
+premešteni iz korena u `src/` ([ADR0012](../adr/0012-source-root.md)). Slojevi su u
+`src/{Domain,Contracts,Application,Database,Infrastructure}`, a aplikacije u
+`src/apps/{api,web}`. Testovi, dokumentacija, skripte i centralna konfiguracija
+ostaju u korenu. Ažurirani su solution, test reference, npm workspace/lockfile,
+razvojne skripte, Vite envDir, Playwright rezultati i važeći vodiči.
+
+Stvarno izvršene provere nakon premeštanja:
+
+- `npm ci`: PASS, 242 paketa, bez promene zaključanih verzija.
+- `npm run lint`, `typecheck`, `test`, `build --workspace src/apps/web`: PASS;
+  Vitest 11/11. Prettier za source, E2E i konfiguraciju: PASS.
+- `dotnet restore PYXIS.slnx --locked-mode --disable-parallel -m:1 -nr:false`:
+  PASS iz novog rasporeda.
+- `dotnet build PYXIS.slnx -c Release --no-restore -m:1 -nr:false
+  -p:UseSharedCompilation=false`: PASS, 0 upozorenja / 0 grešaka.
+- Četiri `dotnet test tests/<Projekat>.Tests -c Release --no-build --no-restore
+  -m:1 -nr:false`: PASS; Application 18, Contracts 3, Architecture 4, Domain 48.
+- Statička provera svih solution/project referenci i Python importa: PASS.
+  Vite konfiguracija učitana iz korena repozitorijuma potvrđuje korenski envDir.
+- Poređenje Git blob hash-eva: svih 188 produkcionih C# fajlova, uključujući
+  migracije, ima isti sadržaj kao pre premeštanja. OpenAPI snapshot i generisani
+  TypeScript ugovori takođe su bajt-identični.
+- `git diff --check`: PASS.
+
+`check.py fast` je ponovo pokrenut i ostaje blokiran named-pipe dozvolom u
+`dotnet format`, kao u prethodnom odeljku. Docker/E2E nisu dostupni lokalno; nova
+puna CI provera za ovaj raspored mora proći pre merge-a. Raniji uspešan CI za
+`17196c8` proverio je prethodni raspored, ne ovu izmenu. Tekući rezultat se prati
+na [PR-u #2](https://github.com/owlCoder/pyxis-ai/pull/2).
+
+Novi potvrđeni bugovi: 0. Nezavisni AI review nije ponavljan nakon prethodne
+automatske zabrane prenosa privatnog koda; ljudski review nije izvršen.

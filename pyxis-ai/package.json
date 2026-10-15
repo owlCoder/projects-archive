@@ -2,7 +2,7 @@
   "name": "pyxis-ai",
   "private": true,
   "workspaces": [
-    "apps/web"
+    "src/apps/web"
   ],
   "engines": {
     "node": ">=24.15.0 <25",

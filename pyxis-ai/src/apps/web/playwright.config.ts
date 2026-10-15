@@ -5,7 +5,7 @@ export default defineConfig({
   workers: 1,
   timeout: 60000,
   expect: { timeout: 10000 },
-  reporter: [['list'], ['json', { outputFile: '../../.local/e2e/results.json' }]],
+  reporter: [['list'], ['json', { outputFile: '../../../.local/e2e/results.json' }]],
   use: {
     baseURL: process.env.PYXIS_E2E_BASE_URL ?? 'http://127.0.0.1:5173',
     trace: 'retain-on-failure',

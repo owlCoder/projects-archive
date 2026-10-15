@@ -216,7 +216,7 @@ test('all three modules: site → building → room → zone → rack → reserv
   await expect(page.getByRole('table', { name: 'Vertikalni U raspored' })).toContainText('U5');
   const rows = page.getByRole('table', { name: 'Vertikalni U raspored' }).getByRole('row');
   await expect(rows.last()).toContainText('U1');
-  await page.screenshot({ path: '../../.local/e2e/rack-demo.png', fullPage: true });
+  await page.screenshot({ path: '../../../.local/e2e/rack-demo.png', fullPage: true });
 });
 test('zone extensions: limits, aisle, access policy and atomic expansion', async ({
   page,

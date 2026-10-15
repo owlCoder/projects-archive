@@ -13,19 +13,19 @@ PYXIS je modularni monolit za evidenciju data centar infrastrukture (FTN, Elemen
 1. `docs/source/ERS_Projektna_Specifikacija.md` — poslovni zahtevi; kod izričitog zahteva ima prednost.
 2. `docs/plans/PYXIS_R1_Implementacioni_Plan.md` i `docs/plans/R1-04-Implementation.md` — dizajn, ugovori, granični slučajevi.
 3. `docs/stories/PYXIS_R1_User_Stories.md` i `docs/stories/PYXIS_R104_User_Stories.md` — kartice i acceptance kriterijumi.
-4. `docs/adr/` — donete odluke; novija odluka zamenjuje stariju i plan (raspored projekata je u ADR 0010).
+4. `docs/adr/` — donete odluke; novija odluka zamenjuje stariju i plan (raspored projekata je u ADR 0012).
 
 ## Struktura repozitorijuma
 
 | Putanja | Sadržaj |
 |---|---|
-| `Domain/` | Entiteti, value objekti, invarijante i prelazi stanja po modulima `Sites`, `Spaces`, `Racks`, `Assets`; zajednički `ErrorCodes`, `Text`, `Measures`, `Security/` |
-| `Contracts/` | Javni DTO-i i međumodulski snapshot ugovori, grupisani po modulu |
-| `Application/` | Use-case servisi, autorizacija, portovi; `UseCases`, `Result`, `Flow`, `Paging`, `Auditing/` |
-| `Database/` | EF Core model, repozitorijumi, `UnitOfWork`, migracije |
-| `Infrastructure/` | JWT/development auth, audit sink, development adapteri integracija |
-| `apps/api/` | Composition root (`Composition/`), endpoint mapiranja (`Endpoints/`), ProblemDetails (`Http/`), seed (`Development/`) |
-| `apps/web/` | React/Vite/TypeScript: `src/features/{sites,spaces,racks,assets}`, `src/shared/{api,auth,forms,ui}`, `e2e/` |
+| `src/Domain/` | Entiteti, value objekti, invarijante i prelazi stanja po modulima `Sites`, `Spaces`, `Racks`, `Assets`; zajednički `ErrorCodes`, `Text`, `Measures`, `Security/` |
+| `src/Contracts/` | Javni DTO-i i međumodulski snapshot ugovori, grupisani po modulu |
+| `src/Application/` | Use-case servisi, autorizacija, portovi; `UseCases`, `Result`, `Flow`, `Paging`, `Auditing/` |
+| `src/Database/` | EF Core model, repozitorijumi, `UnitOfWork`, migracije |
+| `src/Infrastructure/` | JWT/development auth, audit sink, development adapteri integracija |
+| `src/apps/api/` | Composition root (`Composition/`), endpoint mapiranja (`Endpoints/`), ProblemDetails (`Http/`), seed (`Development/`) |
+| `src/apps/web/` | React/Vite/TypeScript: `src/features/{sites,spaces,racks,assets}`, `src/shared/{api,auth,forms,ui}`, `e2e/` |
 | `tests/` | `Domain.Tests`, `Application.Tests`, `Contracts.Tests`, `Architecture.Tests`, `Integration.Tests` |
 | `scripts/dev/` | Lokalno pokretanje, provere, generisanje ugovora, review |
 | `docs/` | Specifikacija, planovi, kartice, ADR, ugovori, sprint dnevnici, verifikacija |
@@ -39,7 +39,7 @@ python3 scripts/dev/setup.py            # lokalna .env konfiguracija, bez tajni 
 python3 scripts/dev/run.py start        # Postgres + migracije + demo + API 5031 + web 5173
 python3 scripts/dev/check.py fast       # format, unit/arhitekturni testovi, lint, typecheck, Vitest
 python3 scripts/dev/check.py full       # sve gore + build, integracioni testovi, advisories, Playwright E2E
-python3 scripts/dev/with_env.py dotnet ef migrations add <Naziv> --project Database --startup-project apps/api
+python3 scripts/dev/with_env.py dotnet ef migrations add <Naziv> --project src/Database --startup-project src/apps/api
 python3 scripts/dev/generate_contracts.py   # OpenAPI snapshot + TypeScript tipovi iz pokrenutog API-ja
 ```
 
@@ -50,25 +50,25 @@ Pre tvrdnje da nešto radi pokreni `check.py fast`; za izmene perzistencije, ugo
 1. **Pročitaj** karticu, relevantni deo plana i postojeći kod modula.
 2. **Napiši acceptance test** gde je praktično, pa implementiraj vertikalno: Domain → Application → Database/Infrastructure → API/ugovor → React → testovi → dokumentacija.
 3. Kartica nije gotova dok postoji samo kontroler ili forma. Mock UI nije zamena za implementaciju, a test „prolazi“ samo ako je stvarno izvršen.
-4. Promenu javnog DTO-a prati regenerisan `docs/contracts/openapi-v1.json` i `apps/web/src/shared/api/contracts.ts`.
+4. Promenu javnog DTO-a prati regenerisan `docs/contracts/openapi-v1.json` i `src/apps/web/src/shared/api/contracts.ts`.
 
 ## Arhitektura
 
 - **Domain** — poslovne invarijante i prelazi stanja. Nikada EF, HTTP, logger, JSON ili referenca na drugi sloj.
 - **Application** — orkestracija use-case-a, autorizacija **na serveru**, poslovne greške, portovi. Referencira samo `Domain` i `Contracts`.
 - **Database** — EF konfiguracija, repozitorijumi, transakcije, zaključavanje, migracije. Već primenjene migracije se ne menjaju.
-- **Infrastructure** — adapteri portova (auth, audit, integracije). Ne referencira `Database` ni `apps/api`.
-- **apps/api** — transport: mapiranje ruta, DI, ProblemDetails/OpenAPI. Bez poslovnih pravila u endpoint-u.
-- **apps/web** — feature folderi i mali `shared`. Komponenta nikada nije security boundary; UI samo sakriva ono što bi server ionako odbio.
+- **Infrastructure** — adapteri portova (auth, audit, integracije). Ne referencira `Database` ni `src/apps/api`.
+- **src/apps/api** — transport: mapiranje ruta, DI, ProblemDetails/OpenAPI. Bez poslovnih pravila u endpoint-u.
+- **src/apps/web** — feature folderi i mali `shared`. Komponenta nikada nije security boundary; UI samo sakriva ono što bi server ionako odbio.
 
 Jedna fizička baza, po jedna schema za svaki modul. Modul ne čita tuđe tabele: informacije iz drugog modula dobija kroz njegov port (`ISiteOperationalPolicy`, `IZonePlacementPolicy`, `IAssetCatalogPort`, `IPhysicalAssetLocations`, `IAssetPlacementLifecycle`). `tests/Architecture.Tests` čuva smer zavisnosti slojeva.
 
 ### Konvencije koda
 
-- Jedan javni tip po fajlu, imenovan po tipu; mali srodni DTO zapisi mogu biti grupisani po modulu u `Contracts/`.
+- Jedan javni tip po fajlu, imenovan po tipu; mali srodni DTO zapisi mogu biti grupisani po modulu u `src/Contracts/`.
 - Svaki use-case ide kroz `UseCases` (`Read`, `Write`, `ReadOwn`, `WriteOwn`): tu se razrešava akter, proverava dozvola i otvara unit of work. Servis ne poziva `IUnitOfWork` niti `IActorContext` mimo toga bez razloga.
 - Servis ima jednu odgovornost (npr. `ReservationsService`, `PlacementsService`); ne dodaji metode u postojeći servis samo zato što je „u istom modulu“. Bez bool parametara koji menjaju ponašanje — napravi dve metode.
-- Bez magic stringova: kodovi grešaka su u `Domain/ErrorCodes.cs`, dozvole i role u `Domain/Security/`, audit akcije u `<Modul>Audit.cs`, vrednosti koje vide klijenti u `Contracts/Vocabulary.cs`. Kod greške je stabilan ugovor; UI nikada ne parsira tekst poruke.
+- Bez magic stringova: kodovi grešaka su u `src/Domain/ErrorCodes.cs`, dozvole i role u `src/Domain/Security/`, audit akcije u `<Modul>Audit.cs`, vrednosti koje vide klijenti u `src/Contracts/Vocabulary.cs`. Kod greške je stabilan ugovor; UI nikada ne parsira tekst poruke.
 - `Result<T>` je ili uspeh sa ne-null vrednošću ili greška; nema nullable „lažnih uspeha“. `AppFault`/`RuleViolation` se u `Result` pretvaraju samo u `Flow.Run`.
 - C#: nullable uključen, `async` za IO, `CancellationToken` do perzistencije, bez progutanih izuzetaka, vreme kroz `TimeProvider` u UTC, `decimal` za masu i temperaturu. TypeScript: `strict` i `noUncheckedIndexedAccess`.
 - SOLID pragmatično: interfejs samo na stvarnoj granici ili test seam-u; bez generičkih repository/mediator/mapper framework-a.

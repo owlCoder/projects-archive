@@ -140,14 +140,14 @@ test('inventory layout stays usable at desktop and mobile widths', async ({ page
   await page.goto('/sites');
   await expect(page.getByRole('table', { name: 'Lokacije data centra' })).toBeVisible();
   await page.screenshot({
-    path: '../../.local/e2e/sites-redesign.png',
+    path: '../../../.local/e2e/sites-redesign.png',
     fullPage: true,
     animations: 'disabled',
   });
   await page.goto('/assets');
   await expect(page.getByRole('table', { name: 'Inventar opreme' })).toContainText('Server');
   await page.screenshot({
-    path: '../../.local/e2e/assets-redesign.png',
+    path: '../../../.local/e2e/assets-redesign.png',
     fullPage: true,
     animations: 'disabled',
   });
@@ -157,7 +157,7 @@ test('inventory layout stays usable at desktop and mobile widths', async ({ page
     await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
   ).toBeTruthy();
   await page.screenshot({
-    path: '../../.local/e2e/assets-mobile.png',
+    path: '../../../.local/e2e/assets-mobile.png',
     fullPage: true,
     animations: 'disabled',
   });

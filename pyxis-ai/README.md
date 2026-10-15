@@ -37,7 +37,7 @@ Root [AGENTS.md](AGENTS.md) sadrži važeća pravila rada, arhitekture i provera
 
 ## Arhitektura i javna granica
 
-`apps/api` (.NET API), `apps/web` (React/Vite/TypeScript), zasebni slojevi `Domain`, `Application`, `Database`, `Infrastructure`, `Contracts` u korenu repozitorijuma i pet test projekata u `tests/`. Jedna PostgreSQL baza sa modulskim shemama i atomskim auditom. Svi infrastrukturni write use-case-ovi koriste istu transakcionu DB bravu; status roditelja i zauzeće se proveravaju tek po njenom dobijanju.
+`src/apps/api` (.NET API), `src/apps/web` (React/Vite/TypeScript), zasebni slojevi `Domain`, `Application`, `Database`, `Infrastructure`, `Contracts` u `src/` i pet test projekata u `tests/`. Jedna PostgreSQL baza sa modulskim shemama i atomskim auditom. Svi infrastrukturni write use-case-ovi koriste istu transakcionu DB bravu; status roditelja i zauzeće se proveravaju tek po njenom dobijanju.
 
 [Arhitektura](docs/architecture/module-map.md) · [ADR odluke](docs/adr/0001-modular-monolith.md) · [Ugovori](docs/contracts/README.md) · [Ograničenja](docs/known-limitations.md) · [Plan](docs/plans/PYXIS_R1_Implementacioni_Plan.md) · [24 kartice](docs/stories/PYXIS_R1_User_Stories.md) · [Specifikacija](docs/source/ERS_Projektna_Specifikacija.md).
 

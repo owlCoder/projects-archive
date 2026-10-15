@@ -6,7 +6,7 @@ import signal
 import subprocess
 import time
 
-from env import API_DLL, LOCAL, ROOT, VITE, local_environment
+from env import API, API_DLL, LOCAL, ROOT, VITE, WEB, local_environment
 from services import port_in_use, start_detached, wait_for_url
 
 API_PORT = 5031
@@ -84,12 +84,12 @@ def start(entries):
     subprocess.run(['docker', 'compose', 'up', '-d', '--wait'], cwd=ROOT, env=env, check=True)
     if not (ROOT / 'node_modules').exists():
         subprocess.run(['npm', 'ci'], cwd=ROOT, check=True)
-    subprocess.run(['dotnet', 'build', 'apps/api', '-c', 'Release', '--verbosity', 'quiet'], cwd=ROOT, check=True)
-    subprocess.run(['dotnet', str(API_DLL), '--demo'], cwd=ROOT / 'apps/api', env=env, check=True)
+    subprocess.run(['dotnet', 'build', str(API), '-c', 'Release', '--verbosity', 'quiet'], cwd=ROOT, check=True)
+    subprocess.run(['dotnet', str(API_DLL), '--demo'], cwd=API, env=env, check=True)
     vite = ['node', str(VITE), '--host', '127.0.0.1', '--port', str(WEB_PORT), '--strictPort']
     services = [
-        ('api', ['dotnet', str(API_DLL)], ROOT / 'apps/api', str(API_DLL)),
-        ('web', vite, ROOT / 'apps/web', str(VITE)),
+        ('api', ['dotnet', str(API_DLL)], API, str(API_DLL)),
+        ('web', vite, WEB, str(VITE)),
     ]
     started = []
     for name, command, cwd, marker in services:
