@@ -1,10 +1,10 @@
 <Solution>
-  <Project Path="Domain/Domain.csproj" />
-  <Project Path="Contracts/Contracts.csproj" />
-  <Project Path="Application/Application.csproj" />
-  <Project Path="Database/Database.csproj" />
-  <Project Path="Infrastructure/Infrastructure.csproj" />
-  <Project Path="apps/api/Api.csproj" />
+  <Project Path="src/Domain/Domain.csproj" />
+  <Project Path="src/Contracts/Contracts.csproj" />
+  <Project Path="src/Application/Application.csproj" />
+  <Project Path="src/Database/Database.csproj" />
+  <Project Path="src/Infrastructure/Infrastructure.csproj" />
+  <Project Path="src/apps/api/Api.csproj" />
   <Project Path="tests/Domain.Tests/Domain.Tests.csproj" />
   <Project Path="tests/Application.Tests/Application.Tests.csproj" />
   <Project Path="tests/Integration.Tests/Integration.Tests.csproj" />

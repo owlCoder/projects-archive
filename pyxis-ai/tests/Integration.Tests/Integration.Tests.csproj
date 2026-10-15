@@ -4,8 +4,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../apps/api/Api.csproj" />
-    <ProjectReference Include="../../Database/Database.csproj" />
+    <ProjectReference Include="../../src/apps/api/Api.csproj" />
+    <ProjectReference Include="../../src/Database/Database.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="NUnit" />
     <PackageReference Include="NUnit3TestAdapter" PrivateAssets="all" />

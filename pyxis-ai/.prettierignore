@@ -1,6 +1,6 @@
 node_modules/
 **/dist/
 .local/
-apps/web/src/shared/api/contracts.ts
+src/apps/web/src/shared/api/contracts.ts
 docs/contracts/openapi-v1.json
 package-lock.json

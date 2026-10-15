@@ -5,11 +5,10 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from env import LOCAL, ROOT, SOLUTION, local_environment
+from env import LOCAL, ROOT, SOLUTION, WEB_WORKSPACE, local_environment
 
 REPORTS = LOCAL / 'checks'
 UNIT_TEST_PROJECTS = ('Domain', 'Application', 'Contracts', 'Architecture')
-WEB = 'apps/web'
 PRIVATE_SUFFIXES = ('.pem', '.pfx', '.key')
 
 
@@ -84,9 +83,9 @@ def check_dotnet(gate, full):
 
 
 def check_web(gate, full):
-    gate.run('npx', 'prettier', '--check', f'{WEB}/src', f'{WEB}/e2e')
+    gate.run('npx', 'prettier', '--check', f'{WEB_WORKSPACE}/src', f'{WEB_WORKSPACE}/e2e')
     for script in ('lint', 'typecheck', 'test') + (('build',) if full else ()):
-        gate.run('npm', 'run', script, '--workspace', WEB)
+        gate.run('npm', 'run', script, '--workspace', WEB_WORKSPACE)
 
 
 def main():

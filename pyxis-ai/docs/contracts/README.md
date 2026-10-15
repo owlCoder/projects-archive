@@ -1,6 +1,6 @@
 # Javna granica v1
 
-Kanonski DTO-i su u `Contracts/` (`*Contracts.cs` po modulu, `IntegrationContracts.cs`, `Vocabulary.cs`), HTTP snapshot `openapi-v1.json`, a React tipovi su generisani u `apps/web/src/shared/api/contracts.ts`. Promena DTO-a zahteva regenerate i contract check (`check.py full`). Ugovori su implemented/locally verified; consumer timska odobrenja ostaju PENDING, bez izmišljenih potpisa.
+Kanonski DTO-i su u `src/Contracts/` (`*Contracts.cs` po modulu, `IntegrationContracts.cs`, `Vocabulary.cs`), HTTP snapshot `openapi-v1.json`, a React tipovi su generisani u `src/apps/web/src/shared/api/contracts.ts`. Promena DTO-a zahteva regenerate i contract check (`check.py full`). Ugovori su implemented/locally verified; consumer timska odobrenja ostaju PENDING, bez izmišljenih potpisa.
 
 | Ugovor | Owner → consumer | Negativni ishod |
 |---|---|---|

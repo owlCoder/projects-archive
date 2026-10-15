@@ -15,14 +15,14 @@ DB volume `pyxis-ai_pyxis-data` ostaje sačuvan pri stop/start. Skripta proverav
 ## Migracije i seed
 
 ```sh
-python3 scripts/dev/with_env.py dotnet run --project apps/api -c Release -- --migrate
-python3 scripts/dev/with_env.py dotnet run --project apps/api -c Release -- --seed
-python3 scripts/dev/with_env.py dotnet run --project apps/api -c Release -- --demo
+python3 scripts/dev/with_env.py dotnet run --project src/apps/api -c Release -- --migrate
+python3 scripts/dev/with_env.py dotnet run --project src/apps/api -c Release -- --seed
+python3 scripts/dev/with_env.py dotnet run --project src/apps/api -c Release -- --demo
 ```
 
 `--seed` pravi osnovnu hijerarhiju sa stabilnim UUID-ovima. `--demo` dodaje continuity plan, odgovornu osobu, jedan placement i jednu buduću rezervaciju ako ne postoje. Rezervacija koristi prvi zabeleženi period od naredne UTC ponoći do +2h; ponovni seed ne pomera period i ne resetuje ručno uređene podatke. Demo može odbiti novu operaciju ako su parent-i ručno deaktivirani ili je njeno mesto već zauzeto; greška je eksplicitna. Oba seed režima su dozvoljena samo sa eksplicitnim Development auth.
 
-Nova migracija: `dotnet tool restore`, pa `python3 scripts/dev/with_env.py dotnet ef migrations add Naziv --project Database --startup-project apps/api`. Pregledati SQL/FK i izvršiti praznu migraciju kroz `check.py full`. Baza se ne resetuje automatski.
+Nova migracija: `dotnet tool restore`, pa `python3 scripts/dev/with_env.py dotnet ef migrations add Naziv --project src/Database --startup-project src/apps/api`. Pregledati SQL/FK i izvršiti praznu migraciju kroz `check.py full`. Baza se ne resetuje automatski.
 
 ## Kontrolisani failure režimi
 
