@@ -13,17 +13,17 @@ PYXIS je modularni monolit za evidenciju data centar infrastrukture (FTN, Elemen
 1. `docs/source/ERS_Projektna_Specifikacija.md` — poslovni zahtevi; kod izričitog zahteva ima prednost.
 2. `docs/plans/PYXIS_R1_Implementacioni_Plan.md` i `docs/plans/R1-04-Implementation.md` — dizajn, ugovori, granični slučajevi.
 3. `docs/stories/PYXIS_R1_User_Stories.md` i `docs/stories/PYXIS_R104_User_Stories.md` — kartice i acceptance kriterijumi.
-4. `docs/adr/` — donete odluke; novija odluka zamenjuje stariju i plan (raspored projekata je u ADR 0012).
+4. `docs/adr/` — donete odluke; novija odluka zamenjuje stariju i plan (koren projekata je u ADR 0012, unutrašnji raspored u ADR 0013).
 
 ## Struktura repozitorijuma
 
 | Putanja | Sadržaj |
 |---|---|
-| `src/Domain/` | Entiteti, value objekti, invarijante i prelazi stanja po modulima `Sites`, `Spaces`, `Racks`, `Assets`; zajednički `ErrorCodes`, `Text`, `Measures`, `Security/` |
-| `src/Contracts/` | Javni DTO-i i međumodulski snapshot ugovori, grupisani po modulu |
-| `src/Application/` | Use-case servisi, autorizacija, portovi; `UseCases`, `Result`, `Flow`, `Paging`, `Auditing/` |
-| `src/Database/` | EF Core model, repozitorijumi, `UnitOfWork`, migracije |
-| `src/Infrastructure/` | JWT/development auth, audit sink, development adapteri integracija |
+| `src/Domain/` | `Models/`, `Enums/`, `ValueObjects/`, `Rules/` po modulima; `Exceptions/`, `Security/`, zajednički validatori i kodovi grešaka u `Shared/` |
+| `src/Contracts/` | DTO zapisi u `{Sites,Spaces,Racks,Assets}/`, snapshot ugovori u `Integration/`, `Interfaces/`, zajednički DTO-i i vrednosti u `Shared/` |
+| `src/Application/` | `Interfaces/` po ulozi i modulu; implementacije u `Services/`, `Policies/`, `Queries/`, `Integrations/`; `Authorization/`, `Mappings/`, `Extensions/`, `Auditing/`, `Shared/` |
+| `src/Database/` | `Repositories/` i `Configurations/` po modulu, `Models/Auditing/`, `Auditing/`, `Queries/`, `Persistence/`, neizmenjene `Migrations/` |
+| `src/Infrastructure/` | `Authentication/{Claims,Development}/`, `Integrations/{Assets,Identity,Reservations}/`, `Auditing/` |
 | `src/apps/api/` | Composition root (`Composition/`), endpoint mapiranja (`Endpoints/`), ProblemDetails (`Http/`), seed (`Development/`) |
 | `src/apps/web/` | React/Vite/TypeScript: `src/features/{sites,spaces,racks,assets}`, `src/shared/{api,auth,forms,ui}`, `e2e/` |
 | `tests/` | `Domain.Tests`, `Application.Tests`, `Contracts.Tests`, `Architecture.Tests`, `Integration.Tests` |
@@ -31,6 +31,7 @@ PYXIS je modularni monolit za evidenciju data centar infrastrukture (FTN, Elemen
 | `docs/` | Specifikacija, planovi, kartice, ADR, ugovori, sprint dnevnici, verifikacija |
 
 Projekti i folderi nose samo ime sloja (`Domain`, `Application`…). Assembly i namespace zadržavaju prefiks proizvoda (`Pyxis.Domain`…); to postavlja `Directory.Build.props`, ne pojedinačni `.csproj`.
+Folder označava ulogu tipa, a postojeći namespace logički modul (npr. `Pyxis.Application.Sites` za interfejse i servise tog modula). Samo premeštanje fajla ne menja namespace; posebno čuvaj identitete EF entiteta i DTO-a. Primeri i ceo raspored su u [mapi](docs/architecture/module-map.md) i [ADR0013](docs/adr/0013-role-based-folders.md).
 
 ## Komande
 
@@ -66,9 +67,10 @@ Jedna fizička baza, po jedna schema za svaki modul. Modul ne čita tuđe tabele
 ### Konvencije koda
 
 - Jedan javni tip po fajlu, imenovan po tipu; mali srodni DTO zapisi mogu biti grupisani po modulu u `src/Contracts/`.
+- Interfejsi imaju zasebne fajlove isključivo u `Interfaces/`; ne mešaj ih sa implementacijama ili DTO zapisima. U Application sloju biraj podfolder prema ulozi (`Repositories`, `Integrations`, `Policies`, `Security`, `Persistence`, `Auditing`), pa modul gde postoji. Domenske entitete, enum tipove, value objekte i pravila smeštaj u odgovarajuće zasebne foldere.
 - Svaki use-case ide kroz `UseCases` (`Read`, `Write`, `ReadOwn`, `WriteOwn`): tu se razrešava akter, proverava dozvola i otvara unit of work. Servis ne poziva `IUnitOfWork` niti `IActorContext` mimo toga bez razloga.
 - Servis ima jednu odgovornost (npr. `ReservationsService`, `PlacementsService`); ne dodaji metode u postojeći servis samo zato što je „u istom modulu“. Bez bool parametara koji menjaju ponašanje — napravi dve metode.
-- Bez magic stringova: kodovi grešaka su u `src/Domain/ErrorCodes.cs`, dozvole i role u `src/Domain/Security/`, audit akcije u `<Modul>Audit.cs`, vrednosti koje vide klijenti u `src/Contracts/Vocabulary.cs`. Kod greške je stabilan ugovor; UI nikada ne parsira tekst poruke.
+- Bez magic stringova: kodovi grešaka su u `src/Domain/Shared/ErrorCodes.cs`, dozvole i role u `src/Domain/Security/`, audit akcije u `src/Application/Auditing/Actions/<Modul>/<Modul>Audit.cs`, vrednosti koje vide klijenti u `src/Contracts/Shared/Vocabulary.cs`. Kod greške je stabilan ugovor; UI nikada ne parsira tekst poruke.
 - `Result<T>` je ili uspeh sa ne-null vrednošću ili greška; nema nullable „lažnih uspeha“. `AppFault`/`RuleViolation` se u `Result` pretvaraju samo u `Flow.Run`.
 - C#: nullable uključen, `async` za IO, `CancellationToken` do perzistencije, bez progutanih izuzetaka, vreme kroz `TimeProvider` u UTC, `decimal` za masu i temperaturu. TypeScript: `strict` i `noUncheckedIndexedAccess`.
 - SOLID pragmatično: interfejs samo na stvarnoj granici ili test seam-u; bez generičkih repository/mediator/mapper framework-a.

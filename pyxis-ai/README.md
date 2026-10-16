@@ -39,6 +39,8 @@ Root [AGENTS.md](AGENTS.md) sadrži važeća pravila rada, arhitekture i provera
 
 `src/apps/api` (.NET API), `src/apps/web` (React/Vite/TypeScript), zasebni slojevi `Domain`, `Application`, `Database`, `Infrastructure`, `Contracts` u `src/` i pet test projekata u `tests/`. Jedna PostgreSQL baza sa modulskim shemama i atomskim auditom. Svi infrastrukturni write use-case-ovi koriste istu transakcionu DB bravu; status roditelja i zauzeće se proveravaju tek po njenom dobijanju.
 
+Unutar slojeva folderi prate ulogu i modul, po uzoru na nastavni Logger Blogger: `Application/Interfaces/Repositories/Sites/` je odvojen od `Application/Services/Sites/`; Domain razdvaja `Models/`, `Enums/`, `ValueObjects/` i `Rules/`, a Database `Repositories/` i `Configurations/`. [Raspored i primeri](docs/adr/0013-role-based-folders.md) određuju gde se dodaje novi tip.
+
 [Arhitektura](docs/architecture/module-map.md) · [ADR odluke](docs/adr/0001-modular-monolith.md) · [Ugovori](docs/contracts/README.md) · [Ograničenja](docs/known-limitations.md) · [Plan](docs/plans/PYXIS_R1_Implementacioni_Plan.md) · [24 kartice](docs/stories/PYXIS_R1_User_Stories.md) · [Specifikacija](docs/source/ERS_Projektna_Specifikacija.md).
 
 Produkcioni backend zahteva validan HTTPS OIDC Authority/Audience i proverava JWT potpis, issuer, audience i rok. R1-04 koristi trajni inventar, CSV import, server komponente i RMA. Pun R1-08/09 IAM, produkcioni UI login, napajanje i hlađenje nisu implementirani; razvojni adapteri se ne uključuju u Production. UI predstavlja prostorni kapacitet i ne tvrdi da je kompletan data centar operativno spreman.

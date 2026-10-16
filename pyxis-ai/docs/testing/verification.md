@@ -150,3 +150,49 @@ na [PR-u #2](https://github.com/owlCoder/pyxis-ai/pull/2).
 
 Novi potvrđeni bugovi: 0. Nezavisni AI review nije ponavljan nakon prethodne
 automatske zabrane prenosa privatnog koda; ljudski review nije izvršen.
+
+## Organizacija foldera prema ulozi · 2026-10-16
+
+Desktop checkout je sinhronizovan komandom `git pull --ff-only origin main`
+sa `02756bf` na `fa8f4bc`; početno radno stablo je bilo čisto. Izmene su na
+lokalnoj grani `refactor/organize-backend-folders`, prema
+[ADR0013](../adr/0013-role-based-folders.md), po uzoru na FTN Logger Blogger.
+
+Premešteno je 158 C# fajlova: Application razdvaja interfejse, servise i ostale
+uloge; Domain modele, enum tipove, value objekte i pravila; Database
+repozitorijume, konfiguracije i audit model; Infrastructure autentifikaciju,
+integracije i audit; Contracts module, zajedničke DTO-e i interfejse.
+`IResourceDto` je izvučen iz `Common.cs` u zaseban fajl. README, AGENTS i važeća
+arhitekturna/contract dokumentacija prate novi raspored.
+
+Stari, ignorisani build direktorijumi iz prethodnog rasporeda u korenu
+(`Domain`, `Application`, `Database`, `Infrastructure`, `Contracts`, `apps/api`,
+`apps/web`) sadržali su samo generisane `bin`, `obj`, `dist`, `node_modules` i
+test rezultate. Posle provere da nemaju praćene fajlove, sačuvani su van checkout-a
+u radnom direktorijumu ovog zadatka. Postojeća `.env`, `.local` i korisničke baze
+nisu menjane ovim premeštanjem; integracioni/E2E testovi koriste privremene baze.
+
+Stvarno izvršeno lokalno (.NET SDK 10.0.100, Node 24.19.0, npm 11.19.0,
+Docker Engine 29.8.2):
+
+| Komanda / provera | Rezultat |
+|---|---|
+| `git fetch origin --prune` i `git pull --ff-only origin main` | PASS; tri novija commit-a preuzeta bez konflikta |
+| `dotnet restore PYXIS.slnx --locked-mode` i `npm ci` | PASS; zaključane verzije i lockfile-ovi neizmenjeni |
+| `python3 scripts/dev/check.py fast` | PASS; format, Domain 48, Application 18, Contracts 3, Architecture 4; Prettier, lint, typecheck, Vitest 11 |
+| `python3 scripts/dev/check.py full` | PASS; locked restore, .NET format/build, svih 144 .NET testova (uključujući 71 PostgreSQL/API/JWT/race integracioni test), frontend provere i production build, dependency advisories, Playwright i contract check |
+| .NET build | PASS; 0 upozorenja / 0 grešaka |
+| Playwright Chromium | PASS; 10/10, uključujući ceo fizički workflow i dve tenant sesije |
+| npm audit i NuGet advisories | PASS; 0 prijavljenih ranjivosti |
+| `python3 scripts/dev/with_env.py dotnet ef migrations has-pending-model-changes --project src/Database --startup-project src/apps/api --no-build --configuration Release` | PASS; model je identičan poslednjoj migraciji |
+| Jednokratna Python provera sadržaja i putanja prema polaznom `fa8f4bc` | PASS; 157 premeštenih fajlova bajt-identično, jedina izmena preostalog fajla je doslovno izdvajanje `IResourceDto`; svih 189 produkcionih C# fajlova prisutno, bez gubitaka ili dupliranja |
+| Jednokratna provera deklaracija interfejsa | PASS; svih 29 produkcionih interfejsa u `Interfaces/`, nijedan takav fajl/folder ne sadrži implementacije |
+| Poređenje migracija, OpenAPI snapshot-a i generisanih TypeScript tipova | PASS; bajt-identični polaznom commitu; full gate potvrđuje generisani ugovor |
+| Provera važećih vodiča i skripti za stare putanje fajlova | PASS; istorijski ADR-ovi, planovi, specifikacija i verifikacije zadržani |
+| `git diff --check` i `git diff --cached --check` | PASS |
+
+Ponašanje, javni ugovori, namespace-i i projektne zavisnosti nisu menjani;
+nema nove migracije niti novih/izmenjenih test slučajeva. Lokalni samopregled
+potvrdio je raspored i sadržaj promena; nezavisni AI review, ljudski review i
+remote CI za ovu granu nisu izvršeni (PENDING). Novi potvrđeni bugovi tokom
+ovog uređivanja: 0; ukupan broj otvorenih bugova repozitorijuma nije analiziran.
