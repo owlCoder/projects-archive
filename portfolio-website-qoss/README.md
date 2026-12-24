@@ -34,6 +34,5 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ---
 ## Stay in touch
-> [danijel.rocks](https://www.danijel.rocks) &nbsp;&middot;&nbsp;
 > GitHub [@owlCoder](https://github.com/owlCoder) &nbsp;&middot;&nbsp;
 > Twitter [@danijelj01](https://twitter.com/danijelj01)
