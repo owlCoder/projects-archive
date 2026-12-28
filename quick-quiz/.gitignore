@@ -1,0 +1,17 @@
+node_modules/
+.pnpm-store/
+.env
+.env.*
+!.env.example
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+.vite/
+.turbo/
+.DS_Store
+*.log
+*.local
+.prisma/
+apps/api/prisma/dev.db

@@ -1,0 +1,4 @@
+export type ChoiceKey={correctOptionIds:string[];scoringMode?:'ALL_OR_NOTHING'};
+export function scoreSnapshotChoice(answer:Record<string,unknown>,key:ChoiceKey,maxPoints:number){const selected=(answer.selectedOptionIds as string[]|undefined)??(typeof answer.selectedOptionId==='string'?[answer.selectedOptionId]:[]);const unique=[...new Set(selected)].sort();const expected=[...new Set(key.correctOptionIds)].sort();return unique.length===expected.length&&unique.every((value,index)=>value===expected[index])?maxPoints:0;}
+export function isTextQuestion(snapshot:Record<string,unknown>){return snapshot.type==='SHORT_TEXT'||snapshot.type==='LONG_TEXT';}
+export function aggregateScore(grades:Array<{finalScore:number|null}>){return grades.some((grade)=>grade.finalScore===null)?null:grades.reduce((sum,grade)=>sum+(grade.finalScore??0),0);}

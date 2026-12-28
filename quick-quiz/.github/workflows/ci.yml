@@ -1,0 +1,43 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: quickquiz
+          POSTGRES_PASSWORD: quickquiz
+          POSTGRES_DB: quickquiz
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U quickquiz -d quickquiz"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      DATABASE_URL: postgresql://quickquiz:quickquiz@localhost:5432/quickquiz?schema=public
+      API_ORIGIN: http://127.0.0.1:5173
+      PLAYWRIGHT_DATABASE_URL: postgresql://quickquiz:quickquiz@localhost:5432/quickquiz?schema=public
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.21.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @quick-quiz/api exec prisma generate
+      - run: pnpm db:migrate
+      - run: pnpm db:seed
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm --filter @quick-quiz/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

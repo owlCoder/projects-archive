@@ -1,0 +1,16 @@
+import { api } from '../../../shared/api/client.js';
+export type QuestionType = 'SINGLE_CHOICE' | 'MULTIPLE_CHOICE' | 'SHORT_TEXT' | 'LONG_TEXT';
+export type QuestionOption = { id: string; text: string };
+export type RubricCriterion = { id: string; label: string; points: number; guidance: string };
+export type QuestionRubric = { criteria: RubricCriterion[]; notes?: string };
+export type QuestionDraft = { subjectId: string; type: QuestionType; prompt: string; helperText?: string; topic: string; difficulty: number; points: number; options?: QuestionOption[]; correctOptionIds?: string[]; rubric?: QuestionRubric | undefined };
+export type QuestionRevision = { id: string; revisionNumber: number; type: QuestionType; prompt: string; helperText?: string | null; topic: string; difficulty: number; defaultPoints: string | number; optionsJson?: QuestionOption[] | null; gradingKeyJson?: { correctOptionIds?: string[] } | null; rubricJson?: QuestionRubric | null; publishedAt?: string | null; createdAt?: string };
+export type Question = { id: string; subjectId: string; status: string; hasDraftRevision?: boolean; effectivePublishedRevisionId?: string | null; subject: { code: string; name: string }; revisions: QuestionRevision[] };
+export type QuestionMutationResult = Question | QuestionRevision;
+export const listQuestions = (params: Record<string, string>) => api<Question[]>(`/api/v1/admin/questions?${new URLSearchParams(params)}`);
+export const getQuestion = (id: string) => api<Question>(`/api/v1/admin/questions/${id}`);
+export const createQuestion = (input: QuestionDraft) => api<QuestionMutationResult>('/api/v1/admin/questions', { method: 'POST', body: JSON.stringify(input) });
+export const saveQuestion = (id: string, input: QuestionDraft) => api<QuestionMutationResult>(`/api/v1/admin/questions/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
+export const publishQuestion = (id: string) => api(`/api/v1/admin/questions/${id}/publish`, { method: 'POST' });
+export const archiveQuestion = (id: string) => api<void>(`/api/v1/admin/questions/${id}/archive`, { method: 'POST' });
+export const questionHistory = (id: string) => api<QuestionRevision[]>(`/api/v1/admin/questions/${id}/history`);

@@ -1,0 +1,3 @@
+import type { QuestionDraft, QuestionType } from './question.js';
+export type QuestionFilter = { search?: string; subjectId?: string; topic?: string; type?: QuestionType; difficulty?: number; status?: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' };
+export interface QuestionPort { list(filter: QuestionFilter): Promise<unknown>; get(id: string): Promise<unknown | null>; create(actorId: string, input: QuestionDraft): Promise<unknown>; saveDraft(actorId: string, id: string, input: QuestionDraft): Promise<unknown>; publish(actorId: string, id: string): Promise<unknown>; archive(actorId: string, id: string): Promise<void>; history(id: string): Promise<unknown>; }

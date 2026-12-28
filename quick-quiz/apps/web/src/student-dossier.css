@@ -1,0 +1,204 @@
+.student-identity-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.session-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.directory-toolbar {
+  margin-bottom: 14px;
+}
+.dossier-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.dossier-summary > * {
+  min-width: 0;
+}
+.dossier-summary small,
+.attempt-facts small,
+.question-history-body small {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--tapiz-text-muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+}
+.dossier-summary strong {
+  display: block;
+  overflow: hidden;
+  color: var(--tapiz-text-primary);
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-stack,
+.tree-children,
+.question-tree {
+  display: grid;
+  gap: 8px;
+}
+.tree-children {
+  margin: 8px 0 0 17px;
+  padding-left: 15px;
+  border-left: 1px solid var(--tapiz-border-subtle);
+}
+.tree-node,
+.question-history {
+  border: 1px solid var(--tapiz-border-subtle);
+  border-radius: 12px;
+  background: var(--tapiz-bg-surface);
+  overflow: hidden;
+}
+.tree-node > summary,
+.question-history > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.tree-node > summary::-webkit-details-marker,
+.question-history > summary::-webkit-details-marker {
+  display: none;
+}
+.tree-node > summary::before,
+.question-history > summary::before {
+  content: '›';
+  flex: 0 0 auto;
+  color: var(--tapiz-text-muted);
+  font-size: 18px;
+  line-height: 1;
+  transition: transform .15s ease;
+}
+.tree-node[open] > summary::before,
+.question-history[open] > summary::before {
+  transform: rotate(90deg);
+}
+.tree-node > summary > span:first-of-type {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+.tree-node > summary small {
+  color: var(--tapiz-text-muted);
+  font-size: 12px;
+}
+.tree-count {
+  color: var(--tapiz-text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tree-subject > summary {
+  background: color-mix(in srgb, var(--tapiz-accent) 6%, var(--tapiz-bg-surface));
+}
+.tree-session > summary {
+  background: var(--tapiz-bg-subtle);
+}
+.tree-attempt > summary {
+  align-items: flex-start;
+}
+.attempt-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.attempt-body {
+  display: grid;
+  gap: 16px;
+  padding: 0 14px 16px;
+  border-top: 1px solid var(--tapiz-border-subtle);
+}
+.attempt-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 14px;
+}
+.attempt-facts > span {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--tapiz-bg-subtle);
+}
+.attempt-facts strong {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attempt-section {
+  display: grid;
+  gap: 10px;
+}
+.attempt-section h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.attempt-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.question-history > summary {
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.question-history > summary > span {
+  min-width: 0;
+  flex: 1;
+}
+.question-history-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 12px 35px;
+}
+.question-history-body p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.activity-timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.activity-timeline li {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--tapiz-border-subtle);
+}
+.activity-timeline time {
+  color: var(--tapiz-text-muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .attempt-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dossier-summary { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .student-identity-grid { grid-template-columns: 1fr; }
+  .tree-children { margin-left: 7px; padding-left: 9px; }
+  .tree-node > summary { align-items: flex-start; flex-wrap: wrap; }
+  .attempt-summary { width: 100%; justify-content: space-between; }
+  .attempt-facts { grid-template-columns: 1fr; }
+  .attempt-section-head { align-items: stretch; flex-direction: column; }
+  .activity-timeline li { grid-template-columns: 1fr; gap: 2px; }
+}
