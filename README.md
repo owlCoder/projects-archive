@@ -32,3 +32,7 @@ Svaki podfolder je nezavisan projekat sa svojim README-om.
 | [`quick-quiz/`](quick-quiz/) | Platforma za ispitne kvizove | TypeScript |
 
 > Build/dependency folderi (`node_modules`, `bin`, `obj`, …) su izostavljeni.
+
+## Licenca
+
+[Apache-2.0](LICENSE). Autor originala je Danijel Jovanović, [Stative Software Solutions](https://stative.nl). Ko deli ovaj rad ili nešto napravljeno od njega, mora da zadrži fajl [NOTICE](NOTICE).
