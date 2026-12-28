@@ -1,0 +1,4 @@
+src/shared/api/contracts.ts
+dist
+playwright-report
+test-results

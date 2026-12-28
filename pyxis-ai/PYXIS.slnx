@@ -1,0 +1,13 @@
+<Solution>
+  <Project Path="src/Domain/Domain.csproj" />
+  <Project Path="src/Contracts/Contracts.csproj" />
+  <Project Path="src/Application/Application.csproj" />
+  <Project Path="src/Database/Database.csproj" />
+  <Project Path="src/Infrastructure/Infrastructure.csproj" />
+  <Project Path="src/apps/api/Api.csproj" />
+  <Project Path="tests/Domain.Tests/Domain.Tests.csproj" />
+  <Project Path="tests/Application.Tests/Application.Tests.csproj" />
+  <Project Path="tests/Integration.Tests/Integration.Tests.csproj" />
+  <Project Path="tests/Contracts.Tests/Contracts.Tests.csproj" />
+  <Project Path="tests/Architecture.Tests/Architecture.Tests.csproj" />
+</Solution>
