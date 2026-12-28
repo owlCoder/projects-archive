@@ -21,5 +21,14 @@ Svaki podfolder je nezavisan projekat sa svojim README-om.
 | [`ers-equipment-reservation/`](ers-equipment-reservation/) | ERS vežbe: rezervacija opreme (Clean Architecture) uz AI agenta | C# |
 | [`plagiarism-checker/`](plagiarism-checker/) | Provera plagijata studentskih projekata (AST/AMR) | Python |
 | [`sql-grader-ai/`](sql-grader-ai/) | Ocenjivanje SQL zadataka uz lokalni LLM | Python |
+| [`askely/`](askely/) | Askely: React web klijent i Express REST API | TypeScript |
+| [`celestia-codex-api/`](celestia-codex-api/) | Celestia Codex REST API (MySQL u Dockeru) | TypeScript |
+| [`odp-project-template/`](odp-project-template/) | Polazni šablon za ODP projekat (React + Express) | TypeScript |
+| [`currency-exchange-api/`](currency-exchange-api/) | API sa podacima o valutama i kursevima | JavaScript |
+| [`portfolio-website-qoss/`](portfolio-website-qoss/) | Portfolio sajt | HTML / CSS / PHP |
+| [`AD-Spisak/`](AD-Spisak/) | Upravljanje i ocenjivanje učinka, sa Excel izvozom | TypeScript |
+| [`nvidia-dsx-simulation/`](nvidia-dsx-simulation/) | Simulacija fleksibilne potrošnje GPU data centra | Python |
+| [`pyxis-ai/`](pyxis-ai/) | Informacioni sistem za upravljanje data centrom (ERS) | C# |
+| [`quick-quiz/`](quick-quiz/) | Platforma za ispitne kvizove | TypeScript |
 
 > Build/dependency folderi (`node_modules`, `bin`, `obj`, …) su izostavljeni.
