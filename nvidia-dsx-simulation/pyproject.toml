@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dsx-flex-simulator"
+version = "1.0.0"
+description = "Simulacioni model fleksibilne potrosnje AI data centra"
+authors = [{name = "owlCoder"}]
+readme = "README.md"
+requires-python = ">=3.12,<3.15"
+dependencies = [
+    "streamlit==1.62.0",
+    "pandas==3.0.5",
+    "numpy==2.5.2",
+    "plotly==6.9.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["simulator*", "dashboard*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
