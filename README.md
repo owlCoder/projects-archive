@@ -1,6 +1,6 @@
 # projects-archive
 
-Arhiva samostalnih projekata. Spojeno iz više ranijih repoa (juni 2026).
+Arhiva samostalnih projekata. Spojeno iz više ranijih repoa (juni i decembar 2026).
 Svaki podfolder je nezavisan projekat sa svojim README-om.
 
 ## Projekti
@@ -18,5 +18,8 @@ Svaki podfolder je nezavisan projekat sa svojim README-om.
 | [`crud-material/`](crud-material/) | Web alat za rad sa udaljenim bazama | PHP / CSS |
 | [`informacija-rs-android/`](informacija-rs-android/) | Nezvanična Android app za IT magazin | Java |
 | [`ftp-server/`](ftp-server/) | FTP server u PHP-u | PHP |
+| [`ers-equipment-reservation/`](ers-equipment-reservation/) | ERS vežbe: rezervacija opreme (Clean Architecture) uz AI agenta | C# |
+| [`plagiarism-checker/`](plagiarism-checker/) | Provera plagijata studentskih projekata (AST/AMR) | Python |
+| [`sql-grader-ai/`](sql-grader-ai/) | Ocenjivanje SQL zadataka uz lokalni LLM | Python |
 
 > Build/dependency folderi (`node_modules`, `bin`, `obj`, …) su izostavljeni.
